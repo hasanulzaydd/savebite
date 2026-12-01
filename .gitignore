@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.local
+dist
+*.log
+.DS_Store
+
+# local working notes
+CLAUDE.md
+plan.md
+rule.md
+.claude/
