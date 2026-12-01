@@ -2,10 +2,16 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import { connectDB } from './config/db.js'
+import authRoutes from './routes/auth.routes.js'
+import partnerRoutes from './routes/partner.routes.js'
+import adminRoutes from './routes/admin.routes.js'
+import { notFound, errorHandler } from './middleware/error.js'
 
 const app = express()
 const PORT = process.env.PORT || 5000
 
+// Railway sits behind a proxy; needed so rate limiting sees the real client IP
+app.set('trust proxy', 1)
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }))
 app.use(express.json())
 
@@ -13,7 +19,17 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' })
 })
 
+app.use('/api/auth', authRoutes)
+app.use('/api/partner', partnerRoutes)
+app.use('/api/admin', adminRoutes)
+
+app.use(notFound)
+app.use(errorHandler)
+
 async function start() {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is not set (copy .env.example to .env)')
+  }
   if (process.env.MONGODB_URI) {
     await connectDB(process.env.MONGODB_URI)
   } else {

@@ -5,8 +5,5 @@ dist
 *.log
 .DS_Store
 
-# local working notes
-CLAUDE.md
-plan.md
-rule.md
+# local editor / tool settings
 .claude/

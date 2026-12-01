@@ -24,6 +24,8 @@
 - `jsonwebtoken`: JWT auth
 - `bcryptjs`: bcrypt password hashing (pure JS, no native build needed)
 - `cors`, `dotenv`
+- `zod`: request validation
+- `express-rate-limit`: limits login / sign-up attempts
 - `nodemon` (dev)
 
 ## Project layout
@@ -49,6 +51,7 @@ savebite/
 cd server
 cp .env.example .env   # fill in MONGODB_URI and JWT_SECRET
 npm install
+npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run dev
 
 # frontend (http://localhost:5173)
@@ -66,6 +69,7 @@ npm run dev
 | server | `MONGODB_URI` | MongoDB Atlas connection string |
 | server | `JWT_SECRET` | Secret for signing JWTs |
 | server | `CLIENT_URL` | Allowed CORS origin (the Vercel URL in production) |
+| server | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Admin account created by `npm run seed:admin` |
 | client | `VITE_API_URL` | Base URL of the backend API |
 
 ## Deployment notes
