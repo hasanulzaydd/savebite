@@ -63,3 +63,4 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
   - Not yet tested against the real MongoDB Atlas cluster (no `server/.env` yet).
   - Partner application result email is a TODO for M3.5 (Notifications).
 - 2026-12-02 — Added `CLAUDE.md` with the rule that every implementation is recorded here. `CLAUDE.md` and `plan.md` are tracked in git.
+- 2026-12-02 — Added a "Coding practices" section to `CLAUDE.md` (think before coding, simplicity first, surgical changes, goal-driven execution), adapted to SaveBite from multica-ai/andrej-karpathy-skills (MIT). Existing rules and conventions unchanged.
