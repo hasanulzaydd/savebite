@@ -5,5 +5,8 @@ dist
 *.log
 .DS_Store
 
+# demo account passwords (local only)
+DEMO_ACCOUNTS.md
+
 # local editor / tool settings
 .claude/
