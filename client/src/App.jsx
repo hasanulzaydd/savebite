@@ -1,21 +1,23 @@
 import { Routes, Route, Link } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute, GuestRoute, DashboardRedirect } from './components/ProtectedRoute'
-import Navbar from './components/Navbar'
+import AppShell, { GuestLayout } from './components/AppShell'
+import { buttonClass } from './components/buttonClass'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import RegisterCustomer from './pages/RegisterCustomer'
 import RegisterPartner from './pages/RegisterPartner'
 import CustomerDashboard from './pages/customer/Dashboard'
 import PartnerDashboard from './pages/partner/Dashboard'
+import AdminDashboard from './pages/admin/Dashboard'
 import Applications from './pages/admin/Applications'
 import ApplicationDetail from './pages/admin/ApplicationDetail'
 
 function NotFound() {
   return (
     <div className="mx-auto max-w-md px-4 py-24 text-center">
-      <h1 className="text-2xl font-bold">Page not found</h1>
-      <Link to="/" className="mt-4 inline-block font-semibold text-brand-700 hover:underline">
+      <h1 className="text-heading">Page not found</h1>
+      <Link to="/" className={buttonClass('secondary', 'mt-6')}>
         Go home
       </Link>
     </div>
@@ -25,9 +27,8 @@ function NotFound() {
 export default function App() {
   return (
     <AuthProvider>
-      <Navbar />
-      <main>
-        <Routes>
+      <Routes>
+        <Route element={<GuestLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<DashboardRedirect />} />
 
@@ -37,22 +38,27 @@ export default function App() {
             <Route path="/register/partner" element={<RegisterPartner />} />
           </Route>
 
-          <Route element={<ProtectedRoute roles={['customer']} />}>
-            <Route path="/customer" element={<CustomerDashboard />} />
-          </Route>
-
-          <Route element={<ProtectedRoute roles={['partner']} />}>
-            <Route path="/partner" element={<PartnerDashboard />} />
-          </Route>
-
-          <Route element={<ProtectedRoute roles={['admin']} />}>
-            <Route path="/admin" element={<Applications />} />
-            <Route path="/admin/applications/:id" element={<ApplicationDetail />} />
-          </Route>
-
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </main>
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppShell />}>
+            <Route element={<ProtectedRoute roles={['customer']} />}>
+              <Route path="/customer" element={<CustomerDashboard />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={['partner']} />}>
+              <Route path="/partner" element={<PartnerDashboard />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={['admin']} />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/applications" element={<Applications />} />
+              <Route path="/admin/applications/:id" element={<ApplicationDetail />} />
+            </Route>
+          </Route>
+        </Route>
+      </Routes>
     </AuthProvider>
   )
 }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { homePathFor } from '../lib/roles'
 import { Alert, Button, Card, Field } from '../components/ui'
+import { linkClass } from '../components/buttonClass'
 import { check } from '../lib/validators'
 
 export default function Login() {
@@ -39,8 +40,8 @@ export default function Login() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold">Welcome back</h1>
-      <p className="mt-1 text-stone-600">Log in to your SaveBite account.</p>
+      <h1 className="text-heading">Welcome back</h1>
+      <p className="mt-1 text-body text-muted">Log in to your SaveBite account.</p>
 
       <Card className="mt-6">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -54,13 +55,13 @@ export default function Login() {
         </form>
       </Card>
 
-      <p className="mt-6 text-center text-sm text-stone-600">
+      <p className="mt-6 text-center text-body text-muted">
         New here?{' '}
-        <Link to="/register" className="font-semibold text-brand-700 hover:underline">
+        <Link to="/register" className={linkClass}>
           Create a customer account
         </Link>{' '}
         or{' '}
-        <Link to="/register/partner" className="font-semibold text-brand-700 hover:underline">
+        <Link to="/register/partner" className={linkClass}>
           register your business
         </Link>
       </p>

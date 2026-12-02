@@ -1,18 +1,95 @@
 @import "tailwindcss";
 
+/* Lets glass surfaces turn solid when the system asks for less transparency (Tailwind has no built-in variant). */
+@custom-variant reduce-transparency (@media (prefers-reduced-transparency: reduce));
+
+/* Pastel Clinic design system tokens (design-system/tokens.json). CLAUDE.md Rule 4: use only these. */
 @theme {
-  --color-brand-50: #effaf3;
-  --color-brand-100: #d8f3e1;
-  --color-brand-200: #b3e6c7;
-  --color-brand-300: #7fd2a4;
-  --color-brand-400: #48b67d;
-  --color-brand-500: #259a60;
-  --color-brand-600: #187c4c;
-  --color-brand-700: #14633f;
-  --color-brand-800: #134f34;
-  --color-brand-900: #10412c;
+  /* Switch off Tailwind's built-in palette: only the colours below exist. */
+  --color-*: initial;
+
+  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+
+  --color-canvas: #f8f3e6;
+  --color-surface: #fdfaf2;
+  --color-surface-sunken: #ece6d6;
+  --color-line: #d9d1bf;
+  --color-frame: #5c5a55;
+  --color-ink: #121212;
+  --color-ink-soft: #3d3a36;
+  --color-muted: #605c55;
+  --color-on-ink: #f6f1e6;
+  --color-on-ink-muted: #9c978e;
+  --color-yellow: #f5d565;
+  --color-yellow-deep: #e8bf3a;
+  --color-pink: #f3b8d4;
+  --color-pink-deep: #e897bf;
+  --color-pink-accent: #f2a2c6;
+  --color-olive: #a3b26a;
+  --color-olive-deep: #7d8c45;
+  --color-blue: #b5c7ec;
+  --color-blue-deep: #8ea5da;
+
+  /* The only shadow: glass surfaces (design-system/README.md, SaveBite additions). */
+  --shadow-glass: 0 8px 24px #12121214;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  --text-display: 40px;
+  --text-display--line-height: 44px;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 500;
+  --text-heading: 22px;
+  --text-heading--line-height: 28px;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 500;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 500;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+  --text-caption: 10px;
+  --text-caption--line-height: 14px;
+  --text-caption--letter-spacing: 0.06em;
+  --text-caption--font-weight: 500;
 }
 
 body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+  @apply bg-canvas text-body text-ink antialiased;
+}
+
+/* Glass surfaces, only where content passes underneath. Text on them is ink (on-ink on dark glass).
+   They turn solid when the system asks for reduced transparency or more contrast. */
+@utility glass {
+  background-color: color-mix(in srgb, var(--color-canvas) 75%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-surface) 70%, transparent);
+  box-shadow: var(--shadow-glass);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--color-canvas);
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background-color: var(--color-canvas);
+    backdrop-filter: none;
+    border-bottom-color: var(--color-frame);
+  }
+}
+
+@utility glass-dark {
+  background-color: color-mix(in srgb, var(--color-ink) 85%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: var(--shadow-glass);
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--color-ink);
+    backdrop-filter: none;
+  }
 }

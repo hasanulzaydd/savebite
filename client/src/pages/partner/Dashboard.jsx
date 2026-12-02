@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../lib/api'
 import { check, BUSINESS_TYPES } from '../../lib/validators'
-import { Alert, Button, Card, StatusBadge } from '../../components/ui'
+import { Alert, Button, Card, EmptyState, StatusBadge } from '../../components/ui'
 import { formatDate } from '../../lib/format'
 import { BusinessInfoFields, LicenceField } from '../../components/BusinessFields'
 import Spinner from '../../components/Spinner'
@@ -27,10 +27,10 @@ export default function PartnerDashboard() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">{partner?.businessName || 'Partner dashboard'}</h1>
+        <h1 className="text-heading">{partner?.businessName || 'Partner dashboard'}</h1>
         {partner && <StatusBadge status={partner.approvalStatus} />}
       </div>
-      <p className="mt-1 text-stone-600">Signed in as {user.name}</p>
+      <p className="mt-1 text-body text-muted">Signed in as {user.name}</p>
 
       <div className="mt-6 space-y-6">
         <Alert>{error}</Alert>
@@ -45,7 +45,7 @@ export default function PartnerDashboard() {
 function BusinessSummary({ partner }) {
   const type = BUSINESS_TYPES.find((t) => t.value === partner.businessType)?.label
   return (
-    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+    <dl className="grid gap-x-6 gap-y-3 text-body sm:grid-cols-2">
       <Item label="Business type" value={type} />
       <Item label="Area" value={partner.area} />
       <Item label="Address" value={partner.address} wide />
@@ -58,8 +58,8 @@ function BusinessSummary({ partner }) {
 function Item({ label, value, wide }) {
   return (
     <div className={wide ? 'sm:col-span-2' : ''}>
-      <dt className="text-stone-500">{label}</dt>
-      <dd className="font-medium text-stone-900">{value || '—'}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium text-ink">{value || '—'}</dd>
     </div>
   )
 }
@@ -72,7 +72,7 @@ function Pending({ partner }) {
         <p className="mt-1">An admin is checking your business details and trade licence. You can post surplus food as soon as you are approved.</p>
       </Alert>
       <Card>
-        <h2 className="mb-4 font-semibold">Submitted details</h2>
+        <h2 className="mb-4 text-title">Submitted details</h2>
         <BusinessSummary partner={partner} />
       </Card>
     </>
@@ -87,10 +87,10 @@ function Approved({ partner }) {
         <p className="mt-1">Approved on {formatDate(partner.reviewedAt)}. Your listings will be visible to customers.</p>
       </Alert>
       <Card>
-        <h2 className="mb-4 font-semibold">Business details</h2>
+        <h2 className="mb-4 text-title">Business details</h2>
         <BusinessSummary partner={partner} />
       </Card>
-      <Card className="border-dashed text-center text-stone-500">Listings, orders and analytics will appear here.</Card>
+      <EmptyState>Listings, orders and analytics will appear here.</EmptyState>
     </>
   )
 }
@@ -135,7 +135,7 @@ function Rejected({ partner, onResubmitted }) {
       <Card>
         {editing ? (
           <form onSubmit={onSubmit} noValidate className="space-y-4">
-            <h2 className="font-semibold">Update your application</h2>
+            <h2 className="text-title">Update your application</h2>
             <Alert>{formError}</Alert>
             <BusinessInfoFields values={values} errors={errors} onChange={onChange} />
             <LicenceField values={values} errors={errors} onChange={onChange} />
@@ -151,7 +151,7 @@ function Rejected({ partner, onResubmitted }) {
         ) : (
           <>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="font-semibold">Submitted details</h2>
+              <h2 className="text-title">Submitted details</h2>
               <Button onClick={() => setEditing(true)}>Edit and resubmit</Button>
             </div>
             <BusinessSummary partner={partner} />

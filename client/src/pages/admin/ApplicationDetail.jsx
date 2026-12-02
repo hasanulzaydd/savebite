@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { Alert, Button, Card, Field, StatusBadge } from '../../components/ui'
 import { formatDate } from '../../lib/format'
+import { linkClass } from '../../components/buttonClass'
 import Spinner from '../../components/Spinner'
 
 export default function ApplicationDetail() {
@@ -57,29 +58,29 @@ export default function ApplicationDetail() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <BackLink status={app.approvalStatus} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">{app.businessName}</h1>
+        <h1 className="text-heading">{app.businessName}</h1>
         <StatusBadge status={app.approvalStatus} />
       </div>
-      <p className="mt-1 text-stone-600">Submitted {formatDate(app.submittedAt)}</p>
+      <p className="mt-1 text-body text-muted">Submitted {formatDate(app.submittedAt)}</p>
 
       <div className="mt-6 space-y-6">
         <Alert tone="success">{done}</Alert>
         <Alert>{error}</Alert>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <Card>
-            <h2 className="mb-4 font-semibold">Business</h2>
-            <dl className="space-y-3 text-sm">
+            <h2 className="mb-4 text-title">Business</h2>
+            <dl className="space-y-3 text-body">
               <Row label="Business name" value={app.businessName} />
               <Row label="Type" value={<span className="capitalize">{app.businessType}</span>} />
               <Row label="Address" value={app.address} />
               <Row label="Area" value={app.area} />
-              <Row label="Trade licence number" value={<span className="font-mono">{app.tradeLicenseNumber}</span>} />
+              <Row label="Trade licence number" value={app.tradeLicenseNumber} />
             </dl>
           </Card>
           <Card>
-            <h2 className="mb-4 font-semibold">Owner</h2>
-            <dl className="space-y-3 text-sm">
+            <h2 className="mb-4 text-title">Owner</h2>
+            <dl className="space-y-3 text-body">
               <Row label="Name" value={app.owner?.name} />
               <Row label="Email" value={app.owner?.email} />
               <Row label="Phone" value={app.owner?.phone} />
@@ -90,8 +91,8 @@ export default function ApplicationDetail() {
 
         {app.approvalStatus !== 'pending' && (
           <Card>
-            <h2 className="mb-3 font-semibold">Decision</h2>
-            <dl className="space-y-3 text-sm">
+            <h2 className="mb-4 text-title">Decision</h2>
+            <dl className="space-y-3 text-body">
               <Row label="Result" value={<StatusBadge status={app.approvalStatus} />} />
               <Row label="Reviewed by" value={app.reviewedBy?.name} />
               <Row label="Reviewed at" value={formatDate(app.reviewedAt)} />
@@ -102,8 +103,8 @@ export default function ApplicationDetail() {
 
         {app.approvalStatus === 'pending' && (
           <Card>
-            <h2 className="font-semibold">Review</h2>
-            <p className="mt-1 text-sm text-stone-600">Check that the business name and address match the trade licence before deciding.</p>
+            <h2 className="text-title">Review</h2>
+            <p className="mt-1 text-body text-muted">Check that the business name and address match the trade licence before deciding.</p>
 
             {mode === null && (
               <div className="mt-4 flex flex-wrap gap-3">
@@ -115,12 +116,12 @@ export default function ApplicationDetail() {
             )}
 
             {mode === 'approve' && (
-              <div className="mt-4 rounded-xl bg-brand-50 p-4">
-                <p className="text-sm text-brand-900">
+              <div className="mt-4 rounded-md bg-surface-sunken p-4">
+                <p className="text-body text-ink">
                   Approve <strong>{app.businessName}</strong>? They will be able to post listings straight away.
                 </p>
                 <div className="mt-3 flex gap-3">
-                  <Button variant="secondary" onClick={() => setMode(null)} disabled={busy}>
+                  <Button variant="ghost" onClick={() => setMode(null)} disabled={busy}>
                     Cancel
                   </Button>
                   <Button onClick={() => decide('approve')} loading={busy}>
@@ -131,7 +132,7 @@ export default function ApplicationDetail() {
             )}
 
             {mode === 'reject' && (
-              <div className="mt-4 space-y-3 rounded-xl bg-red-50 p-4">
+              <div className="mt-4 space-y-3 rounded-md bg-surface-sunken p-4">
                 <Field
                   id="reason"
                   as="textarea"
@@ -146,7 +147,7 @@ export default function ApplicationDetail() {
                   placeholder="e.g. The trade licence number does not match the business name."
                 />
                 <div className="flex gap-3">
-                  <Button variant="secondary" onClick={() => setMode(null)} disabled={busy}>
+                  <Button variant="ghost" onClick={() => setMode(null)} disabled={busy}>
                     Cancel
                   </Button>
                   <Button variant="danger" onClick={() => decide('reject')} loading={busy}>
@@ -164,7 +165,7 @@ export default function ApplicationDetail() {
 
 function BackLink({ status }) {
   return (
-    <Link to={`/admin${status ? `?status=${status}` : ''}`} className="text-sm font-medium text-brand-700 hover:underline">
+    <Link to={`/admin/applications${status ? `?status=${status}` : ''}`} className={linkClass}>
       ← All applications
     </Link>
   )
@@ -173,8 +174,8 @@ function BackLink({ status }) {
 function Row({ label, value }) {
   return (
     <div>
-      <dt className="text-stone-500">{label}</dt>
-      <dd className="font-medium text-stone-900">{value || '—'}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium text-ink">{value || '—'}</dd>
     </div>
   )
 }

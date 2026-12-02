@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { Alert, Button, Card, Field } from '../components/ui'
+import { Alert, Button, Card, Checkbox, Field, Stepper } from '../components/ui'
+import { linkClass } from '../components/buttonClass'
 import { BusinessInfoFields, LicenceField } from '../components/BusinessFields'
 import { check, BUSINESS_TYPES } from '../lib/validators'
 
 const STEPS = [
-  { title: 'Your account', fields: ['name', 'email', 'phone', 'password'] },
-  { title: 'Business details', fields: ['businessName', 'businessType', 'address', 'area'] },
-  { title: 'Licence & review', fields: ['tradeLicenseNumber'] },
+  { label: 'Account', title: 'Your account', fields: ['name', 'email', 'phone', 'password'] },
+  { label: 'Business', title: 'Business details', fields: ['businessName', 'businessType', 'address', 'area'] },
+  { label: 'Licence', title: 'Licence & review', fields: ['tradeLicenseNumber'] },
 ]
 
 const EMPTY = {
@@ -72,23 +73,16 @@ export default function RegisterPartner() {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-12">
-      <h1 className="text-2xl font-bold">Become a Food Partner</h1>
-      <p className="mt-1 text-stone-600">Sell your surplus food instead of throwing it away. Our team verifies every business before it goes live.</p>
+      <h1 className="text-heading">Become a Food Partner</h1>
+      <p className="mt-1 text-body text-muted">Sell your surplus food instead of throwing it away. Our team verifies every business before it goes live.</p>
 
-      <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Registration steps">
-        {STEPS.map((s, i) => (
-          <li key={s.title} aria-current={i === step ? 'step' : undefined}>
-            <div className={`h-1.5 rounded-full ${i <= step ? 'bg-brand-600' : 'bg-stone-200'}`} />
-            <p className={`mt-2 text-xs font-medium ${i === step ? 'text-brand-700' : 'text-stone-500'}`}>
-              {i + 1}. {s.title}
-            </p>
-          </li>
-        ))}
-      </ol>
+      <div className="mt-6">
+        <Stepper steps={STEPS.map((s) => s.label)} current={step} />
+      </div>
 
       <Card className="mt-4">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <h2 className="text-lg font-semibold">{STEPS[step].title}</h2>
+          <h2 className="text-title">{STEPS[step].title}</h2>
           <Alert>{formError}</Alert>
 
           {step === 0 && (
@@ -106,23 +100,22 @@ export default function RegisterPartner() {
           {step === 2 && (
             <>
               <LicenceField values={values} errors={errors} onChange={onChange} />
-              <div className="rounded-xl bg-stone-50 p-4 text-sm">
-                <p className="mb-2 font-semibold text-stone-800">Review your application</p>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-stone-700">
-                  <dt className="text-stone-500">Owner</dt>
+              <div className="rounded-md bg-surface-sunken p-4 text-body">
+                <p className="mb-2 text-label">Review your application</p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ink">
+                  <dt className="text-muted">Owner</dt>
                   <dd>{values.name} · {values.phone}</dd>
-                  <dt className="text-stone-500">Email</dt>
+                  <dt className="text-muted">Email</dt>
                   <dd className="break-all">{values.email}</dd>
-                  <dt className="text-stone-500">Business</dt>
+                  <dt className="text-muted">Business</dt>
                   <dd>{values.businessName} ({typeLabel})</dd>
-                  <dt className="text-stone-500">Address</dt>
+                  <dt className="text-muted">Address</dt>
                   <dd>{values.address}, {values.area}</dd>
                 </dl>
               </div>
-              <label className="flex items-start gap-2 text-sm text-stone-700">
-                <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 size-4 accent-brand-600" />
+              <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)}>
                 I confirm these details are correct and match my trade licence.
-              </label>
+              </Checkbox>
             </>
           )}
 
@@ -139,9 +132,9 @@ export default function RegisterPartner() {
         </form>
       </Card>
 
-      <p className="mt-6 text-center text-sm text-stone-600">
+      <p className="mt-6 text-center text-body text-muted">
         Already registered?{' '}
-        <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+        <Link to="/login" className={linkClass}>
           Log in
         </Link>
       </p>

@@ -1,11 +1,15 @@
-// Small shared form and layout pieces.
+// Shared form and layout pieces, styled with the Pastel Clinic design system
+// (design-system/components/<Name>/README.md).
+import { Link } from 'react-router-dom'
+import Icon from './Icon'
+import { buttonClass } from './buttonClass'
 
 export function Field({ label, error, hint, id, as = 'input', children, ...props }) {
   const Tag = as
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-stone-700">
+      <label htmlFor={id} className="block text-small font-medium text-ink">
         {label}
       </label>
       <Tag
@@ -13,19 +17,20 @@ export function Field({ label, error, hint, id, as = 'input', children, ...props
         name={id}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`block w-full rounded-lg border bg-white px-3 py-2 text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus:ring-2 ${
-          error ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : 'border-stone-300 focus:border-brand-500 focus:ring-brand-100'
+        className={`block w-full rounded-md bg-surface px-3 py-2 text-body text-ink outline-none placeholder:text-muted ${
+          error ? 'border-2 border-ink' : 'border-[1.5px] border-frame focus:border-2 focus:border-ink'
         }`}
         {...props}
       >
         {children}
       </Tag>
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-600">
+        <p id={`${id}-error`} className="flex items-start gap-1 text-small font-medium text-ink">
+          <Icon name="alert" size={16} />
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-sm text-stone-500">
+        <p id={`${id}-hint`} className="text-small text-muted">
           {hint}
         </p>
       ) : null}
@@ -34,53 +39,198 @@ export function Field({ label, error, hint, id, as = 'input', children, ...props
 }
 
 export function Button({ variant = 'primary', loading = false, className = '', children, disabled, ...props }) {
-  const styles = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-300',
-    secondary: 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 focus-visible:ring-stone-200',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-300',
-    ghost: 'text-stone-600 hover:bg-stone-100 focus-visible:ring-stone-200',
-  }
   return (
-    <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`}
-      disabled={disabled || loading}
-      {...props}
-    >
-      {loading && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+    <button className={buttonClass(variant, className)} disabled={disabled || loading} {...props}>
+      {loading && <Spinner small />}
       {children}
     </button>
   )
 }
 
-export function Alert({ tone = 'error', children }) {
-  if (!children) return null
-  const tones = {
-    error: 'border-red-200 bg-red-50 text-red-800',
-    success: 'border-brand-200 bg-brand-50 text-brand-800',
-    info: 'border-sky-200 bg-sky-50 text-sky-800',
-    warning: 'border-amber-200 bg-amber-50 text-amber-900',
+export function IconButton({ icon, label, variant = 'dark', className = '', ...props }) {
+  const styles = {
+    dark: 'bg-ink text-on-ink',
+    ghost: 'text-ink hover:bg-surface-sunken',
+    'on-ink': 'text-on-ink hover:text-pink-accent',
   }
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-4 py-3 text-sm ${tones[tone]}`}>
-      {children}
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={`inline-grid size-10 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-accent ${styles[variant]} ${className}`}
+      {...props}
+    >
+      <Icon name={icon} size={18} />
+    </button>
+  )
+}
+
+const ALERT_TONES = {
+  error: { fill: 'bg-pink', icon: 'alert' },
+  success: { fill: 'bg-olive', icon: 'check' },
+  info: { fill: 'bg-surface-sunken', icon: 'info' },
+  warning: { fill: 'bg-yellow', icon: 'alert' },
+}
+
+export function Alert({ tone = 'error', children }) {
+  if (!children) return null
+  const { fill, icon } = ALERT_TONES[tone]
+  return (
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-md px-4 py-3 text-body text-ink ${fill}`}>
+      <Icon name={icon} className="mt-px" />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }
 
 export function Card({ className = '', children }) {
-  return <div className={`rounded-2xl border border-stone-200 bg-white p-6 shadow-sm ${className}`}>{children}</div>
+  return <div className={`rounded-lg bg-surface p-6 ${className}`}>{children}</div>
 }
 
-const STATUS_STYLES = {
-  pending: 'bg-amber-100 text-amber-800',
-  approved: 'bg-brand-100 text-brand-800',
-  rejected: 'bg-red-100 text-red-800',
+// One pastel per meaning: yellow = counts, pink = time and pickups, olive = status, blue = sessions and channels.
+const DEEP = { yellow: 'bg-yellow-deep', pink: 'bg-pink-deep', olive: 'bg-olive-deep', blue: 'bg-blue-deep' }
+
+// The design system's card shapes (viewBox 200), one per pastel, drawn in the card's deep tone.
+const SHAPES = {
+  yellow: 'M70 0h60v70h70v60h-70v70H70v-70H0V70h70z', // cross
+  pink: 'M0 160a100 100 0 0 1 200 0z', // half-round arch
+  olive: 'M0 20h200L100 190z', // triangle
+  blue: 'M100 0l22 50 50-22-22 50 50 22-50 22 22 50-50-22-22 50-22-50-50 22 22-50L0 100l50-22-22-50 50 22z', // burst
+}
+const SHAPE_FILL = { yellow: 'fill-yellow-deep', pink: 'fill-pink-deep', olive: 'fill-olive-deep', blue: 'fill-blue-deep' }
+// Tilted and partly off the card, like the reference: each tone sits at its own angle and edge.
+const SHAPE_PLACE = {
+  yellow: '-top-8 -right-12 rotate-[15deg]',
+  olive: '-bottom-14 -right-10 -rotate-[20deg]',
+  blue: '-bottom-12 -right-12 rotate-[12deg]',
+  pink: '-top-6 -right-14 -rotate-[14deg]',
 }
 
+// Pastel tint of the glass; solid pastel when the system asks for more contrast or less transparency.
+const GLASS_TINT = {
+  yellow: 'bg-yellow/65 contrast-more:bg-yellow reduce-transparency:bg-yellow',
+  pink: 'bg-pink/65 contrast-more:bg-pink reduce-transparency:bg-pink',
+  olive: 'bg-olive/65 contrast-more:bg-olive reduce-transparency:bg-olive',
+  blue: 'bg-blue/65 contrast-more:bg-blue reduce-transparency:bg-blue',
+}
+
+// The whole card is one frosted glass surface tinted with its pastel (design-system/README.md, "Glass"):
+// the tone's tilted shape sits behind the glass and shows through blurred. Title ending in a colon,
+// optional headline number, value-first stats, optional extra line. All text on the glass is ink.
+export function StatCard({ tone, title, value, stats = [], children }) {
+  return (
+    <section className="relative overflow-hidden rounded-lg border border-surface/60 bg-canvas text-ink shadow-glass contrast-more:border-frame">
+      <svg viewBox="0 0 200 200" aria-hidden="true" className={`pointer-events-none absolute size-40 lg:size-56 ${SHAPE_PLACE[tone]} ${SHAPE_FILL[tone]}`}>
+        <path d={SHAPES[tone]} />
+      </svg>
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 backdrop-blur-md backdrop-saturate-150 contrast-more:backdrop-blur-none reduce-transparency:backdrop-blur-none ${GLASS_TINT[tone]}`}
+      />
+      <div className="relative p-6">
+        <h2 className="text-title">{title}</h2>
+        {value !== undefined && <p className="mt-2 text-display tabular-nums">{value}</p>}
+        {stats.length > 0 && (
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+            {stats.map((s) => (
+              <div key={s.label} className="flex flex-col-reverse gap-0.5">
+                <dt className="text-caption uppercase">{s.label}</dt>
+                <dd className="text-label">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {children && <div className="mt-4 text-small font-medium">{children}</div>}
+      </div>
+    </section>
+  )
+}
+
+// Small pill toggle: dashed when available, solid ink when selected.
+export function Chip({ active, className = '', children, ...props }) {
+  return (
+    <button
+      type="button"
+      className={`inline-flex h-[22px] items-center gap-1 rounded-full border-[1.5px] px-3 text-[11px] font-medium whitespace-nowrap outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+        active ? 'border-ink bg-ink text-on-ink' : 'border-dashed border-frame text-ink hover:bg-surface-sunken'
+      } ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+// A row on surface-sunken linking to a record: tinted icon disc, title, subtitle, and something on the right.
+export function ListRow({ to, icon, tone, title, subtitle, aside }) {
+  return (
+    <Link
+      to={to}
+      className="group flex flex-col gap-3 rounded-md bg-surface-sunken px-3 py-2.5 text-ink outline-none hover:bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:flex-row sm:items-center"
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-full ${DEEP[tone]}`}>
+          <Icon name={icon} size={18} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-label">{title}</span>
+          {/* muted on the hover colour (line) is under 4.5:1, so it darkens to ink-soft */}
+          <span className="block text-small text-muted group-hover:text-ink-soft">{subtitle}</span>
+        </span>
+      </span>
+      {aside && <span className="shrink-0 text-small text-muted group-hover:text-ink-soft sm:text-right">{aside}</span>}
+    </Link>
+  )
+}
+
+export function EmptyState({ children }) {
+  return <div className="rounded-lg bg-surface-sunken p-6 text-center text-body text-muted">{children}</div>
+}
+
+export function Checkbox({ checked, onChange, children }) {
+  return (
+    <label className="flex items-start gap-2 text-body text-ink">
+      <input type="checkbox" checked={checked} onChange={onChange} className="mt-0.5 size-4 shrink-0 accent-ink" />
+      {children}
+    </label>
+  )
+}
+
+// Numbered steps as chips: done and current are ink, upcoming are dashed.
+export function Stepper({ steps, current }) {
+  return (
+    <ol aria-label="Steps" className="flex flex-wrap gap-2">
+      {steps.map((label, i) => (
+        <li
+          key={label}
+          aria-current={i === current ? 'step' : undefined}
+          className={`inline-flex h-[22px] items-center rounded-full border-[1.5px] px-3 text-[11px] font-medium ${
+            i <= current ? 'border-ink bg-ink text-on-ink' : 'border-dashed border-frame text-ink'
+          }`}
+        >
+          {i + 1} {label}
+          {i < current && <span className="sr-only">(done)</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+// Status badges are neutral: the word carries the meaning (design-system/README.md).
 export function StatusBadge({ status }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLES[status] || 'bg-stone-100 text-stone-700'}`}>
+    <span className="inline-flex h-[22px] items-center rounded-sm bg-surface-sunken px-2 text-[11px] font-medium text-ink capitalize ring-1 ring-line ring-inset">
       {status}
     </span>
+  )
+}
+
+export function Spinner({ small = false }) {
+  return (
+    <span
+      className={`inline-block animate-spin rounded-full border-2 ${small ? 'size-4 border-current border-t-transparent' : 'size-6 border-line border-t-ink'}`}
+      aria-label="Loading"
+    />
   )
 }

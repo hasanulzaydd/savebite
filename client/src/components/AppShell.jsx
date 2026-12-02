@@ -1,0 +1,148 @@
+// Page frames from design-system/components/AppShell/README.md:
+// the ink sidebar for signed-in users and a plain top bar for guests.
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { homePathFor } from '../lib/roles'
+import Icon from './Icon'
+import { IconButton } from './ui'
+import { buttonClass } from './buttonClass'
+
+const ROLE_LABEL = { customer: 'Customer', partner: 'Food Partner', admin: 'Admin' }
+
+// Only pages that exist for each role.
+const NAV = {
+  customer: [{ to: '/customer', label: 'Dashboard', icon: 'grid' }],
+  partner: [{ to: '/partner', label: 'Dashboard', icon: 'store' }],
+  admin: [
+    { to: '/admin', label: 'Control panel', icon: 'grid', end: true },
+    { to: '/admin/applications', label: 'Applications', icon: 'doc' },
+  ],
+}
+
+function navClass(active) {
+  return `relative flex w-full items-center gap-3 rounded-sm px-4 py-2 text-small outline-none hover:text-pink-accent focus-visible:outline-2 focus-visible:outline-pink-accent ${
+    active ? 'text-pink-accent before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-pink-accent' : 'text-on-ink'
+  }`
+}
+
+// On wide screens a solid ink sidebar; as the phone menu sheet (onClose given) it is dark glass.
+function Sidebar({ onClose }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  return (
+    <nav aria-label="Main" className={`flex h-full flex-col rounded-lg p-3 ${onClose ? 'glass-dark' : 'bg-ink'}`}>
+      <div className="flex items-center justify-between gap-2 py-2 pr-1 pl-4">
+        <Link to={homePathFor(user)} onClick={onClose} className="text-title text-on-ink outline-none focus-visible:outline-2 focus-visible:outline-pink-accent">
+          SaveBite
+        </Link>
+        {onClose && <IconButton icon="close" label="Close menu" variant="on-ink" onClick={onClose} autoFocus />}
+      </div>
+
+      <ul className="mt-6 space-y-1">
+        {NAV[user.role].map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} end={item.end} onClick={onClose} className={({ isActive }) => navClass(isActive)}>
+              <Icon name={item.icon} size={18} />
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-auto space-y-2 pt-4">
+        <div className="px-4">
+          <p className="truncate text-small text-on-ink">{user.name}</p>
+          <p className="text-small text-on-ink-muted">{ROLE_LABEL[user.role]}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            logout()
+            navigate('/login')
+          }}
+          className={navClass(false)}
+        >
+          <Icon name="logout" size={18} />
+          Log out
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+export default function AppShell() {
+  const { user } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  return (
+    <div className="min-h-dvh lg:flex">
+      <aside className="sticky top-3 m-3 hidden h-[calc(100dvh-24px)] w-48 shrink-0 lg:block">
+        <Sidebar />
+      </aside>
+
+      <header className="glass sticky top-0 z-30 flex items-center justify-between px-4 py-3 lg:hidden">
+        <Link to={homePathFor(user)} className="text-title text-ink">
+          SaveBite
+        </Link>
+        <IconButton icon="menu" label="Open menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(true)} />
+      </header>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-ink/40" onClick={closeMenu} aria-hidden="true" />
+          <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-3 left-3 w-60">
+            <Sidebar onClose={closeMenu} />
+          </div>
+        </div>
+      )}
+
+      <main className="min-w-0 flex-1">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
+
+export function GuestLayout() {
+  const { user } = useAuth()
+  return (
+    <>
+      <header className="glass sticky top-0 z-30">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+          <Link to="/" className="text-title text-ink">
+            SaveBite
+          </Link>
+          <nav aria-label="Account" className="flex items-center gap-1 sm:gap-2">
+            {user ? (
+              <Link to={homePathFor(user)} className={buttonClass('primary', 'px-5')}>
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className={buttonClass('ghost', 'px-4')}>
+                  Log in
+                </Link>
+                <Link to="/register" className={buttonClass('primary', 'px-5')}>
+                  Sign up
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+      <main>
+        <Outlet />
+      </main>
+    </>
+  )
+}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Alert, Button, Card, Field } from '../components/ui'
+import { linkClass } from '../components/buttonClass'
 import { check } from '../lib/validators'
 
 const FIELDS = ['name', 'email', 'phone', 'password']
@@ -39,8 +40,8 @@ export default function RegisterCustomer() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold">Create your account</h1>
-      <p className="mt-1 text-stone-600">Rescue good food from places near you at a lower price.</p>
+      <h1 className="text-heading">Create your account</h1>
+      <p className="mt-1 text-body text-muted">Rescue good food from places near you at a lower price.</p>
 
       <Card className="mt-6">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -56,14 +57,14 @@ export default function RegisterCustomer() {
         </form>
       </Card>
 
-      <p className="mt-6 text-center text-sm text-stone-600">
+      <p className="mt-6 text-center text-body text-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+        <Link to="/login" className={linkClass}>
           Log in
         </Link>
         <br />
         Own a restaurant, bakery or café?{' '}
-        <Link to="/register/partner" className="font-semibold text-brand-700 hover:underline">
+        <Link to="/register/partner" className={linkClass}>
           Register as a Food Partner
         </Link>
       </p>
