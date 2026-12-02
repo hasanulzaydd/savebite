@@ -1,4 +1,6 @@
+import { User, ROLES } from '../models/User.js'
 import { Partner, APPROVAL_STATUSES } from '../models/Partner.js'
+import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
 
 const OWNER_FIELDS = 'name email phone status createdAt'
@@ -70,4 +72,62 @@ export function approveApplication(req, res) {
 
 export function rejectApplication(req, res) {
   return decide(req, res, 'rejected', req.body.reason)
+}
+
+// { a: 2, b: 1 } from [{ _id: 'a', n: 2 }, …], with every key in `keys` present.
+function countBy(keys, groups) {
+  const counts = Object.fromEntries(keys.map((k) => [k, 0]))
+  for (const g of groups) counts[g._id] = g.n
+  return counts
+}
+
+const groupCount = (field) => [{ $group: { _id: `$${field}`, n: { $sum: 1 } } }]
+
+export async function getStats(req, res) {
+  const [roles, blocked, partners] = await Promise.all([
+    User.aggregate(groupCount('role')),
+    User.countDocuments({ status: 'blocked' }),
+    Partner.aggregate(groupCount('approvalStatus')),
+  ])
+  const byRole = countBy(ROLES, roles)
+  const byStatus = countBy(APPROVAL_STATUSES, partners)
+  const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0)
+
+  res.json({
+    users: { total: sum(byRole), byRole, blocked },
+    partners: { total: sum(byStatus), byStatus },
+    // TODO(M1.1): count open listings (not paused, window not ended, quantity > 0, partner approved)
+    activeListings: 0,
+    // TODO(M1.3): count orders by status once the Order model exists
+    orders: { total: 0, byStatus: { active: 0, completed: 0, noShow: 0, cancelled: 0 } },
+  })
+}
+
+function toSettings(settings) {
+  const s = settings.toObject()
+  return {
+    minDiscountPercent: s.minDiscountPercent,
+    maxQuantityPerOrder: s.maxQuantityPerOrder,
+    serviceFeeFree: s.serviceFeeFree,
+    plusPriceMonthly: s.plusPriceMonthly,
+    plusPriceYearly: s.plusPriceYearly,
+    co2PerMealKg: s.co2PerMealKg,
+    rewardTakaPer100Points: s.rewardTakaPer100Points,
+    updatedBy: s.updatedBy ? { id: s.updatedBy._id, name: s.updatedBy.name } : null,
+    updatedAt: s.updatedAt ?? null,
+  }
+}
+
+export async function getSettingsHandler(req, res) {
+  res.json({ settings: toSettings(await getSettings()) })
+}
+
+// Applies to new listings, orders and payments only: those copy the values when created.
+export async function updateSettings(req, res) {
+  const settings = await getSettings()
+  settings.set(req.body)
+  settings.updatedBy = req.user._id
+  await settings.save()
+  await settings.populate('updatedBy', 'name')
+  res.json({ settings: toSettings(settings) })
 }
