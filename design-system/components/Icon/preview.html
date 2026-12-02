@@ -1,0 +1,12 @@
+<!-- @dsCard group="Foundations" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Icon preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'pc-row-wrap'},['search','bell','user','settings','grid','calendar','users','chart','book','bookmark','chat','dollar','doc','logout','stethoscope','video','heart','plus','chevron-down','arrow-left','arrow-right','refresh','download'].map(function(n){return h(P.Icon,{key:n,name:n,size:22})})));
+</script>
+</body>
+</html>

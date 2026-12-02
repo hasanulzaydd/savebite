@@ -9,6 +9,7 @@ MERN stack. Read this file, `plan.md` and `progress.md` at the start of every se
 | `plan.md` | The implementation plan: options, decisions, data model, endpoints, milestones |
 | `progress.md` | The tracker: what is done, in progress or not started, plus a dated log |
 | `techstack.md` | Stack, packages, env vars, how to run and deploy |
+| `design-system/` | **Pastel Clinic**, the design system every screen must follow (Rule 4) |
 
 ## Rule 1: track every implementation in `progress.md`
 
@@ -42,6 +43,47 @@ how the next piece should be built.
 
 Run the server and client and exercise the flow (API script and/or the browser) before
 calling anything done or marking it ✅.
+
+## Rule 4: every design follows the Pastel Clinic design system, 100%
+
+All UI in SaveBite (pages, components, states, emails with HTML) must follow the
+**Pastel Clinic** design system in `design-system/`. No exceptions, no one-off styles.
+Published copy: https://claude.ai/artifact/TQesfjKjFjDv3Rvb2H4UA4 (the files in
+`design-system/` are the source of truth for this repo).
+
+Before building or changing any UI, read:
+- `design-system/README.md`: the brand book (content rules, colour roles, type, shape,
+  layout, iconography, accessibility).
+- `design-system/tokens.json`: every colour, text style, spacing step and radius, with usage notes.
+- `design-system/components/<Name>/README.md` and `preview.html`: guidelines and an example
+  for each component; `components/index.d.ts` lists their props.
+
+What "100%" means:
+- **Only tokens.** Colours, font (Instrument Sans), text styles, spacing and radii come from
+  `tokens.json`. No other hex values, Tailwind palette colours (`stone-*`, `red-*`, …),
+  fonts, shadows or radii. The system is flat: no shadows, except `shadow-glass` on the glass
+  surfaces (`glass`, `glass-dark` in `index.css`, and the glass stat cards in `ui.jsx`), which
+  are only for layers that something passes under.
+- **Use its components and rules:** pill buttons (one ink primary per region), dashed / ink
+  chips, pastel stat cards with a title ending in a colon, sunken list rows that turn pink
+  when selected, the ink sidebar with pink-accent active item, line icons from the `Icon`
+  set. Follow each component's guidelines.
+- **Pastel meanings stay fixed** within a screen: yellow = counts and totals, pink = time
+  and pickups/visits, olive = status and condition, blue = sessions and channels.
+- **Contrast:** text on pastels is `ink` / `ink-soft`, secondary text on cream is `muted`.
+- **Copy:** follow the content rules (greet then count, numbers before units, short
+  sentence-case labels, no emoji) with SaveBite's own words, not the clinic examples.
+
+How to apply it in this codebase:
+- Map the tokens into Tailwind v4 `@theme` in `client/src/index.css` and use those classes.
+- Rebuild the components as React components in `client/src/components/` with the same
+  names, props and look as the design system. `components/bundle.js` and `bundle.css` are a
+  reference implementation (React 18, `window.PastelClinic`): read them, don't load them.
+
+When the design system doesn't cover something (e.g. text inputs, alerts, tables, empty
+states), don't improvise: propose an addition built only from its tokens and rules, ask
+the user, then add it to `design-system/` (README or a new `components/<Name>/`) before
+using it. If a design rule conflicts with a requirement or accessibility, stop and ask.
 
 ## Coding practices
 
@@ -116,6 +158,6 @@ and questions asked before implementing rather than after a mistake.
 - Server: Express 5 (async errors reach the error handler without try/catch), Mongoose,
   zod schemas in `server/src/validation/`, `HttpError` for expected errors, access
   checks via `requireAuth` / `requireRole` / `requireApprovedPartner`.
-- Client: React 19 + React Router 7 + Tailwind v4 (brand colours in `index.css`),
+- Client: React 19 + React Router 7 + Tailwind v4 (theme in `index.css`, to hold the design tokens per Rule 4),
   `api()` in `client/src/lib/api.js` for all requests, `useAuth()` for the session.
 - Admin account: created with `npm run seed:admin` in `server/` (reads `ADMIN_*` from `.env`).

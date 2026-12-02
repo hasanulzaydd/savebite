@@ -1,0 +1,61 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pastel Clinic cover</title>
+<style>
+  html, body { margin: 0; }
+  body { background: var(--canvas); }
+  .cover { position: relative; width: 960px; height: 300px; overflow: hidden; background: var(--canvas); }
+  .art { position: absolute; left: 480px; top: 0; width: 480px; height: 300px; overflow: visible; }
+  .text { position: absolute; left: 40px; bottom: 32px; max-width: 440px; }
+  .name { margin: 0; font: 500 104px/0.95 var(--font-sans); letter-spacing: -0.03em; color: var(--ink); }
+  .tag { margin: 16px 0 0; font: 400 13px/18px var(--font-sans); color: var(--muted); }
+  .yellow { fill: var(--yellow); } .yellow-deep { fill: var(--yellow-deep); }
+  .pink { fill: var(--pink); } .pink-deep { fill: var(--pink-deep); }
+  .olive { fill: var(--olive); } .olive-deep { fill: var(--olive-deep); }
+  .blue { fill: var(--blue); } .blue-deep { fill: var(--blue-deep); }
+  .ink { fill: var(--ink); }
+  .card { rx: var(--radius-lg); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <!--
+    blocks: yellow 168x252 slab, pink 320x120, olive 144x120, blue 96+x120 (bleeds right), ink 56x120 pill; gap space-3 (12), corners radius-lg.
+    arrangement: one tall yellow slab with a pink band over a strip of olive, ink and blue, pink and blue bleeding off the right edge.
+    pattern: pills and discs (soft, friendly, large radii; pill bars echo the patients chart, the ink pill echoes the sidebar spine).
+    scales: space-3 gap, space-5 (24) pill pitch and inset, radius-lg cards, radius-pill pills and discs.
+  -->
+  <svg class="art" viewBox="0 0 480 300" aria-hidden="true">
+    <defs>
+      <clipPath id="c-yellow"><rect class="card" x="0" y="24" width="168" height="252"/></clipPath>
+      <clipPath id="c-pink"><rect class="card" x="180" y="24" width="320" height="120"/></clipPath>
+      <clipPath id="c-olive"><rect class="card" x="180" y="156" width="144" height="120"/></clipPath>
+      <clipPath id="c-blue"><rect class="card" x="404" y="156" width="96" height="120"/></clipPath>
+    </defs>
+    <rect class="yellow card" x="0" y="24" width="168" height="252"/>
+    <rect class="pink card" x="180" y="24" width="320" height="120"/>
+    <rect class="olive card" x="180" y="156" width="144" height="120"/>
+    <rect class="ink" x="336" y="156" width="56" height="120" rx="28"/>
+    <rect class="blue card" x="404" y="156" width="96" height="120"/>
+    <g clip-path="url(#c-yellow)">
+      <rect class="yellow-deep" x="24" y="192" width="12" height="60" rx="6"/>
+      <rect class="yellow-deep" x="48" y="156" width="12" height="96" rx="6"/>
+      <rect class="yellow-deep" x="72" y="212" width="12" height="40" rx="6"/>
+      <rect class="ink" x="96" y="102" width="12" height="150" rx="6"/>
+      <rect class="yellow-deep" x="120" y="172" width="12" height="80" rx="6"/>
+      <rect class="yellow-deep" x="144" y="132" width="12" height="120" rx="6"/>
+    </g>
+    <circle class="pink-deep" cx="456" cy="36" r="72" clip-path="url(#c-pink)"/>
+    <circle class="olive-deep" cx="252" cy="276" r="56" clip-path="url(#c-olive)"/>
+    <circle class="blue-deep" cx="480" cy="276" r="48" clip-path="url(#c-blue)"/>
+  </svg>
+  <div class="text">
+    <h1 class="name">Pastel<br>Clinic</h1>
+    <p class="tag">A warm, calm dashboard language for care teams.</p>
+  </div>
+</div>
+</body>
+</html>

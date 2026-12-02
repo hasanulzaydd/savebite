@@ -1,0 +1,12 @@
+<!-- @dsCard group="Actions" height=64 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IconButton preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'pc-row-wrap'},h(P.IconButton,{icon:'user',label:'Profile'}),h(P.IconButton,{icon:'bell',label:'Notifications'}),h(P.IconButton,{icon:'settings',label:'Settings'}),h(P.IconButton,{icon:'refresh',label:'Refresh',variant:'outline'}),h(P.IconButton,{icon:'search',label:'Search',variant:'pink'}),h(P.IconButton,{icon:'arrow-left',label:'Previous month',variant:'ghost'})));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Data display" height=230 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ListRow preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'pc-stack',style:{maxWidth:'320px'}},h(P.ListRow,{active:true,icon:'heart',title:'Maya Okafor',subtitle:'Emergency visit',time:'09:15 AM',tone:'pink'}),h(P.ListRow,{icon:'stethoscope',title:'Leo Hart',subtitle:'Routine check-up',time:'09:30 AM',tone:'blue'}),h(P.ListRow,{icon:'video',title:'Ana Silva',subtitle:'Video consultation',time:'10:00 AM',tone:'pink'}),h(P.ListRow,{icon:'doc',title:'Sam Park',subtitle:'Report',time:'10:45 AM',tone:'olive'})));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Navigation" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>NavItem preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('nav',{style:{background:'var(--ink)',borderRadius:'var(--radius-lg)',padding:'16px 8px',width:'190px',margin:'12px'}},h('div',{style:{color:'var(--on-ink-muted)',font:'500 11px/1 var(--font-sans)',padding:'0 16px 8px'}},'General'),h(P.NavItem,{icon:'grid',active:true},'Dashboard'),h(P.NavItem,{icon:'calendar'},'Schedule'),h(P.NavItem,{icon:'users'},'Patients'),h(P.NavItem,{icon:'chart'},'Statistics & reports'),h('div',{style:{color:'var(--on-ink-muted)',font:'500 11px/1 var(--font-sans)',padding:'16px 16px 8px'}},'Tools'),h(P.NavItem,{icon:'chat'},'Chats & calls'),h(P.NavItem,{icon:'dollar'},'Billing'),h(P.NavItem,{icon:'logout'},'Log out')));
+</script>
+</body>
+</html>

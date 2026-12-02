@@ -1,0 +1,12 @@
+<!-- @dsCard group="Status" height=56 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Avatar preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'pc-row-wrap',style:{gap:'4px'}},h(P.Avatar,{initials:'TY',name:'T. Young',tone:'blue'}),h(P.Avatar,{initials:'AB',name:'A. Brown',tone:'olive'}),h(P.Avatar,{initials:'NR',name:'N. Reyes',tone:'blue'}),h(P.Avatar,{initials:'TY',name:'T. Yu',tone:'olive'}),h(P.Avatar,{initials:'SS',name:'S. Shah',tone:'yellow'}),h(P.Avatar,{initials:'+3',tone:'neutral',shape:'circle'})));
+</script>
+</body>
+</html>

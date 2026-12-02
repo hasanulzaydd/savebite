@@ -1,0 +1,13 @@
+<!-- @dsCard group="Inputs" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SearchField preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  function Demo(){var s=React.useState('Patients');return h(P.SearchField,{placeholder:'Search patients, notes, results',scopes:['Patients','Education','Prescriptions','Test results'],scope:s[0],onScope:s[1]});}
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{padding:'16px'}},h(Demo)));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Status" height=56 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TimePill preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'pc-row-wrap',style:{background:'var(--surface-sunken)'}},h(P.TimePill,{tone:'blue'},'09:15 AM'),h(P.TimePill,{tone:'pink'},'09:30 AM'),h(P.TimePill,{tone:'olive'},'09:45 AM'),h(P.TimePill,{tone:'yellow'},'10:00 AM'),h(P.TimePill,null,'10:15 AM')));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Actions" height=64 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Button preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'pc-row-wrap'},h(P.Button,null,'Add event'),h(P.Button,{variant:'secondary',icon:'download'},'Export'),h(P.Button,{variant:'pink',icon:'plus'},'New visit'),h(P.Button,{size:'sm'},'Today')));
+</script>
+</body>
+</html>

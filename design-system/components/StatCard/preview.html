@@ -1,0 +1,12 @@
+<!-- @dsCard group="Data display" height=330 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StatCard preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var P = window.PastelClinic, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'12px',padding:'16px'}},h(P.StatCard,{tone:'yellow',shape:'cross',title:'Patients:',stats:[{value:'14 pers',label:'22–32 y.o'},{value:'5 pers',label:'32–45 y.o'},{value:'2 pers',label:'45+ y.o'}]}),h(P.StatCard,{tone:'pink',shape:'heart',title:'Visits summary:',stats:[{value:'24 min',label:'Average'},{value:'15 min',label:'Minimum'},{value:'01:30 h',label:'Maximum'}]}),h(P.StatCard,{tone:'olive',shape:'triangle',title:'By condition:',stats:[{value:'14 pers',label:'Stable'},{value:'5 pers',label:'Fair'},{value:'1 pers',label:'Critical'}]}),h(P.StatCard,{tone:'blue',shape:'burst',title:'Sessions:',stats:[{value:'03:45 h',label:'In clinic'},{value:'02:00 min',label:'Video calls'},{value:'00:24 min',label:'In chat'}]})));
+</script>
+</body>
+</html>
