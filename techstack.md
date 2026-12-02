@@ -6,7 +6,7 @@
 | 2 | Language | JavaScript |
 | 3 | Frontend | React (with React Router) |
 | 4 | Backend | Node.js with Express.js (REST API) |
-| 5 | Styling | TailwindCSS |
+| 5 | Styling | TailwindCSS, following the Pastel Clinic design system (`design-system/`, font Instrument Sans from Google Fonts) |
 | 6 | Database | MongoDB (MongoDB Atlas) |
 | 7 | ODM | Mongoose |
 | 8 | Authentication | JWT (JSON Web Tokens) with bcrypt password hashing |
@@ -41,6 +41,7 @@ savebite/
 │   │   ├── config/db.js
 │   │   └── index.js
 │   └── .env.example
+├── design-system/     Pastel Clinic: brand book, tokens, component guidelines (CLAUDE.md Rule 4)
 └── techstack.md
 ```
 
@@ -52,6 +53,7 @@ cd server
 cp .env.example .env   # fill in MONGODB_URI and JWT_SECRET
 npm install
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
+npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
 npm run dev
 
 # frontend (http://localhost:5173)
@@ -60,6 +62,24 @@ cp .env.example .env
 npm install
 npm run dev
 ```
+
+## Demo accounts
+
+For local or test databases only, never the deployed site. Create or reset them with
+`npm run seed:demo` in `server/` (refuses to run when `NODE_ENV=production`). They all share
+one password, set as `DEMO_PASSWORD` in `server/.env`; the password is kept out of git, in
+`DEMO_ACCOUNTS.md` at the repo root (git-ignored). Ask a teammate for it.
+
+| Email | Role | State |
+|-------|------|-------|
+| `admin@savebite.test` | Admin | Control panel, settings, partner applications |
+| `customer@savebite.test` | Customer | Active |
+| `blocked@savebite.test` | Customer | Blocked: login is refused |
+| `partner@savebite.test` | Food Partner | Approved (Demo Bakery) |
+| `pending@savebite.test` | Food Partner | Waiting for review (Pending Cafe) |
+| `rejected@savebite.test` | Food Partner | Rejected with a reason, can edit and resubmit (Rejected Restaurant) |
+
+`.test` is a reserved domain, so these addresses can never receive real mail.
 
 ## Environment variables
 
@@ -70,6 +90,7 @@ npm run dev
 | server | `JWT_SECRET` | Secret for signing JWTs |
 | server | `CLIENT_URL` | Allowed CORS origin (the Vercel URL in production) |
 | server | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Admin account created by `npm run seed:admin` |
+| server | `DEMO_PASSWORD` | Shared password for the demo accounts from `npm run seed:demo` (local / test only) |
 | client | `VITE_API_URL` | Base URL of the backend API |
 
 ## Deployment notes

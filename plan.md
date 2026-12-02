@@ -10,30 +10,351 @@ Keep this file up to date when a decision or design changes.
 
 ## 1. Scope overview
 
-| Part | Feature | Depends on |
-|------|---------|------------|
-| **Common 1** | Registration & Login (Customer, Food Partner multi-step) | — |
-| **Common 2** | Admin Role & Access Management (approve/reject partners) | Common 1 |
-| M1.1 | Partner Dashboard & Analytics | Common 2, Listings |
-| M1.2 | Search & Filter | Listings |
-| M1.3 | Order Management & Pickup Verification | Orders |
-| M1.4 | Admin Dashboard & Platform Settings | Common 2 |
-| M2.1 | Auto-Expiry & Pickup Slot Control | Listings |
-| M2.2 | Subscription & Payment (bKash) | Common 1 |
-| M2.3 | Order History & Cancellation | Orders |
-| M2.4 | Customer Profile & Dietary Preferences | Common 1 |
-| M3.1 | Nearby Partner Map (Google Maps) | Partner profile with location |
-| M3.2 | Review & Rating | Orders |
-| M3.3 | Reward Points | Orders, Subscription |
-| M3.4 | Fraud Detection & Account Blocking | `status` field on User |
-| M3.5 | Notifications & Email (Gmail API, bell) | most modules |
-| M3.6 | Food Quality Report & Disputes | Orders |
-| M3.7 | FoodBot (OpenAI) | Subscription |
-| M3.8 | Business Value Tracker | Orders |
+| Part | Member | Feature | Depends on |
+|------|--------|---------|------------|
+| **Common 1** | all | Registration & Login (Customer, Food Partner multi-step) | — |
+| **Common 2** | all | Admin Role & Access Management (approve/reject partners) | Common 1 |
+| M1.1 | 1 | Partner Dashboard & Analytics | Common 2, Listings |
+| M1.2 | 2 | Search & Filter | Listings |
+| M1.3 | 3 | Order Management & Pickup Verification | Orders |
+| M1.4 | 4 | Admin Dashboard & Platform Settings | Common 2 |
+| M2.1 | 1 | Auto-Expiry & Pickup Slot Control | Listings |
+| M2.2 | 2 | Subscription & Payment (bKash) | Common 1 |
+| M2.3 | 3 | Order History & Cancellation | Orders |
+| M2.4 | 4 | Customer Profile & Dietary Preferences | Common 1 |
+| M3.1 | 1 | Nearby Partner Map (Google Maps) | Partner profile with location |
+| M3.2 | 1 | Review & Rating | Orders |
+| M3.3 | 2 | Reward Points | Orders, Subscription |
+| M3.4 | 2 | Fraud Detection & Account Blocking | `status` field on User |
+| M3.5 | 3 | Notifications & Email (Gmail API, bell) | most modules |
+| M3.6 | 3 | Food Quality Report & Disputes | Orders |
+| M3.7 | 4 | FoodBot (OpenAI) | Subscription |
+| M3.8 | 4 | Business Value Tracker | Orders |
+
+Members (Group 05, lab section 11): 1 Rifat Tasnim Momo (23301125), 2 Shohom Karmaker
+(23101514), 3 Labiba Tashfia (23301228), 4 Sayed Hasanul Zayed (22101476).
+In Module 3 each member owns two features.
 
 **Current focus: Common 1 + Common 2.** Everything else builds on them, so the
 data model below already leaves room for blocking (M3.4), plans (M2.2) and
 partner location (M3.1).
+
+---
+
+## 1a. Functional requirements (from the assignment document)
+
+Copied from *Assignment 01 Functional Requirements GRP 05* (submitted 24 Oct 2026) so it
+doesn't have to be pasted in again. The **Requirement** quote is the document's wording (two
+typos fixed); the **Rules** list breaks it into checkable points. Where a rule is unclear
+it is listed under **Open questions**: ask before building (CLAUDE.md, "Think before coding").
+
+### Overview
+
+SaveBite lets restaurants, bakeries and cafes sell excess food at a discount instead of
+wasting it. Food Partners list surplus food; Customers reserve a "surprise bag" and collect it
+with a unique code, and see the impact of the meals they rescued. Advanced features: a
+food-safety AI assistant, a reward scheme, secure payment and email notifications.
+
+External APIs: OpenAI (FoodBot), Gmail API (notifications and reminders), bKash
+(subscription payments), Google Maps (nearby locations).
+
+### Roles
+
+- **Customer**: registers, sets dietary preferences, searches for surplus food, reserves and
+  collects orders, writes reviews, tracks impact, uses the AI assistant.
+- **Food Partner**: a verified restaurant, bakery or cafe. Manages its business profile,
+  posts and manages surplus listings, controls pickup slots, verifies orders at handover.
+- **Admin**: system super-user. Verifies partner registrations, resolves quality reports,
+  monitors system activity, manages fee, discount, reward and impact parameters.
+
+### Common 1 — Registration and Login
+
+> Customers create an account by providing their name, email, phone number and password. Food
+> partners complete a short multi-step form with their business name, address and trade license
+> number for verification. Once registered, both customers and partners can log in securely to
+> reach their own dashboards.
+
+Rules: customer sign-up = name, email, phone, password · partner sign-up = multi-step form with
+business name, address, trade licence number · both roles log in to their own dashboard. (✅ built)
+
+### Common 2 — Admin Role and Access Management
+
+> An authorized administrator signs in to a dedicated panel to review pending partner
+> applications, check the submitted details (business name, address, trade license) and approve
+> or reject them. Only approved partners can post listings, and only their listings appear in
+> customer search.
+
+Rules: dedicated admin panel · review pending applications and their details · approve or
+reject · only approved partners can post listings · only approved partners' listings appear in
+search (enforce in M1.2). (✅ built)
+
+### M1.1 — Partner Dashboard & Analytics Reports (Member 1)
+
+> Approved partners get one private dashboard to manage their business and track performance.
+> They can update their profile (name, address, opening hours, pickup instructions) and post
+> surplus food with the item name, photo, quantity, original price, discount and pickup window.
+> The system calculates the sale price and rejects any discount below the admin's minimum, and a
+> listing can be edited or paused until its first reservation. The dashboard also shows meals
+> sold, revenue, peak pickup hours and average rating by month or year, with a date filter,
+> counting only Completed orders.
+
+Rules:
+- Approved partners only; one private dashboard.
+- Profile: name, address, opening hours, pickup instructions.
+- Listing fields: item name, photo, quantity, original price, discount, pickup window.
+- Sale price = original price − discount (calculated by the server, not entered).
+- Discount below the admin's minimum discount % (M1.4) is rejected.
+- A listing can be edited or paused only until its first reservation.
+- Analytics: meals sold, revenue, peak pickup hours, average rating; by month or year; date
+  filter; **only Completed orders count**.
+
+Open questions: where photos are stored (local disk does not survive Railway redeploys);
+whether a paused listing can be resumed after a reservation exists.
+
+### M1.2 — Search and Filter (Member 2)
+
+> Customers find food through a search page with filters for area, price range, food category,
+> veg/non-veg and pickup time. Filters can be combined, and results update as each one is
+> applied. Results are sorted by the nearest pickup deadline, so the listings that expire
+> soonest appear first. Each result shows the item name, price, category, veg/non-veg
+> indicator, area and pickup deadline, and if nothing matches the selected filters, the page
+> shows a "No results found" message with an option to clear the filters.
+
+Rules:
+- Filters: area, price range, food category, veg/non-veg, pickup time; combinable.
+- Results update as each filter is applied (no separate "Search" button needed).
+- Sort: nearest pickup deadline first.
+- Each result: item name, price, category, veg/non-veg, area, pickup deadline.
+- Empty state: "No results found" + clear-filters action.
+- Only approved partners' active listings (Common 2, M2.1).
+
+Open question: listings need `category` and `veg/non-veg` fields that M1.1's field list does
+not name, so add them to the listing form.
+
+### M1.3 — Order Management and Pickup Verification (Member 3)
+
+> Partners see a date-sorted list of upcoming reservations. At handover the partner enters the
+> customer's 6-digit pickup code to verify the order and mark it Completed. If the customer does
+> not arrive before the pickup window ends, the partner marks the order as No-Show, and the stock
+> is not returned to the listing.
+
+Rules:
+- Partner sees upcoming reservations sorted by date.
+- Each order has a 6-digit pickup code; entering the right code marks it **Completed**.
+- After the pickup window ends without pickup, the partner marks **No-Show**; stock is **not**
+  returned.
+
+Order statuses used across modules: Active (reserved), Completed, No-Show (shown to
+customers as "missed"), Cancelled.
+
+### M1.4 — Admin Dashboard and Platform Settings (Member 4)
+
+> The admin has a control panel showing total users, partners, active listings and orders. From
+> the same panel the admin manages system parameters: minimum discount percentage, per-order
+> quantity limit, service fee for Free users, Plus subscription price, CO₂ emission factor and
+> reward point rate. A change applies only to new transactions, so existing orders are never
+> altered.
+
+Rules:
+- Totals: users, partners, active listings, orders.
+- Six settings: minimum discount %, per-order quantity limit, Free-user service fee, Plus
+  subscription price, CO₂ emission factor, reward point rate.
+- **Changes apply only to new transactions.** Each order (and each subscription payment) must
+  store the values it used (service fee, CO₂ factor, reward rate, price) at creation time and
+  never re-read the current settings.
+
+Open questions: does "partners" count all partner accounts or approved ones only? Does
+"active listings" mean open (not expired, sold out or paused)? Plus has two prices in M2.2
+(monthly and yearly), so is the setting one price or two?
+
+### M2.1 — Auto-Expiry and Pickup Slot Control (Member 1)
+
+> A listing closes automatically when its pickup window ends or its quantity reaches zero, so
+> customers never reserve food that is no longer available, and expired listings move to the
+> partner's history. Partners can also set the maximum number of customers per 15-minute pickup
+> slot. Full slots appear as "Slot Full" to customers, which prevents queues at the counter.
+
+Rules:
+- A listing closes when its pickup window ends **or** its quantity reaches 0.
+- Closed listings cannot be reserved and move to the partner's history.
+- Pickup window split into 15-minute slots; partner sets max customers per slot.
+- A full slot shows "Slot Full" and can't be chosen.
+
+### M2.2 — Subscription and Payment System (Member 2)
+
+> Users choose between Free and Plus plans. Free users can search, reserve and pay the partner
+> at pickup, plus a small per-order service fee set by the admin. Plus removes the service fee
+> and adds 15-minute early access to new listings, FoodBot and reward points. Plus costs 100
+> Taka per month or 1,080 Taka per year, paid securely through bKash, with instant confirmation
+> and an email receipt after payment.
+
+Rules:
+- **Free**: search, reserve, pay the partner at pickup + per-order service fee (M1.4 setting).
+- **Plus**: no service fee, 15-minute early access to new listings, FoodBot (M3.7), reward
+  points (M3.3).
+- Price: 100 ৳ / month or 1,080 ৳ / year, paid through bKash.
+- Instant confirmation and an email receipt (M3.5).
+
+Open question: bKash needs merchant credentials, so use the bKash sandbox for the course.
+
+### M2.3 — Order History and Cancellation (Member 3)
+
+> Customers view active, completed, missed and cancelled orders in one place. An active
+> reservation can be cancelled up to one hour before the pickup window starts, and the quantity
+> returns to the listing. Past orders can be reordered from the same partner in a few clicks.
+
+Rules:
+- One page with active, completed, missed (No-Show) and cancelled orders.
+- Cancel allowed only for active orders, up to 1 hour before the pickup window starts.
+- Cancelling returns the quantity to the listing.
+- Reorder from the same partner in a few clicks.
+
+Open question: "reorder" when the original listing has closed probably means opening that
+partner's current listings.
+
+### M2.4 — Customer Profile and Dietary Preferences (Member 4)
+
+> Customers get a personal dashboard to update their name, phone number, area and password. They
+> can also save dietary needs such as vegetarian, halal or allergies (for example, nuts or
+> dairy). Matching listings are highlighted, and a listing that contains a saved allergen shows
+> a clear warning before the customer can reserve it.
+
+Rules:
+- Customer can update name, phone, area, password.
+- Save dietary needs: vegetarian, halal, allergies (e.g. nuts, dairy).
+- Listings matching the preferences are highlighted.
+- A listing containing a saved allergen shows a clear warning before reserving.
+
+Open question: listings need `halal` and `allergens` fields for this, so add them to the
+M1.1 listing form.
+
+### M3.1 — Nearby Partner Map (Member 1)
+
+> Customers can open a map view that shows partners with active listings near their area, using
+> the Google Maps API. Each map pin shows the partner name, number of available listings and
+> nearest pickup deadline. Tapping a pin opens the partner's listings, and a "Get Directions"
+> button helps the customer reach the pickup location. Only approved partners with active
+> listings appear on the map.
+
+Rules:
+- Map (Google Maps API) of partners near the customer's area.
+- Pin: partner name, number of available listings, nearest pickup deadline.
+- Tap a pin → that partner's listings; "Get Directions" button.
+- Only approved partners with active listings.
+
+Needs partner coordinates (`location {lat, lng}` on `Partner`).
+
+### M3.2 — Review and Rating System (Member 1)
+
+> After an order is marked Completed, the customer can rate the partner from 1 to 5 stars and
+> write a short review, once per order and within 7 days of pickup. Each partner's profile shows
+> an average rating (total stars ÷ number of reviews) and recent reviews, which helps other
+> customers choose with confidence.
+
+Rules:
+- Only for Completed orders; 1–5 stars + short review.
+- Once per order; within 7 days of pickup.
+- Partner profile: average rating = total stars ÷ number of reviews; recent reviews.
+
+### M3.3 — Reward Points System (Member 2)
+
+> Plus users earn 10 points for every Completed pickup and a 20-point bonus when they complete
+> three pickups within 7 days. Points convert into discount vouchers for future orders at a rate
+> set by the admin (for example, 100 points = 10 ৳). This rewards regular users and encourages
+> them to keep rescuing food.
+
+Rules:
+- Plus users only.
+- +10 points per Completed pickup.
+- +20 bonus for 3 Completed pickups within 7 days.
+- Points convert to discount vouchers at the admin's reward point rate (M1.4), e.g. 100 pts = 10 ৳.
+
+Open question: does the bonus repeat for every new set of three pickups, or once per 7-day window?
+
+### M3.4 — Fraud Detection and Account Blocking (Member 2)
+
+> The system flags suspicious activity, such as repeated no-shows or frequent cancellations, and
+> notifies the admin. The admin reviews the account and can block it if fraud is confirmed,
+> which stops it from logging in, reserving or posting listings.
+
+Rules:
+- Automatic flags for repeated no-shows or frequent cancellations; admin is notified.
+- Admin reviews and can block the account.
+- Blocked: cannot log in, reserve or post listings (`User.status = 'blocked'`, already enforced
+  at login).
+
+Open question: the thresholds ("repeated", "frequent") are not given, so we need to pick numbers.
+
+### M3.5 — Notifications and Email Reminders (Member 3)
+
+> Automatic emails sent through the Gmail API keep everyone updated: a reservation confirmation
+> with the pickup code to the customer, a new-reservation alert to the partner, a reminder 30
+> minutes before the pickup window closes, cancellation notices, subscription receipts and
+> partner application results. (Bell button mandatory)
+
+Rules — emails via the Gmail API for:
+- reservation confirmation with pickup code (customer)
+- new-reservation alert (partner)
+- reminder 30 minutes before the pickup window closes
+- cancellation notices
+- subscription receipts
+- partner application results (hook left in Common 2)
+
+Plus a **mandatory in-app bell** showing notifications.
+
+### M3.6 — Food Quality Report and Dispute Handling (Member 3)
+
+> Within 24 hours of pickup, a customer can report a problem such as spoiled food or a wrong item
+> by adding a photo and a short description. The admin reviews the report together with the
+> partner's reply and can refund the order, warn the partner or reject the report. A partner
+> with three upheld reports in 30 days has new listings suspended until the admin reviews the
+> account.
+
+Rules:
+- Customer reports within 24 hours of pickup: problem type, photo, short description.
+- Partner can reply; admin sees report + reply.
+- Admin decision: refund, warn partner, or reject the report.
+- 3 upheld reports in 30 days → partner's new listings suspended until admin review.
+
+Open question: "refund" when Free users pay at pickup, so is it the service fee only, or a
+voucher?
+
+### M3.7 — AI Assistant (FoodBot) (Member 4)
+
+> Plus subscribers get 24/7 access to a smart assistant for food-safety and leftover questions.
+> They can ask how long food can be stored, how to reheat it safely or what to cook with the
+> items in their bag, and receive clear step-by-step answers. When the question involves
+> perishable food such as cooked rice, dairy or meat, FoodBot adds a safety reminder to eat it
+> the same day or discard it if unsure. Free users see an upgrade prompt instead.
+
+Rules:
+- Plus only; Free users see an upgrade prompt.
+- Food-safety and leftover questions (storage time, safe reheating, recipes from the bag).
+- Clear step-by-step answers.
+- Perishables (cooked rice, dairy, meat) → add a reminder: eat the same day or discard if unsure.
+- OpenAI API key stays on the server.
+
+### M3.8 — Business Value Tracker (Member 4)
+
+> The system will provide Customers with an analysis of their total orders, spending, money
+> saved, meals rescued and reward points earned. Food Partners can view their total orders,
+> completed and cancelled orders, sales revenue, expenses, net profit and monthly or yearly
+> business performance. The Admin will have access to all customer and business analytics,
+> including individual business performance, total website orders and sales, platform revenue
+> from service fees and subscriptions, operating expenses, and overall website profit, with
+> monthly and yearly reports to monitor the financial growth of SaveBite.
+
+Rules:
+- **Customer**: total orders, spending, money saved, meals rescued, reward points earned.
+- **Partner**: total, completed and cancelled orders, sales revenue, expenses, net profit;
+  monthly or yearly.
+- **Admin**: all customer and business analytics, per-business performance, total orders and
+  sales, platform revenue (service fees + subscriptions), operating expenses, overall profit;
+  monthly and yearly reports.
+
+Open questions: where partner "expenses" and platform "operating expenses" come from (entered
+by hand?); where the CO₂ emission factor (M1.4) is shown, probably as the customer's impact
+figure here.
 
 ---
 
@@ -222,3 +543,193 @@ client/src/
 7. **End-to-end check** — run both apps against Atlas and walk every flow (customer, pending partner, approved partner, rejected → resubmit, admin, blocked user).
 
 After that: continue with Module 1 → 2 → 3 in the order of the table in §1.
+
+---
+
+## 7. M1.4 — Admin Dashboard & Platform Settings
+
+Requirement and rules: §1a M1.4. Decided on 2026-12-02 with the user (G–J) and recommended
+defaults (K–N).
+
+### Decisions
+
+| # | Question | Chosen |
+|---|----------|--------|
+| G | What "partners" counts | All partner records, with approved / pending / rejected underneath |
+| H | What "active listings" counts | Open listings only: not paused, pickup window not ended, quantity > 0, partner approved (what a customer could reserve now) |
+| I | Plus price setting | Two settings: monthly (default 100 ৳) and yearly (default 1,080 ৳) |
+| J | What "orders" counts | All orders, with active / completed / no-show / cancelled underneath |
+| K | Where settings live | One `Settings` document in MongoDB (a singleton), created with defaults on first read |
+| L | Listing and order totals before those models exist | Show 0 for now. M1.1 (Listing) and M1.3 (Order) each add their count to `GET /api/admin/stats` as part of their own milestone |
+| M | Settings change record | `updatedBy` + `updatedAt` on the document only; no history collection |
+| N | "Users" total | All accounts (customers, partners, admins), with the per-role split and a blocked count underneath |
+
+### "Applies only to new transactions": what each setting means for later modules
+
+| Setting | Checked or used when | So existing records are safe because |
+|---------|---------------------|--------------------------------------|
+| Minimum discount % | A listing is created or edited (M1.1) | Existing listings are not re-checked |
+| Per-order quantity limit | A reservation is placed (M1.3 / M2.1) | Existing orders keep their quantity |
+| Free-user service fee (৳) | An order is created (M2.2) | The order stores `serviceFee` |
+| Plus price monthly / yearly (৳) | A payment is started (M2.2) | The payment stores the `amount` paid |
+| CO₂ emission factor (kg CO₂ per meal) | An order is Completed (M3.8 impact) | The order stores `co2FactorKg` |
+| Reward point rate (৳ per 100 points) | Points are converted to a voucher (M3.3) | The voucher stores its ৳ value |
+
+Rule for every later module: copy the setting into the order, payment or voucher when it's
+created, and never read `Settings` again for that record.
+
+### Data model
+
+```js
+// Settings (exactly one document)
+{
+  minDiscountPercent: Number,     // integer 0–90, default 20
+  maxQuantityPerOrder: Number,    // integer 1–20, default 3
+  serviceFeeFree: Number,         // ৳, 0–500, default 10
+  plusPriceMonthly: Number,       // ৳, 1–10000, default 100
+  plusPriceYearly: Number,        // ৳, 1–100000, default 1080
+  co2PerMealKg: Number,           // kg CO₂ per rescued meal, 0–100, default 2.5
+  rewardTakaPer100Points: Number, // ৳ value of 100 points, 0–1000, default 10
+  updatedBy: ObjectId → User,
+  updatedAt: Date
+}
+```
+
+The defaults other than the Plus prices are placeholders (the requirement gives no numbers);
+the admin changes them in the UI.
+
+### Backend
+
+```
+server/src/models/Settings.js          schema + getSettings() (find, or create with defaults)
+server/src/validation/admin.schemas.js settingsSchema (zod, all seven fields required)
+server/src/controllers/admin.controller.js  + getStats, getSettingsHandler, updateSettings
+server/src/routes/admin.routes.js      + the three routes below
+```
+
+| Method | Path | Access | Purpose |
+|--------|------|--------|---------|
+| GET | `/api/admin/stats` | admin | `{ users: { total, byRole, blocked }, partners: { total, byStatus }, activeListings, orders: { total, byStatus } }` |
+| GET | `/api/admin/settings` | admin | Current settings (+ who changed them and when) |
+| PUT | `/api/admin/settings` | admin | Replace all seven values; 400 with field errors if any is out of range |
+
+Stats are counted live on each request (`countDocuments` / `aggregate`), no caching.
+A public read of selected settings (service fee, Plus prices) is left to M2.2, which needs it.
+
+### Frontend
+
+```
+client/src/pages/admin/Dashboard.jsx   control panel: four stat cards + settings form
+```
+
+- `/admin` becomes the control panel ("from the same panel"): four totals with their
+  breakdowns, then the settings form with units (%, ৳, kg), a Save button, field errors from
+  the API, "Last changed by … on …", and a note: "Changes apply to new orders, listings and
+  payments only."
+- Partner applications move from `/admin` to `/admin/applications`; update the route in
+  `App.jsx`, the back link in `ApplicationDetail.jsx`, and add a link to them from the panel
+  (the pending count links straight to the Pending tab).
+
+### Milestones and checks
+
+1. **Settings model + API.** Check with scripted calls: GET returns the defaults on an empty
+   database; PUT with valid values → 200 and GET returns them with `updatedBy`; out-of-range or
+   missing values → 400 with field errors; customer or partner token → 403; no token → 401.
+2. **Stats API.** Check: with seeded customers, partners in each approval status and a blocked
+   user, every count and breakdown matches; listings and orders are 0.
+3. **Admin control panel page.** Check in the browser: totals match the API; editing a value
+   and saving shows it after reload; an invalid value shows its error; applications still open
+   from the new route and the back link works; phone-width layout.
+4. **progress.md**: M1.4 ✅ only after all three checks pass, with the listing and order counts
+   noted as pending M1.1 / M1.3.
+
+---
+
+## 8. Restyle to the Pastel Clinic design system
+
+Why: CLAUDE.md Rule 4. Every page built so far uses the old green / stone Tailwind look.
+Planned 2026-12-02. O–R chosen by the user; S–V are recommended defaults.
+
+### Inventory (what changes)
+
+| Area | Files | Today |
+|------|-------|-------|
+| Shared UI | `components/ui.jsx` (`Field`, `Button`, `Alert`, `Card`, `StatusBadge`), `Spinner.jsx`, `Navbar.jsx`, `BusinessFields.jsx` | green `brand-*`, `stone-*`, `red/amber/sky-*` classes, shadows, Tailwind's default font |
+| Guest pages | `Home`, `Login`, `RegisterCustomer`, `RegisterPartner` (3-step form) | top navbar, white cards |
+| Customer / partner | `customer/Dashboard`, `partner/Dashboard` (pending / approved / rejected + resubmit) | alerts, white cards |
+| Admin | `admin/Dashboard` (M1.4 panel), `admin/Applications` (status tabs), `admin/ApplicationDetail` (approve / reject) | white cards, green tabs, red reject box |
+| Theme | `client/index.css` (`brand-*` greens), `client/index.html` | no web font |
+
+### Decisions
+
+| # | Question | Chosen |
+|---|----------|--------|
+| O | Page frame | Signed-in pages: the ink sidebar (`NavItem`s per role, log out at the bottom); on phones a top bar with a menu button that opens it. Guest pages (home, login, sign-up): a simple cream top bar. |
+| P | Errors and destructive actions | **No new colour.** An error is ink text with a warning icon; an error alert is a `pink` tint + warning icon; an invalid field gets a 2px `ink` border + icon + message, plus `aria-invalid`. Reject / destructive buttons are the secondary (outlined) button followed by a confirm step whose wording says what happens. |
+| Q | Status badges (pending / approved / rejected, later order statuses) | **All neutral:** `Tag` tone `neutral` with the word; never colour alone. |
+| R | Rollout | Foundation first, then pages in groups, each checked in the browser (milestones below). |
+| S | Wordmark | Plain type: "SaveBite" in `title` weight, no logo mark (the design system has none). The green "S" square goes. |
+| T | Admin panel stat cards | Pastel `StatCard`s by meaning: Users `yellow` (count), Partners `olive` (approval status), Active listings `blue`, Orders `pink` (pickups). |
+| U | Other alert tones | success = `olive` tint, info = `surface-sunken`, warning = `yellow` tint; each with its icon (check / info / warning). |
+| V | Enforcing "only tokens" | The last milestone sets `--color-*: initial` in `@theme`, so Tailwind's default palette no longer exists and a non-token colour class can't be used by mistake. |
+
+### Design system additions (added to `design-system/` before use)
+
+Pastel Clinic doesn't cover these; each is built only from its tokens and rules, and documented
+as `design-system/components/<Name>/README.md` (+ a note in `README.md`) in milestone 1:
+
+- **Field**: label (`small`, ink), input / select / textarea on `surface` with a 1.5px `frame`
+  border (not `line`: `line` is decorative and below 3:1) and `radius-md`, focus = 2px `ink`
+  border; hint in `muted`; error per decision P.
+- **Checkbox**: ink when checked.
+- **Alert**: tones per P / U, `radius-md`, icon first, ink text.
+- **Stepper**: numbered steps as `Chip`s (done / current = ink, upcoming = dashed), for the
+  partner sign-up.
+- **Spinner**: ink ring on `line`.
+- **EmptyState**: `surface-sunken` panel, `muted` text, optional `Button`.
+- **AppShell**: sidebar layout (decision O) and the guest top bar.
+- **Icons**: add `alert`, `check`, `info`, `menu`, `close`, `store` (partner), `bag` (orders)
+  to the `Icon` set in the same 24px / 1.6px line style.
+
+### How it's wired
+
+- `client/index.html`: Google Fonts `<link>` for Instrument Sans 400–700.
+- `client/index.css` `@theme`: every colour token as `--color-<name>` (`bg-canvas`,
+  `text-ink`, `bg-pink`, …), `--font-sans` = the design system stack, radii `--radius-sm|md|lg|xl`
+  set to the design system's 8 / 14 / 20 / 28px, and the seven text styles as `--text-<name>`
+  with their line height, weight and tracking. Spacing uses only Tailwind steps 1 / 2 / 3 / 4 /
+  6 / 8 (= `space-1` … `space-6`: 4 / 8 / 12 / 16 / 24 / 32px). No `shadow-*`.
+- `client/src/components/`: rebuild `ui.jsx` keeping the same export names and props
+  (`Field`, `Button`, `Alert`, `Card`, `StatusBadge`) so pages change as little as possible;
+  `Button` variants become `primary` (ink) / `secondary` (outlined) / `pink` / `ghost`, and
+  `danger` maps to `secondary` per P. Each design system component is built in the milestone
+  whose pages first use it: milestone 1 has `Icon` (only the icons in use), `IconButton`,
+  `NavItem` (inside `AppShell`), `Spinner`, `Field`, `Alert`, `StatusBadge`; `Checkbox` and
+  `Stepper` come in 2, `EmptyState` in 3, `Chip`, `StatCard`, `ListRow` in 4. `TimePill`,
+  `Avatar`, `SearchField` come with the features that need them. `buttonClass()` in
+  `components/buttonClass.js` styles links that look like buttons.
+
+### Milestones and checks
+
+1. **Foundation.** Design system additions documented; fonts + `@theme` tokens; shared
+   components; `AppShell` with sidebar + guest top bar + phone menu. Check: lint and build
+   pass; log in as each role and see the new frame; sidebar links work and the active one is
+   pink-accent; the phone menu opens and closes; no horizontal scroll at 375px.
+2. **Guest pages**: Home, Login, customer sign-up, partner 3-step sign-up (Stepper). Check in
+   the browser: each form's errors (field + server, e.g. duplicate email) show with icon and
+   wording; a customer and a partner can register and land on their dashboards.
+3. **Customer and partner pages.** Check: partner pending → admin rejects → partner sees the
+   reason, edits and resubmits → approved view; customer dashboard.
+4. **Admin pages**: control panel with pastel `StatCard`s (T) and the settings form,
+   applications with `Chip` tabs and `ListRow`s, detail with approve / reject confirm. Check:
+   approve and reject flows, settings save and error, totals update.
+5. **Lock-in.** Remove the `brand-*` greens, set `--color-*: initial` (V). Check: `grep` finds no
+   `stone-|brand-|red-|amber-|sky-|shadow` classes in `client/src`; build passes; a full
+   walk-through of every flow at 375px and desktop; text contrast spot-checked
+   (ink / ink-soft on pastels, muted on cream). Then mark the restyle ✅ in progress.md.
+
+Not in scope: new features, copy rewrites beyond what the content rules need, dark mode
+(the design system has one light theme).
+
+Status (2026-12-02): all five milestones done, see progress.md. The list row hover contrast
+point (`muted` on `line`, 4.38:1) is fixed: hovered rows use `ink-soft`.
