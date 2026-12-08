@@ -77,6 +77,31 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-09 — Design-system pass on the whole client (styling only, no content added or removed):
+  - `components/ui.jsx`: new `TimePill` (from design-system/components/TimePill).
+  - `pages/customer/Dashboard.jsx`: Plan / Email / Phone are glass `StatCard`s (olive, blue, blue);
+    cart panel is `glass` (was solid + shadow), cart button flat (shadow only on glass); "Your cart:";
+    off-token `rounded` / `text-2xl` replaced with tokens.
+  - `pages/partner/ApprovedDashboard.jsx`: card titles end with a colon; pickup-slot pills are pink
+    `TimePill`s; order cards inside "Pickup orders:" are sunken rows (were a card in a card);
+    analytics colours by meaning ("Picked-up orders:" yellow, ratings olive); price in `text-label`.
+  - `pages/partner/Dashboard.jsx`, `pages/admin/ApplicationDetail.jsx`: colon titles, detail rows as
+    uppercase caption + `text-label`, alert headings `text-label`.
+  - `pages/partner/ListingForm.jsx`, `pages/RegisterPartner.jsx`: colon on the card title.
+  - Verified: customer home, search, cart (item added then removed, nothing reserved), reviews and
+    profile in the browser at desktop and 375px; lint, build and server tests (22/22) pass; the
+    removed lines in the diff are only markup and classes.
+  - Then checked in the browser with the demo accounts: approved partner (dashboard, orders,
+    listings with pink time pills, new-listing form opened and left unsaved, analytics colours,
+    reviews), pending partner, rejected partner (resubmit form opened, not sent), admin application
+    detail, and the partner sign-up step title. No new console errors. Nothing was saved or sent.
+- 2026-12-09 — M2.4 profile page restyled with Pastel Clinic (`client/src/pages/customer/Profile.jsx`):
+  greeting then a count line ("1 dietary need and 2 allergies saved…"), two glass `StatCard`s for
+  what is saved (blue "Contact:" with phone and area, olive "Dietary needs:" with needs, allergy
+  count and "Avoiding …"), forms stay in cream cards with colon titles, cards spaced `space-3`.
+  Verified in the browser: cards update after "Save profile"; layout checked at 1280px, 800px and
+  375px; no new console errors; lint and build pass. The demo customer's preferences were set for
+  the test and then cleared again.
 - 2026-12-09 — Test pass of M1.4 and M2.4, two fixes:
   - Fixed: the profile form kept showing the typed name / phone after saving (e.g. spaces,
     `+880 …`) while the server stored the cleaned values; it now shows what was saved.

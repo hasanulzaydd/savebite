@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { Alert, Button, Card, Chip, Field } from '../../components/ui'
+import { Alert, Button, Card, Chip, Field, StatCard } from '../../components/ui'
 import { api } from '../../lib/api'
-import { ALLERGENS, toggleValue } from '../../lib/listingOptions'
+import { ALLERGENS, allergenLabels, toggleValue } from '../../lib/listingOptions'
 import { DHAKA_AREAS, check, rules } from '../../lib/validators'
 
 const DIET_NEEDS = [
@@ -64,7 +64,7 @@ function ProfileForm() {
     <Card>
       <form onSubmit={save} noValidate className="space-y-6">
         <div>
-          <h2 className="text-title">Your details</h2>
+          <h2 className="text-title">Your details:</h2>
           <p className="mt-1 text-small text-muted">Email: {user.email}</p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
@@ -158,7 +158,7 @@ function PasswordForm() {
   return (
     <Card>
       <form onSubmit={save} noValidate className="space-y-6">
-        <h2 className="text-title">Change password</h2>
+        <h2 className="text-title">Change password:</h2>
         <div className="grid gap-5 sm:grid-cols-3">
           <Field id="currentPassword" label="Current password" type="password" autoComplete="current-password" value={values.currentPassword} onChange={change} error={errors.currentPassword} />
           <Field id="newPassword" label="New password" type="password" autoComplete="new-password" value={values.newPassword} onChange={change} error={errors.newPassword} hint="At least 8 characters" />
@@ -172,12 +172,59 @@ function PasswordForm() {
   )
 }
 
+function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+// What is saved now (from the session, so it changes only after "Save profile").
+// Blue = channels (how to reach you), olive = condition (what you can eat).
+function ProfileSummary({ user }) {
+  const prefs = user.dietaryPreferences
+  const needs = DIET_NEEDS.filter(({ key }) => prefs[key]).map(({ label }) => label)
+  const allergies = allergenLabels(prefs.allergens)
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <StatCard
+        tone="blue"
+        title="Contact:"
+        stats={[
+          { label: 'Phone', value: user.phone },
+          { label: 'Area', value: user.area || 'Not set' },
+        ]}
+      />
+      <StatCard
+        tone="olive"
+        title="Dietary needs:"
+        stats={[
+          { label: 'Needs', value: needs.length ? needs.join(', ') : 'None' },
+          { label: 'Allergies', value: allergies.length },
+        ]}
+      >
+        {allergies.length > 0 && `Avoiding ${allergies.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`}
+      </StatCard>
+    </div>
+  )
+}
+
 export default function CustomerProfile() {
+  const { user } = useAuth()
+  const prefs = user.dietaryPreferences
+  const needCount = DIET_NEEDS.filter(({ key }) => prefs[key]).length
+  const saved = [
+    needCount && plural(needCount, 'dietary need', 'dietary needs'),
+    prefs.allergens.length && plural(prefs.allergens.length, 'allergy', 'allergies'),
+  ].filter(Boolean)
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-display">Profile</h1>
-      <p className="mt-1 text-body text-muted">Your details, dietary needs and password.</p>
-      <div className="mt-8 space-y-6">
+      <h1 className="text-display">Hi, {user.name.split(' ')[0]}</h1>
+      <p className="mt-1 text-body text-muted">
+        {saved.length
+          ? `${saved.join(' and ')} saved. Food that fits your needs is tagged “Good match”.`
+          : 'No dietary needs saved yet. Add them below to see food that suits you.'}
+      </p>
+      <div className="mt-8 space-y-3">
+        <ProfileSummary user={user} />
         <ProfileForm />
         <PasswordForm />
       </div>

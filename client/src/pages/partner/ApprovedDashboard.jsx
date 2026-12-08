@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Card, Chip, EmptyState, Field, StatCard, StatusBadge } from '../../components/ui'
+import { Alert, Button, Card, Chip, EmptyState, Field, StatCard, StatusBadge, TimePill } from '../../components/ui'
 import { api } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import ListingForm from './ListingForm'
@@ -81,7 +81,7 @@ function ProfileForm({ partner, onSaved }) {
 
   return (
     <Card>
-      <h2 className="mb-4 text-title">Business profile</h2>
+      <h2 className="mb-4 text-title">Business profile:</h2>
       <form onSubmit={onSubmit} className="space-y-4">
         <Alert>{formError}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -161,7 +161,7 @@ function ListingCard({ listing, onEdit, onStatusChange, busy }) {
           <p className="mt-1 text-body">
             <span className="line-through text-muted">{formatMoney(listing.originalPrice)}</span>
             {' · '}
-            <span className="font-semibold">{formatMoney(listing.salePrice)}</span>
+            <span className="text-label">{formatMoney(listing.salePrice)}</span>
           </p>
           <p className="mt-2 text-small text-muted">
             Pickup {formatDate(listing.pickupStart)}–{formatDate(listing.pickupEnd)}
@@ -174,9 +174,9 @@ function ListingCard({ listing, onEdit, onStatusChange, busy }) {
       {listing.slots?.length > 0 && (
         <div className="flex flex-wrap gap-2" aria-label="Pickup slot reservations">
           {listing.slots.map((slot) => (
-            <span key={slot.startsAt} className="rounded-full bg-surface-sunken px-3 py-1 text-small text-ink">
+            <TimePill key={slot.startsAt} tone="pink">
               {new Date(slot.startsAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · {slot.reservedCount}/{slot.capacity}
-            </span>
+            </TimePill>
           ))}
         </div>
       )}
@@ -204,7 +204,7 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
     : [`${order.quantity} item${order.quantity === 1 ? '' : 's'}`]
 
   return (
-    <Card className="space-y-3">
+    <div className="space-y-3 rounded-md bg-surface-sunken p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-label">Order · {order.pickupCode}</h3>
@@ -248,7 +248,7 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
         </Button>
       )}
       {order.status === 'completed' && order.rating != null && (
-        <div className="rounded-md bg-surface-sunken p-3 text-small">
+        <div className="rounded-md bg-surface p-3 text-small">
           <p aria-label={`${order.rating} out of 5 stars`}>
             <span aria-hidden="true">{'★'.repeat(order.rating)}{'☆'.repeat(5 - order.rating)}</span>
             <span className="ml-2">{order.rating}/5</span>
@@ -256,7 +256,7 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
           {order.review && <p className="mt-1">{order.review}</p>}
         </div>
       )}
-    </Card>
+    </div>
   )
 }
 
@@ -437,7 +437,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
       {(showDashboard || view === 'orders') && (
         <section id="orders" className="scroll-mt-24">
           <Card>
-            <h2 className="text-title">Pickup orders</h2>
+            <h2 className="text-title">Pickup orders:</h2>
             <p className="mt-1 text-small text-muted">Confirm reservations, reject unavailable orders, and mark confirmed orders picked up.</p>
             {orders.length === 0 ? (
               <p className="mt-4 text-body text-muted">Orders will appear here after customers reserve your listings.</p>
@@ -461,7 +461,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
         <section aria-labelledby="partner-reviews-heading">
           <Card className="space-y-4">
             <div>
-              <h2 id="partner-reviews-heading" className="text-title">Reviews and ratings</h2>
+              <h2 id="partner-reviews-heading" className="text-title">Reviews and ratings:</h2>
               <p className="mt-1 text-small text-muted">Reviews customers submitted for their picked-up orders.</p>
             </div>
             <Alert>{reviewError}</Alert>
@@ -470,7 +470,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
             ) : reviewSummary?.reviewCount ? (
               <>
                 <StatCard
-                  tone="yellow"
+                  tone="olive"
                   title="Rating summary:"
                   value={`${reviewSummary.averageRating.toFixed(1)} / 5`}
                   stats={[{ value: reviewSummary.reviewCount, label: 'Reviews' }]}
@@ -509,7 +509,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-title">Business analytics</h2>
+                <h2 className="text-title">Business analytics:</h2>
                 <p className="mt-1 text-small text-muted">Only picked-up orders count in these reports.</p>
               </div>
               <div className="flex gap-2" aria-label="Analytics period">
@@ -544,7 +544,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
                   stats={[{ value: formatMoney(analytics.revenue), label: 'Revenue' }]}
                 />
                 <StatCard
-                  tone="blue"
+                  tone="yellow"
                   title="Picked-up orders:"
                   value={`${analytics.completedOrders} orders`}
                 />
@@ -555,7 +555,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
                   stats={[{ value: `${analytics.peakPickupReservations}`, label: 'Reservations' }]}
                 />
                 <StatCard
-                  tone="yellow"
+                  tone="olive"
                   title="Average rating:"
                   value={analytics.averageRating == null ? '—' : `${analytics.averageRating.toFixed(1)} / 5`}
                   stats={[{ value: analytics.ratingCount ? `${analytics.ratingCount}` : 'No ratings', label: 'Reviews' }]}

@@ -205,6 +205,17 @@ export function ListRow({ to, icon, tone, title, subtitle, aside }) {
   )
 }
 
+// A compact pill for a time (design-system/components/TimePill): pink = time.
+const TIME_PILL_TONES = { surface: 'bg-surface', yellow: 'bg-yellow', pink: 'bg-pink', olive: 'bg-olive', blue: 'bg-blue' }
+
+export function TimePill({ tone = 'surface', children }) {
+  return (
+    <span className={`inline-flex h-6 items-center rounded-full px-3 text-[11px] leading-none font-semibold whitespace-nowrap text-ink ${TIME_PILL_TONES[tone]}`}>
+      {children}
+    </span>
+  )
+}
+
 export function EmptyState({ children }) {
   return <div className="rounded-lg bg-surface-sunken p-6 text-center text-body text-muted">{children}</div>
 }

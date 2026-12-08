@@ -67,8 +67,8 @@ function BusinessSummary({ partner }) {
 function Item({ label, value, wide }) {
   return (
     <div className={wide ? 'sm:col-span-2' : ''}>
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-medium text-ink">{value || '—'}</dd>
+      <dt className="text-caption text-muted uppercase">{label}</dt>
+      <dd className="mt-0.5 text-label text-ink">{value || '—'}</dd>
     </div>
   )
 }
@@ -77,11 +77,11 @@ function Pending({ partner }) {
   return (
     <>
       <Alert tone="info">
-        <p className="font-semibold">Your application is being reviewed</p>
+        <p className="text-label">Your application is being reviewed</p>
         <p className="mt-1">An admin is checking your business details and trade licence. You can post surplus food as soon as you are approved.</p>
       </Alert>
       <Card>
-        <h2 className="mb-4 text-title">Submitted details</h2>
+        <h2 className="mb-4 text-title">Submitted details:</h2>
         <BusinessSummary partner={partner} />
       </Card>
     </>
@@ -92,7 +92,7 @@ function Approved({ partner, setPartner, view }) {
   return (
     <>
       <Alert tone="success">
-        <p className="font-semibold">You're approved</p>
+        <p className="text-label">You're approved</p>
         <p className="mt-1">Approved on {formatDate(partner.reviewedAt)}. Your listings will be visible to customers.</p>
       </Alert>
       <ApprovedDashboard partner={partner} setPartner={setPartner} view={view} />
@@ -130,9 +130,9 @@ function Rejected({ partner, onResubmitted }) {
   return (
     <>
       <Alert>
-        <p className="font-semibold">Your application was not approved</p>
+        <p className="text-label">Your application was not approved</p>
         <p className="mt-1">
-          <span className="font-medium">Reason:</span> {partner.rejectionReason}
+          <span className="text-label">Reason:</span> {partner.rejectionReason}
         </p>
         <p className="mt-1">Fix the details below and send it again for review.</p>
       </Alert>
@@ -140,7 +140,7 @@ function Rejected({ partner, onResubmitted }) {
       <Card>
         {editing ? (
           <form onSubmit={onSubmit} noValidate className="space-y-4">
-            <h2 className="text-title">Update your application</h2>
+            <h2 className="text-title">Update your application:</h2>
             <Alert>{formError}</Alert>
             <BusinessInfoFields values={values} errors={errors} onChange={onChange} />
             <LicenceField values={values} errors={errors} onChange={onChange} />
@@ -156,7 +156,7 @@ function Rejected({ partner, onResubmitted }) {
         ) : (
           <>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="text-title">Submitted details</h2>
+              <h2 className="text-title">Submitted details:</h2>
               <Button onClick={() => setEditing(true)}>Edit and resubmit</Button>
             </div>
             <BusinessSummary partner={partner} />
