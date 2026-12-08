@@ -8,3 +8,7 @@ export const reviewSchema = z.object({
 export const partnerOrderStatusSchema = z.object({
   status: z.enum(['confirmed', 'completed', 'rejected']),
 })
+
+export const cancelOrderSchema = z.object({
+  reason: z.string().trim().max(200, 'Cancellation reason must be 200 characters or fewer').optional().default(''),
+})

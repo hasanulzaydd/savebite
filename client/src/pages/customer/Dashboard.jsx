@@ -119,7 +119,7 @@ function ReviewForm({ order, partnerName, onSubmitted }) {
   )
 }
 
-function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false }) {
+function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false, onCancel, cancelPending = false, cancelling, cancelError, onCancelConfirm, onCancelDismiss }) {
   const partnerName = order.partner?.businessName || 'SaveBite partner'
   const items = order.items?.length
     ? order.items.map((item) => `${item.listing?.itemName || 'Food item'} × ${item.quantity}`)
@@ -130,7 +130,7 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-title">{partnerName}</h3>
-          <p className="text-small text-muted">Pickup {new Date(order.pickupAt).toLocaleString('en-GB')}</p>
+          <p className="text-small text-muted">Pickup {formatDhakaDateTime(order.pickupAt)}</p>
         </div>
         <StatusBadge status={order.status} tone="olive" />
       </div>
@@ -143,8 +143,25 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
       ) : (
         <p className="text-small text-muted">You saved {formatMoney(order.totalSavings || 0)}.</p>
       )}
-      {order.pickupCode && order.status !== 'rejected' && (
+      {order.pickupCode && ['active', 'confirmed'].includes(order.status) && (
         <p className="text-small text-muted">Pickup code: <strong className="text-ink">{order.pickupCode}</strong></p>
+      )}
+      {order.status === 'active' && new Date(order.pickupAt).getTime() - Date.now() >= 60 * 60 * 1000 && (
+        <div className="space-y-2">
+          {cancelPending ? (
+            <>
+              <Alert tone="warning">Cancelling returns your reserved quantity to this listing and frees your pickup place.</Alert>
+              <Alert>{cancelError}</Alert>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={onCancelDismiss} disabled={cancelling}>Keep reservation</Button>
+                <Button variant="secondary" onClick={onCancelConfirm} loading={cancelling}>Confirm cancellation</Button>
+              </div>
+            </>
+          ) : (
+            <Button variant="secondary" onClick={onCancel}>Cancel reservation</Button>
+          )}
+          <p className="text-small text-muted">Cancel at least 1 hour before pickup.</p>
+        </div>
       )}
       {showReviewDetails && order.status === 'completed' && order.rating == null && order.canReview && (
         <ReviewForm order={order} partnerName={partnerName} onSubmitted={onReviewSubmitted} />
@@ -315,6 +332,11 @@ export default function CustomerDashboard() {
   const [customerOrders, setCustomerOrders] = useState([])
   const [ordersError, setOrdersError] = useState('')
   const [ordersLoading, setOrdersLoading] = useState(true)
+  const [orderTab, setOrderTab] = useState('active')
+  const [cancelOrderId, setCancelOrderId] = useState('')
+  const [cancellingOrder, setCancellingOrder] = useState(false)
+  const [cancelError, setCancelError] = useState('')
+  const [cancelNotice, setCancelNotice] = useState('')
 
   // Filters only apply on the search page; Home and Shops always show everything.
   // Waiting 300 ms after the last change keeps typing from firing one request per key.
@@ -352,6 +374,21 @@ export default function CustomerDashboard() {
       setOrdersLoading(false)
     }
   }, [])
+
+  async function confirmCancelOrder(orderId) {
+    setCancellingOrder(true)
+    setCancelError('')
+    try {
+      await api(`/api/customer/orders/${orderId}/cancel`, { method: 'PATCH', body: {} })
+      setCancelOrderId('')
+      setCancelNotice('Reservation cancelled. The available quantity and pickup place have been restored.')
+      await Promise.all([loadOrders(), loadListings()])
+    } catch (error) {
+      setCancelError(error.message)
+    } finally {
+      setCancellingOrder(false)
+    }
+  }
 
   useEffect(() => {
     // This async fetch mirrors API data into the mounted view.
@@ -423,11 +460,21 @@ export default function CustomerDashboard() {
   const cartItems = Object.values(cart)
   const cartGroups = groupCartByShopAndSlot(cartItems)
   const businesses = groupListingsByPartner(listings)
-  const visibleOrders = isReviewsView
+  const reviewOrders = isReviewsView
     ? customerOrders.filter(
       (order) => order.status === 'completed' && (order.rating != null || order.canReview),
     )
     : customerOrders
+  const orderTabStatuses = {
+    active: ['active', 'confirmed'],
+    completed: ['completed'],
+    missed: ['noShow'],
+    cancelled: ['cancelled'],
+    rejected: ['rejected'],
+  }
+  const visibleOrders = isOrdersView
+    ? reviewOrders.filter((order) => orderTabStatuses[orderTab].includes(order.status))
+    : reviewOrders
   const showOrders = !isShopsView && !isSearchView
   const showListings = !isReviewsView && !isOrdersView
 
@@ -492,6 +539,19 @@ export default function CustomerDashboard() {
           </p>
         </div>
         <Alert>{ordersError}</Alert>
+        {isOrdersView && <>
+          <Alert tone="success">{cancelNotice}</Alert>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Order history">
+            {[
+              ['active', 'Active'], ['completed', 'Completed'], ['missed', 'Missed'], ['cancelled', 'Cancelled'], ['rejected', 'Rejected'],
+            ].map(([key, label]) => {
+              const count = customerOrders.filter((order) => orderTabStatuses[key].includes(order.status)).length
+              return <Button key={key} type="button" variant={orderTab === key ? 'primary' : 'secondary'} role="tab" aria-selected={orderTab === key} onClick={() => setOrderTab(key)}>
+                {label} ({count})
+              </Button>
+            })}
+          </div>
+        </>}
         {ordersLoading ? (
           <p className="text-body text-muted">Loading your orders…</p>
         ) : visibleOrders.length === 0 ? (
@@ -510,6 +570,12 @@ export default function CustomerDashboard() {
                 order={order}
                 onReviewSubmitted={loadOrders}
                 showReviewDetails={isReviewsView}
+                onCancel={isOrdersView ? () => { setCancelOrderId(order.id); setCancelError('') } : undefined}
+                cancelPending={isOrdersView && cancelOrderId === order.id}
+                cancelling={cancellingOrder}
+                cancelError={cancelError}
+                onCancelConfirm={() => confirmCancelOrder(order.id)}
+                onCancelDismiss={() => { setCancelOrderId(''); setCancelError('') }}
               />
             ))}
           </div>

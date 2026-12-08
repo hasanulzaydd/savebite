@@ -240,8 +240,11 @@ Rules:
 - Cancel allowed only for active orders, up to 1 hour before the pickup window starts.
 - Cancelling returns the quantity to the listing.
 - Reorder from the same partner in a few clicks.
-- The customer-facing **Your orders** route lists reservations and their current status, pickup
-  details, savings, and submitted review; cancellation and reorder remain unimplemented.
+- The customer-facing **Your orders** route lists reservations by active, completed, missed
+  (No-Show), and cancelled status, with pickup details and savings. Customers can cancel an
+  awaiting reservation at least one hour before its selected pickup slot; cancellation restores
+  stock and releases the shared pickup place transactionally. Reorder from the same partner
+  remains unimplemented.
 
 Open question: "reorder" when the original listing has closed probably means opening that
 partner's current listings.
