@@ -83,7 +83,7 @@ export default function ListingForm({ listing, minimumDiscountPercent, onSaved, 
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h2 className="text-title">{listing ? 'Edit listing' : 'Create a listing'}</h2>
+      <h2 className="text-title">{listing ? 'Edit listing' : 'Create a listing'}:</h2>
       <Alert>{formError}</Alert>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="itemName" label="Food item" value={values.itemName} onChange={onChange} error={errors.itemName} required />

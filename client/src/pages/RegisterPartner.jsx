@@ -82,7 +82,7 @@ export default function RegisterPartner() {
 
       <Card className="mt-4">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <h2 className="text-title">{STEPS[step].title}</h2>
+          <h2 className="text-title">{STEPS[step].title}:</h2>
           <Alert>{formError}</Alert>
 
           {step === 0 && (

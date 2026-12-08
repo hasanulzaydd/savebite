@@ -69,7 +69,7 @@ export default function ApplicationDetail() {
 
         <div className="grid gap-3 md:grid-cols-2">
           <Card>
-            <h2 className="mb-4 text-title">Business</h2>
+            <h2 className="mb-4 text-title">Business:</h2>
             <dl className="space-y-3 text-body">
               <Row label="Business name" value={app.businessName} />
               <Row label="Type" value={<span className="capitalize">{app.businessType}</span>} />
@@ -79,7 +79,7 @@ export default function ApplicationDetail() {
             </dl>
           </Card>
           <Card>
-            <h2 className="mb-4 text-title">Owner</h2>
+            <h2 className="mb-4 text-title">Owner:</h2>
             <dl className="space-y-3 text-body">
               <Row label="Name" value={app.owner?.name} />
               <Row label="Email" value={app.owner?.email} />
@@ -91,7 +91,7 @@ export default function ApplicationDetail() {
 
         {app.approvalStatus !== 'pending' && (
           <Card>
-            <h2 className="mb-4 text-title">Decision</h2>
+            <h2 className="mb-4 text-title">Decision:</h2>
             <dl className="space-y-3 text-body">
               <Row label="Result" value={<StatusBadge status={app.approvalStatus} />} />
               <Row label="Reviewed by" value={app.reviewedBy?.name} />
@@ -103,7 +103,7 @@ export default function ApplicationDetail() {
 
         {app.approvalStatus === 'pending' && (
           <Card>
-            <h2 className="text-title">Review</h2>
+            <h2 className="text-title">Review:</h2>
             <p className="mt-1 text-body text-muted">Check that the business name and address match the trade licence before deciding.</p>
 
             {mode === null && (
@@ -174,8 +174,8 @@ function BackLink({ status }) {
 function Row({ label, value }) {
   return (
     <div>
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-medium text-ink">{value || '—'}</dd>
+      <dt className="text-caption text-muted uppercase">{label}</dt>
+      <dd className="mt-0.5 text-label text-ink">{value || '—'}</dd>
     </div>
   )
 }

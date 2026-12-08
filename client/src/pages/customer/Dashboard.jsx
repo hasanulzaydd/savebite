@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Icon from '../../components/Icon'
-import { Alert, Button, Card, Checkbox, EmptyState, Field, StatusBadge } from '../../components/ui'
+import { Alert, Button, Card, Checkbox, EmptyState, Field, StatCard, StatusBadge } from '../../components/ui'
 import ListingFilters from '../../components/ListingFilters'
 import { CategoryTag, DietMark, HalalTag, MatchTag } from '../../components/FoodTags'
 import { api } from '../../lib/api'
@@ -102,7 +102,7 @@ function ReviewForm({ order, partnerName, onSubmitted }) {
             aria-label={`${value} star${value === 1 ? '' : 's'}`}
             aria-pressed={rating === value}
             onClick={() => setRating(value)}
-            className={`rounded px-1 text-2xl focus-visible:outline-2 focus-visible:outline-ink ${value <= rating ? 'text-ink' : 'text-muted'}`}
+            className={`rounded-sm px-1 text-heading focus-visible:outline-2 focus-visible:outline-ink ${value <= rating ? 'text-ink' : 'text-muted'}`}
           >
             ★
           </button>
@@ -531,18 +531,15 @@ export default function CustomerDashboard() {
       )}
 
       {!isReviewsView && !isShopsView && !isOrdersView && !isSearchView && <div className="mt-8 grid gap-3 sm:grid-cols-3">
-        <Card>
-          <p className="text-caption text-muted uppercase">Plan</p>
-          <p className="mt-1 text-title capitalize">{user.plan}</p>
-        </Card>
-        <Card>
-          <p className="text-caption text-muted uppercase">Email</p>
-          <p className="mt-1 break-all text-label">{user.email}</p>
-        </Card>
-        <Card>
-          <p className="text-caption text-muted uppercase">Phone</p>
-          <p className="mt-1 text-label">{user.phone}</p>
-        </Card>
+        <StatCard tone="olive" title="Plan:">
+          <span className="text-title capitalize">{user.plan}</span>
+        </StatCard>
+        <StatCard tone="blue" title="Email:">
+          <span className="break-all text-label">{user.email}</span>
+        </StatCard>
+        <StatCard tone="blue" title="Phone:">
+          <span className="text-label">{user.phone}</span>
+        </StatCard>
       </div>}
 
       {!isReviewsView && !isShopsView && !isOrdersView && orders.length > 0 && (
@@ -711,18 +708,18 @@ export default function CustomerDashboard() {
             id="customer-cart-panel"
             role="region"
             aria-labelledby="customer-cart-heading"
-            className="max-h-[70vh] w-full overflow-y-auto rounded-lg border border-line bg-surface p-4 shadow-glass"
+            className="glass max-h-[70vh] w-full overflow-y-auto rounded-lg p-4"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h2 id="customer-cart-heading" className="text-title">Your cart</h2>
+                <h2 id="customer-cart-heading" className="text-title">Your cart:</h2>
                 <p className="mt-1 text-small text-muted">
                   {cartItems.length} item{cartItems.length === 1 ? '' : 's'} · orders split by shop and pickup time.
                 </p>
               </div>
               <button
                 type="button"
-                className="rounded px-2 py-1 text-small text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ink"
+                className="rounded-full px-3 py-1 text-small text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ink"
                 onClick={() => setCartOpen(false)}
               >
                 Close
@@ -747,7 +744,7 @@ export default function CustomerDashboard() {
                       {group.items.map((item) => (
                         <li key={item.listingId} className="flex items-center justify-between gap-3 text-small">
                           <span className="flex min-w-0 items-center gap-2">
-                            {item.photoUrl && <img src={item.photoUrl} alt="" className="h-9 w-9 rounded object-cover" />}
+                            {item.photoUrl && <img src={item.photoUrl} alt="" className="h-9 w-9 rounded-sm object-cover" />}
                             <span className="min-w-0">{item.itemName} × {item.quantity}</span>
                           </span>
                           <span className="shrink-0">{formatMoney(item.unitPrice * item.quantity)}</span>
@@ -769,7 +766,7 @@ export default function CustomerDashboard() {
           aria-controls="customer-cart-panel"
           aria-expanded={cartOpen}
           aria-label={`Cart, ${cartItems.length} item${cartItems.length === 1 ? '' : 's'}`}
-          className="inline-flex items-center gap-3 rounded-full bg-ink px-5 py-3 text-label text-on-ink shadow-glass hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-accent"
+          className="inline-flex items-center gap-3 rounded-full bg-ink px-5 py-3 text-label text-on-ink hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-accent"
           onClick={() => setCartOpen((open) => !open)}
         >
           <Icon name="cart" size={20} />
