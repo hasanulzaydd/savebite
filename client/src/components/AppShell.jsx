@@ -12,8 +12,22 @@ const ROLE_LABEL = { customer: 'Customer', partner: 'Food Partner', admin: 'Admi
 
 // Only pages that exist for each role.
 const NAV = {
-  customer: [{ to: '/customer', label: 'Dashboard', icon: 'grid' }],
-  partner: [{ to: '/partner', label: 'Dashboard', icon: 'store' }],
+  customer: [
+    { to: '/customer', label: 'Home', icon: 'grid', end: true },
+    { to: '/customer/search', label: 'Search food', icon: 'search' },
+    { to: '/customer/shops', label: 'Shops & Restaurants', icon: 'store' },
+    { to: '/customer/orders', label: 'Your orders', icon: 'doc' },
+    { to: '/customer/reviews', label: 'Reviews', icon: 'doc' },
+  ],
+  partner: [
+    { to: '/partner', label: 'Dashboard', icon: 'grid', end: true },
+    { to: '/partner/orders', label: 'Orders', icon: 'doc', end: true },
+    { to: '/partner/listings', label: 'Food listings', icon: 'store', end: true },
+    { to: '/partner/reviews', label: 'Reviews', icon: 'doc', end: true },
+    { to: '/partner/analytics', label: 'Analytics', icon: 'grid', end: true },
+    { to: '/partner/profile', label: 'Business profile', icon: 'store', end: true },
+    { to: '/partner/history', label: 'Listing history', icon: 'doc', end: true },
+  ],
   admin: [
     { to: '/admin', label: 'Control panel', icon: 'grid', end: true },
     { to: '/admin/applications', label: 'Applications', icon: 'doc' },
@@ -28,8 +42,11 @@ function navClass(active) {
 
 // On wide screens a solid ink sidebar; as the phone menu sheet (onClose given) it is dark glass.
 function Sidebar({ onClose }) {
-  const { user, logout } = useAuth()
+  const { user, partner, logout } = useAuth()
   const navigate = useNavigate()
+  const navItems = user.role === 'partner' && partner?.approvalStatus !== 'approved'
+    ? NAV.partner.slice(0, 1)
+    : NAV[user.role]
 
   return (
     <nav aria-label="Main" className={`flex h-full flex-col rounded-lg p-3 ${onClose ? 'glass-dark' : 'bg-ink'}`}>
@@ -41,7 +58,7 @@ function Sidebar({ onClose }) {
       </div>
 
       <ul className="mt-6 space-y-1">
-        {NAV[user.role].map((item) => (
+        {navItems.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} end={item.end} onClick={onClose} className={({ isActive }) => navClass(isActive)}>
               <Icon name={item.icon} size={18} />
@@ -73,7 +90,8 @@ function Sidebar({ onClose }) {
 }
 
 export default function AppShell() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
 
@@ -90,11 +108,31 @@ export default function AppShell() {
         <Sidebar />
       </aside>
 
-      <header className="glass sticky top-0 z-30 flex items-center justify-between px-4 py-3 lg:hidden">
-        <Link to={homePathFor(user)} className="text-title text-ink">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-transparent px-4 py-3 lg:fixed lg:top-4 lg:right-4 lg:z-40 lg:w-auto lg:justify-end lg:p-0">
+        <Link to={homePathFor(user)} className="text-title text-ink lg:hidden">
           SaveBite
         </Link>
-        <IconButton icon="menu" label="Open menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(true)} />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              logout()
+              navigate('/login', { replace: true })
+            }}
+            className={buttonClass('primary', 'px-4')}
+          >
+            <Icon name="logout" size={18} />
+            Log out
+          </button>
+          <IconButton
+            icon="menu"
+            label="Open menu"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMenuOpen(true)}
+            className="lg:hidden"
+          />
+        </div>
       </header>
 
       {menuOpen && (

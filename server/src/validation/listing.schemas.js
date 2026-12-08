@@ -1,0 +1,112 @@
+import { z } from 'zod'
+import { reportDateRange } from '../utils/listingRules.js'
+import { DIET_TYPES, LISTING_CATEGORIES } from '../models/Listing.js'
+import { PICKUP_TIME_RANGES } from '../utils/listingSearch.js'
+
+const dateTime = z.string().datetime({ offset: true })
+const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+}, 'Enter a valid date')
+const imageUrl = z.string().url().refine((value) => {
+  try {
+    const protocol = new URL(value).protocol
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}, 'Enter an HTTP or HTTPS image URL')
+const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+const timeOfDay = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour time, such as 09:00')
+const openingScheduleSchema = z.object({
+  openTime: timeOfDay,
+  closeTime: timeOfDay,
+  closedDays: z.array(z.enum(weekdays)).max(6).refine(
+    (days) => new Set(days).size === days.length,
+    'Choose each closed day only once',
+  ),
+}).superRefine(({ openTime, closeTime }, context) => {
+  if (closeTime <= openTime) {
+    context.addIssue({
+      code: 'custom',
+      path: ['closeTime'],
+      message: 'Closing time must be later than opening time',
+    })
+  }
+})
+
+export const partnerProfileSchema = z.object({
+  businessName: z.string().trim().min(2, 'Business name is required').max(100),
+  photoUrl: z.union([imageUrl, z.literal('')]).optional(),
+  address: z.string().trim().min(3, 'Address is required').max(200),
+  area: z.string().trim().min(2, 'Area is required').max(80),
+  openingSchedule: openingScheduleSchema,
+  pickupInstructions: z.string().trim().max(500),
+})
+
+export const listingSchema = z.object({
+  itemName: z.string().trim().min(2, 'Item name is required').max(120),
+  photoUrl: imageUrl,
+  category: z.enum(LISTING_CATEGORIES, { message: 'Choose a food category' }),
+  dietType: z.enum(DIET_TYPES, { message: 'Choose veg or non-veg' }),
+  quantity: z.number().int().min(1).max(1000),
+  originalPrice: z.number().min(0.01).max(100000),
+  discountPercent: z.number().int().min(1).max(99),
+  expiryDate: calendarDate,
+  maxCustomersPerSlot: z.number().int().min(1).max(100),
+})
+
+export const listingStatusSchema = z.object({
+  status: z.enum(['active', 'paused']),
+})
+
+export const reservationSchema = z.object({
+  pickupAt: dateTime,
+  quantity: z.number().int().min(1).max(20),
+})
+
+const cartReservationItemSchema = z.object({
+  listingId: z.string().regex(/^[a-f\d]{24}$/i, 'Choose a valid listing'),
+  pickupAt: dateTime,
+  quantity: z.number().int().min(1).max(20),
+})
+
+export const cartReservationSchema = z.object({
+  items: z.array(cartReservationItemSchema).min(1).max(20),
+}).superRefine(({ items }, context) => {
+  const listingIds = new Set()
+  items.forEach((item, index) => {
+    if (listingIds.has(item.listingId)) {
+      context.addIssue({ code: 'custom', path: ['items', index, 'listingId'], message: 'A listing can only appear once in the cart' })
+    }
+    listingIds.add(item.listingId)
+  })
+})
+
+export const analyticsQuerySchema = z.object({
+  period: z.enum(['month', 'year']),
+  date: z.string(),
+}).superRefine(({ period, date }, context) => {
+  if (!reportDateRange(period, date)) {
+    context.addIssue({ code: 'custom', path: ['date'], message: period === 'month' ? 'Choose a valid month' : 'Choose a valid year' })
+  }
+})
+
+// Optional query-string filters for GET /api/listings (M1.2). Blank values mean "no filter".
+const blankToUndefined = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
+const optionalText = (max) => z.preprocess(blankToUndefined, z.string().trim().max(max).optional())
+const optionalPrice = z.preprocess(blankToUndefined, z.coerce.number({ message: 'Enter a number' }).min(0, 'Price cannot be negative').max(1000000).optional())
+
+export const listingSearchSchema = z.object({
+  q: optionalText(80),
+  area: optionalText(80),
+  category: z.preprocess(blankToUndefined, z.enum(LISTING_CATEGORIES).optional()),
+  diet: z.preprocess(blankToUndefined, z.enum(DIET_TYPES).optional()),
+  pickupTime: z.preprocess(blankToUndefined, z.enum(Object.keys(PICKUP_TIME_RANGES)).optional()),
+  minPrice: optionalPrice,
+  maxPrice: optionalPrice,
+}).superRefine(({ minPrice, maxPrice }, context) => {
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    context.addIssue({ code: 'custom', path: ['maxPrice'], message: 'Maximum price must be at least the minimum price' })
+  }
+})

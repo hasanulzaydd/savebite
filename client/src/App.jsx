@@ -45,10 +45,20 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route element={<ProtectedRoute roles={['customer']} />}>
               <Route path="/customer" element={<CustomerDashboard />} />
+              <Route path="/customer/search" element={<CustomerDashboard />} />
+              <Route path="/customer/shops" element={<CustomerDashboard />} />
+              <Route path="/customer/orders" element={<CustomerDashboard />} />
+              <Route path="/customer/reviews" element={<CustomerDashboard />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={['partner']} />}>
               <Route path="/partner" element={<PartnerDashboard />} />
+              <Route path="/partner/orders" element={<PartnerDashboard />} />
+              <Route path="/partner/listings" element={<PartnerDashboard />} />
+              <Route path="/partner/reviews" element={<PartnerDashboard />} />
+              <Route path="/partner/analytics" element={<PartnerDashboard />} />
+              <Route path="/partner/profile" element={<PartnerDashboard />} />
+              <Route path="/partner/history" element={<PartnerDashboard />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={['admin']} />}>

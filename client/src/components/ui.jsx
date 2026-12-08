@@ -162,6 +162,27 @@ export function Chip({ active, className = '', children, ...props }) {
   )
 }
 
+// Pill search input with a pink search disc (design-system/components/SearchField).
+export function SearchField({ id = 'search', label = 'Search', className = '', ...props }) {
+  return (
+    <div className={`flex items-center gap-3 ${className}`} role="search">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-pink-accent text-ink" aria-hidden="true">
+        <Icon name="search" size={18} />
+      </span>
+      <div className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-surface px-4 ring-[1.5px] ring-inset ring-line focus-within:ring-ink">
+        <input
+          id={id}
+          name={id}
+          type="search"
+          aria-label={label}
+          className="min-w-0 flex-1 bg-transparent text-label font-normal text-ink outline-none placeholder:text-muted"
+          {...props}
+        />
+      </div>
+    </div>
+  )
+}
+
 // A row on surface-sunken linking to a record: tinted icon disc, title, subtitle, and something on the right.
 export function ListRow({ to, icon, tone, title, subtitle, aside }) {
   return (
@@ -217,11 +238,24 @@ export function Stepper({ steps, current }) {
   )
 }
 
-// Status badges are neutral: the word carries the meaning (design-system/README.md).
-export function StatusBadge({ status }) {
+const ORDER_STATUS_LABELS = {
+  active: 'Awaiting confirmation',
+  confirmed: 'Confirmed',
+  completed: 'Picked up',
+  rejected: 'Rejected',
+  noShow: 'No-show',
+  cancelled: 'Cancelled',
+}
+const STATUS_LABELS = { soldOut: 'Sold out' }
+
+export function StatusBadge({ status, tone = 'neutral' }) {
+  const olive = tone === 'olive'
+  const label = olive ? ORDER_STATUS_LABELS[status] || status : STATUS_LABELS[status] || status
   return (
-    <span className="inline-flex h-[22px] items-center rounded-sm bg-surface-sunken px-2 text-[11px] font-medium text-ink capitalize ring-1 ring-line ring-inset">
-      {status}
+    <span className={`inline-flex h-[22px] items-center rounded-sm px-2 text-[11px] font-medium text-ink ring-1 ring-inset ${
+      olive ? 'bg-olive ring-olive' : 'bg-surface-sunken ring-line'
+    }`}>
+      {label}
     </span>
   )
 }
