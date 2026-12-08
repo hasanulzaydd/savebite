@@ -110,7 +110,9 @@ export default function AdminDashboard() {
           value={orders.total}
           stats={[
             { label: 'Active', value: orders.byStatus.active },
+            { label: 'Confirmed', value: orders.byStatus.confirmed },
             { label: 'Picked up', value: orders.byStatus.completed },
+            { label: 'Rejected', value: orders.byStatus.rejected },
             { label: 'No-show', value: orders.byStatus.noShow },
             { label: 'Cancelled', value: orders.byStatus.cancelled },
           ]}

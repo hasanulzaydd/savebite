@@ -62,7 +62,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M1.1 | Partner Dashboard & Analytics | 🔄 | Partner-configured hours drive 30-minute pickup slots; reserved legacy listings remain unchanged |
 | M1.2 | Search & Filter | ⏳ | |
 | M1.3 | Order Management & Pickup Verification | 🔄 | Confirm/reject/picked-up workflow, inventory and slot release on rejection, savings snapshot; pickup-code verification and no-show action remain |
-| M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals read 0 until M1.1 / M1.3 add their counts |
+| M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals are counted, orders split by all six statuses |
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
 | M2.3 | Order History & Cancellation | 🔄 | Customer Your orders view lists reservations; cancellation and reorder remain |
@@ -77,6 +77,14 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-08 — Admin order card shows all six order statuses (M1.4):
+  - Added Confirmed and Rejected to the Orders card in `client/src/pages/admin/Dashboard.jsx`, so
+    the breakdown matches the total.
+  - Verification: client lint passes; browser check at desktop and mobile width shows all six
+    statuses with no horizontal overflow or console errors. Sample numbers came from a temporary
+    stand-in API, not a database (none is set up on this machine).
+  - Not done: not checked against a real database. The card has six stats, more than the two to
+    three in the StatCard guideline (it already had four).
 - 2026-12-08 — Partner opening hours, pickup schedules, and review access completed:
   - Partners configure a daily opening/closing range and closed weekdays. New and edited listings
     get 30-minute slots during open hours through expiration-day closing; saving profile hours
