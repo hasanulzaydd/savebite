@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../lib/api'
 import { check, BUSINESS_TYPES } from '../../lib/validators'
-import { Alert, Button, Card, EmptyState, StatusBadge } from '../../components/ui'
+import { Alert, Button, Card, StatusBadge } from '../../components/ui'
 import { formatDate } from '../../lib/format'
 import { BusinessInfoFields, LicenceField } from '../../components/BusinessFields'
 import Spinner from '../../components/Spinner'
+import ApprovedDashboard from './ApprovedDashboard'
 
 const BUSINESS_FIELDS = ['businessName', 'businessType', 'address', 'area', 'tradeLicenseNumber']
 
 export default function PartnerDashboard() {
   const { user, partner, setPartner } = useAuth()
+  const location = useLocation()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -36,7 +39,13 @@ export default function PartnerDashboard() {
         <Alert>{error}</Alert>
         {partner?.approvalStatus === 'pending' && <Pending partner={partner} />}
         {partner?.approvalStatus === 'rejected' && <Rejected partner={partner} onResubmitted={setPartner} />}
-        {partner?.approvalStatus === 'approved' && <Approved partner={partner} />}
+        {partner?.approvalStatus === 'approved' && (
+          <Approved
+            partner={partner}
+            setPartner={setPartner}
+            view={location.pathname.split('/')[2] || 'dashboard'}
+          />
+        )}
       </div>
     </div>
   )
@@ -79,18 +88,14 @@ function Pending({ partner }) {
   )
 }
 
-function Approved({ partner }) {
+function Approved({ partner, setPartner, view }) {
   return (
     <>
       <Alert tone="success">
         <p className="font-semibold">You're approved</p>
         <p className="mt-1">Approved on {formatDate(partner.reviewedAt)}. Your listings will be visible to customers.</p>
       </Alert>
-      <Card>
-        <h2 className="mb-4 text-title">Business details</h2>
-        <BusinessSummary partner={partner} />
-      </Card>
-      <EmptyState>Listings, orders and analytics will appear here.</EmptyState>
+      <ApprovedDashboard partner={partner} setPartner={setPartner} view={view} />
     </>
   )
 }

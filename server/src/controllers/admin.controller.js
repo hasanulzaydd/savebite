@@ -1,7 +1,10 @@
 import { User, ROLES } from '../models/User.js'
 import { Partner, APPROVAL_STATUSES } from '../models/Partner.js'
+import { Listing } from '../models/Listing.js'
+import { Order, ORDER_STATUSES } from '../models/Order.js'
 import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
+import { closeUnavailableListings } from '../services/listingLifecycle.js'
 
 const OWNER_FIELDS = 'name email phone status createdAt'
 
@@ -84,22 +87,30 @@ function countBy(keys, groups) {
 const groupCount = (field) => [{ $group: { _id: `$${field}`, n: { $sum: 1 } } }]
 
 export async function getStats(req, res) {
-  const [roles, blocked, partners] = await Promise.all([
+  await closeUnavailableListings()
+  const approvedPartners = await Partner.find({ approvalStatus: 'approved' }).select('_id').lean()
+  const [roles, blocked, partners, activeListings, orderGroups] = await Promise.all([
     User.aggregate(groupCount('role')),
     User.countDocuments({ status: 'blocked' }),
     Partner.aggregate(groupCount('approvalStatus')),
+    Listing.countDocuments({
+      partner: { $in: approvedPartners.map((partner) => partner._id) },
+      status: 'active',
+      pickupEnd: { $gt: new Date() },
+      quantity: { $gt: 0 },
+    }),
+    Order.aggregate(groupCount('status')),
   ])
   const byRole = countBy(ROLES, roles)
   const byStatus = countBy(APPROVAL_STATUSES, partners)
+  const orders = countBy(ORDER_STATUSES, orderGroups)
   const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0)
 
   res.json({
     users: { total: sum(byRole), byRole, blocked },
     partners: { total: sum(byStatus), byStatus },
-    // TODO(M1.1): count open listings (not paused, window not ended, quantity > 0, partner approved)
-    activeListings: 0,
-    // TODO(M1.3): count orders by status once the Order model exists
-    orders: { total: 0, byStatus: { active: 0, completed: 0, noShow: 0, cancelled: 0 } },
+    activeListings,
+    orders: { total: sum(orders), byStatus: orders },
   })
 }
 

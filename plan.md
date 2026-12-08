@@ -100,16 +100,32 @@ search (enforce in M1.2). (✅ built)
 
 Rules:
 - Approved partners only; one private dashboard.
-- Profile: name, address, opening hours, pickup instructions.
-- Listing fields: item name, photo, quantity, original price, discount, pickup window.
+- Profile: name, shop photo URL, address, daily opening and closing times, closed weekdays, pickup
+  instructions.
+- Listing fields: item name, photo, quantity, original price, discount, pickup window, and food
+  expiration date. The pickup window starts when posted and offers 30-minute slots during each
+  open day through closing on the selected expiration date, in Dhaka time.
+- A partner may have multiple food-item listings.
 - Sale price = original price − discount (calculated by the server, not entered).
 - Discount below the admin's minimum discount % (M1.4) is rejected.
 - A listing can be edited or paused only until its first reservation.
+- Customers may select several items and quantities in one cart. The per-item quantity limit
+  applies separately to each item. Cart lines are grouped into separate orders per shop and
+  pickup time; one customer uses one shared shop-slot place even when buying multiple items there.
 - Analytics: meals sold, revenue, peak pickup hours, average rating; by month or year; date
   filter; **only Completed orders count**.
 
-Open questions: where photos are stored (local disk does not survive Railway redeploys);
-whether a paused listing can be resumed after a reservation exists.
+Decisions confirmed 2026-12-07: listing and shop photos use HTTP/HTTPS URLs; editing and pausing or
+resuming a listing are locked after its first reservation. A basic customer listing and
+reservation flow is included to exercise pickup-slot capacity. The multi-shop cart creates a
+separate order per shop and pickup time, with quantity limits applied per item. Completed-order
+analytics still depend on M1.3, and average ratings depend on M3.2.
+
+Decision confirmed 2026-12-08: partners set one daily opening/closing range and can mark weekdays
+closed. Listings start at posting and offer full 30-minute slots during open hours through the
+expiration date's closing time. Saving a schedule regenerates active unreserved listings;
+reserved listings keep their stored slots so existing pickup bookings are not moved. Partners
+without configured hours must set them before listings become available.
 
 ### M1.2 — Search and Filter (Member 2)
 
@@ -133,19 +149,27 @@ not name, so add them to the listing form.
 
 ### M1.3 — Order Management and Pickup Verification (Member 3)
 
-> Partners see a date-sorted list of upcoming reservations. At handover the partner enters the
-> customer's 6-digit pickup code to verify the order and mark it Completed. If the customer does
-> not arrive before the pickup window ends, the partner marks the order as No-Show, and the stock
-> is not returned to the listing.
+> Partners see a date-sorted list of upcoming reservations. They confirm an order or reject it
+> before pickup; rejection returns its reserved stock and shared pickup capacity. After the pickup
+> time, the partner marks a confirmed order picked up. The customer sees the updated order state
+> and the savings recorded when the reservation was made.
 
 Rules:
-- Partner sees upcoming reservations sorted by date.
-- Each order has a 6-digit pickup code; entering the right code marks it **Completed**.
+- Partner sees reservations sorted by pickup date.
+- Each order has a 6-digit pickup code; the partner confirms the reservation before handover.
+- A confirmed order can be marked **Picked up** only after its pickup time. The stored order status
+  remains `completed`.
+- An unconfirmed order can be rejected only before pickup; rejection restores each reserved
+ listing quantity and releases the shared pickup-slot capacity exactly once in a transaction.
+- Orders store original and sale prices at reservation time so listing edits cannot change
+ historical savings. Legacy orders without snapshots use the listing's original price, which
+ remains locked after the first reservation.
 - After the pickup window ends without pickup, the partner marks **No-Show**; stock is **not**
   returned.
 
-Order statuses used across modules: Active (reserved), Completed, No-Show (shown to
-customers as "missed"), Cancelled.
+Order statuses used across modules: Active (awaiting partner confirmation), Confirmed,
+Completed (shown to customers as "picked up"), Rejected, No-Show (shown to customers as
+"missed"), and Cancelled. Status badges use the olive status token and retain text labels.
 
 ### M1.4 — Admin Dashboard and Platform Settings (Member 4)
 
@@ -171,14 +195,22 @@ Open questions: does "partners" count all partner accounts or approved ones only
 
 > A listing closes automatically when its pickup window ends or its quantity reaches zero, so
 > customers never reserve food that is no longer available, and expired listings move to the
-> partner's history. Partners can also set the maximum number of customers per 15-minute pickup
+> partner's history. Partners can also set the maximum number of customers per 30-minute pickup
 > slot. Full slots appear as "Slot Full" to customers, which prevents queues at the counter.
 
 Rules:
 - A listing closes when its pickup window ends **or** its quantity reaches 0.
 - Closed listings cannot be reserved and move to the partner's history.
-- Pickup window split into 15-minute slots; partner sets max customers per slot.
+- New and edited listings begin pickup at publication and offer full slots during configured
+  opening hours on open weekdays, ending at closing time on the selected expiration date. All
+  times use Dhaka time.
+- New and edited listings use 30-minute slots; the partner sets max customers per slot. Saving
+  partner hours regenerates active listings with no reservations. Listings with reservations
+  retain their stored slots so bookings are not moved.
 - A full slot shows "Slot Full" and can't be chosen.
+
+Implementation note: the basic reservation flow is shared with M1.1; order completion and
+history remain in M1.3 and M2.3.
 
 ### M2.2 — Subscription and Payment System (Member 2)
 
@@ -208,6 +240,8 @@ Rules:
 - Cancel allowed only for active orders, up to 1 hour before the pickup window starts.
 - Cancelling returns the quantity to the listing.
 - Reorder from the same partner in a few clicks.
+- The customer-facing **Your orders** route lists reservations and their current status, pickup
+  details, savings, and submitted review; cancellation and reorder remain unimplemented.
 
 Open question: "reorder" when the original listing has closed probably means opening that
 partner's current listings.
@@ -254,7 +288,15 @@ Needs partner coordinates (`location {lat, lng}` on `Partner`).
 Rules:
 - Only for Completed orders; 1–5 stars + short review.
 - Once per order; within 7 days of pickup.
-- Partner profile: average rating = total stars ÷ number of reviews; recent reviews.
+- Customer **Reviews** lists submitted reviews and completed orders eligible for review; this is
+  the only page where customers can submit a rating and review. **Your orders** shows reservations
+  and order updates only.
+- Marketplace partner previews show the average rating and recent reviews on Home and Shops &
+  Restaurants.
+- Partners have a **Reviews** panel with their all-time average, review count, and recent reviews.
+  The panel refreshes while open and when the partner returns to the tab, so newly submitted
+  reviews appear without a manual reload. Analytics continues to show the average for the
+  selected completed-order period.
 
 ### M3.3 — Reward Points System (Member 2)
 
@@ -444,7 +486,8 @@ shape much.
 {
   user: ObjectId → User,   // unique
   businessName: String,
-  businessType: 'restaurant' | 'bakery' | 'cafe' | 'other',
+  businessType: 'restaurant' | 'bakery' | 'cafe' | 'supershop' | 'catering' | 'other',
+  photoUrl: String,
   address: String,
   area: String,            // used by search filter (M1.2)
   tradeLicenseNumber: String,  // unique
@@ -558,7 +601,7 @@ defaults (K–N).
 | G | What "partners" counts | All partner records, with approved / pending / rejected underneath |
 | H | What "active listings" counts | Open listings only: not paused, pickup window not ended, quantity > 0, partner approved (what a customer could reserve now) |
 | I | Plus price setting | Two settings: monthly (default 100 ৳) and yearly (default 1,080 ৳) |
-| J | What "orders" counts | All orders, with active / completed / no-show / cancelled underneath |
+| J | What "orders" counts | All orders, with active / confirmed / completed / rejected / no-show / cancelled underneath |
 | K | Where settings live | One `Settings` document in MongoDB (a singleton), created with defaults on first read |
 | L | Listing and order totals before those models exist | Show 0 for now. M1.1 (Listing) and M1.3 (Order) each add their count to `GET /api/admin/stats` as part of their own milestone |
 | M | Settings change record | `updatedBy` + `updatedAt` on the document only; no history collection |
@@ -666,7 +709,7 @@ Planned 2026-12-02. O–R chosen by the user; S–V are recommended defaults.
 |---|----------|--------|
 | O | Page frame | Signed-in pages: the ink sidebar (`NavItem`s per role, log out at the bottom); on phones a top bar with a menu button that opens it. Guest pages (home, login, sign-up): a simple cream top bar. |
 | P | Errors and destructive actions | **No new colour.** An error is ink text with a warning icon; an error alert is a `pink` tint + warning icon; an invalid field gets a 2px `ink` border + icon + message, plus `aria-invalid`. Reject / destructive buttons are the secondary (outlined) button followed by a confirm step whose wording says what happens. |
-| Q | Status badges (pending / approved / rejected, later order statuses) | **All neutral:** `Tag` tone `neutral` with the word; never colour alone. |
+| Q | Status badges (pending / approved / rejected, later order statuses) | **Order states use olive**, the existing status token; labels remain visible so meaning never relies on colour alone. Other status badges remain neutral. |
 | R | Rollout | Foundation first, then pages in groups, each checked in the browser (milestones below). |
 | S | Wordmark | Plain type: "SaveBite" in `title` weight, no logo mark (the design system has none). The green "S" square goes. |
 | T | Admin panel stat cards | Pastel `StatCard`s by meaning: Users `yellow` (count), Partners `olive` (approval status), Active listings `blue`, Orders `pink` (pickups). |

@@ -1,0 +1,85 @@
+import { Order } from '../models/Order.js'
+import { HttpError } from '../utils/httpError.js'
+import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
+import { calculateOrderSavings } from '../utils/orderSavings.js'
+
+function customerOrderResponse(order, now) {
+  const { canReview, reviewWindowEndsAt } = getReviewEligibility(order, now)
+  const items = order.items?.length
+    ? order.items
+    : [{ listing: order.listing, quantity: order.quantity, unitPrice: order.unitPrice }]
+  return {
+    id: order._id,
+    pickupCode: order.pickupCode,
+    status: order.status,
+    quantity: order.quantity,
+    totalPrice: order.totalPrice ?? order.unitPrice * order.quantity,
+    totalSavings: order.totalSavings ?? calculateOrderSavings(items),
+    pickupAt: order.pickupAt,
+    completedAt: order.completedAt,
+    partner: order.partner,
+    items: order.items,
+    rating: order.rating,
+    review: order.review,
+    reviewedAt: order.reviewedAt,
+    canReview,
+    reviewWindowEndsAt,
+  }
+}
+
+export async function listCustomerOrders(req, res) {
+  const now = new Date()
+  const orders = await Order.find({ customer: req.user._id })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate('partner', 'businessName businessType photoUrl area')
+    .populate('listing', 'originalPrice')
+    .populate('items.listing', 'itemName originalPrice')
+    .lean()
+
+  res.json({ orders: orders.map((order) => customerOrderResponse(order, now)) })
+}
+
+export async function submitOrderReview(req, res) {
+  const now = new Date()
+  const order = await Order.findOne({ _id: req.params.id, customer: req.user._id })
+  if (!order) throw new HttpError(404, 'Order not found')
+  if (order.status !== 'completed') {
+    throw new HttpError(409, 'You can review an order after it is completed')
+  }
+  if (order.rating != null) {
+    throw new HttpError(409, 'This order has already been reviewed')
+  }
+
+  const { canReview } = getReviewEligibility(order, now)
+  if (!canReview) {
+    throw new HttpError(409, `Reviews can be submitted from pickup until ${REVIEW_WINDOW_MS / 86400000} days after pickup`)
+  }
+
+  const updated = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      customer: req.user._id,
+      status: 'completed',
+      rating: null,
+      pickupAt: { $lte: now, $gte: new Date(now.getTime() - REVIEW_WINDOW_MS) },
+    },
+    {
+      $set: {
+        rating: req.body.rating,
+        review: req.body.review,
+        reviewedAt: now,
+      },
+    },
+    { new: true, runValidators: true },
+  )
+  if (!updated) throw new HttpError(409, 'This order has already been reviewed')
+
+  res.status(201).json({
+    review: {
+      rating: updated.rating,
+      review: updated.review,
+      reviewedAt: updated.reviewedAt,
+    },
+  })
+}
