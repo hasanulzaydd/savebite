@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Field, Alert } from '../../components/ui'
 import { api } from '../../lib/api'
+import { DIET_TYPES, LISTING_CATEGORIES } from '../../lib/listingOptions'
 
 function dhakaDate(value) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -18,6 +19,8 @@ function initialValues(listing) {
     return {
       itemName: listing.itemName,
       photoUrl: listing.photoUrl,
+      category: listing.category || 'other',
+      dietType: listing.dietType || 'non-veg',
       quantity: String(listing.quantity),
       originalPrice: String(listing.originalPrice),
       discountPercent: String(listing.discountPercent),
@@ -29,6 +32,8 @@ function initialValues(listing) {
   return {
     itemName: '',
     photoUrl: '',
+    category: '',
+    dietType: '',
     quantity: '1',
     originalPrice: '',
     discountPercent: '20',
@@ -79,6 +84,16 @@ export default function ListingForm({ listing, minimumDiscountPercent, onSaved, 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="itemName" label="Food item" value={values.itemName} onChange={onChange} error={errors.itemName} required />
         <Field id="photoUrl" label="Photo URL" type="url" value={values.photoUrl} onChange={onChange} error={errors.photoUrl} required />
+        <Field id="category" label="Food category" as="select" value={values.category} onChange={onChange} error={errors.category} required>
+          <option value="" disabled>Select a category</option>
+          {LISTING_CATEGORIES.map((category) => (
+            <option key={category.value} value={category.value}>{category.label}</option>
+          ))}
+        </Field>
+        <Field id="dietType" label="Veg or non-veg" as="select" value={values.dietType} onChange={onChange} error={errors.dietType} required>
+          <option value="" disabled>Select one</option>
+          {DIET_TYPES.map((diet) => <option key={diet.value} value={diet.value}>{diet.label}</option>)}
+        </Field>
         <Field id="quantity" label="Available units" type="number" min="1" max="1000" step="1" value={values.quantity} onChange={onChange} error={errors.quantity} required />
         <Field id="originalPrice" label="Original price (৳)" type="number" min="0.01" step="0.01" value={values.originalPrice} onChange={onChange} error={errors.originalPrice} required />
         <Field

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { reportDateRange } from '../utils/listingRules.js'
+import { DIET_TYPES, LISTING_CATEGORIES } from '../models/Listing.js'
+import { PICKUP_TIME_RANGES } from '../utils/listingSearch.js'
 
 const dateTime = z.string().datetime({ offset: true })
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -45,6 +47,8 @@ export const partnerProfileSchema = z.object({
 export const listingSchema = z.object({
   itemName: z.string().trim().min(2, 'Item name is required').max(120),
   photoUrl: imageUrl,
+  category: z.enum(LISTING_CATEGORIES, { message: 'Choose a food category' }),
+  dietType: z.enum(DIET_TYPES, { message: 'Choose veg or non-veg' }),
   quantity: z.number().int().min(1).max(1000),
   originalPrice: z.number().min(0.01).max(100000),
   discountPercent: z.number().int().min(1).max(99),
@@ -85,5 +89,24 @@ export const analyticsQuerySchema = z.object({
 }).superRefine(({ period, date }, context) => {
   if (!reportDateRange(period, date)) {
     context.addIssue({ code: 'custom', path: ['date'], message: period === 'month' ? 'Choose a valid month' : 'Choose a valid year' })
+  }
+})
+
+// Optional query-string filters for GET /api/listings (M1.2). Blank values mean "no filter".
+const blankToUndefined = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
+const optionalText = (max) => z.preprocess(blankToUndefined, z.string().trim().max(max).optional())
+const optionalPrice = z.preprocess(blankToUndefined, z.coerce.number({ message: 'Enter a number' }).min(0, 'Price cannot be negative').max(1000000).optional())
+
+export const listingSearchSchema = z.object({
+  q: optionalText(80),
+  area: optionalText(80),
+  category: z.preprocess(blankToUndefined, z.enum(LISTING_CATEGORIES).optional()),
+  diet: z.preprocess(blankToUndefined, z.enum(DIET_TYPES).optional()),
+  pickupTime: z.preprocess(blankToUndefined, z.enum(Object.keys(PICKUP_TIME_RANGES)).optional()),
+  minPrice: optionalPrice,
+  maxPrice: optionalPrice,
+}).superRefine(({ minPrice, maxPrice }, context) => {
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    context.addIssue({ code: 'custom', path: ['maxPrice'], message: 'Maximum price must be at least the minimum price' })
   }
 })

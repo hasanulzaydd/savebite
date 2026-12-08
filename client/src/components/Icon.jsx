@@ -1,6 +1,7 @@
 // Line icons from the Pastel Clinic design system: 24px grid, 1.6px round stroke, currentColor.
 // Paths for further icons are in design-system/components/bundle.js; add them here when needed.
 const PATHS = {
+  search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM16.2 16.2L20 20',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   doc: 'M6 3h9l4 4v14H6zM14 3v5h5',
   logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',

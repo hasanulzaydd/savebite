@@ -162,6 +162,27 @@ export function Chip({ active, className = '', children, ...props }) {
   )
 }
 
+// Pill search input with a pink search disc (design-system/components/SearchField).
+export function SearchField({ id = 'search', label = 'Search', className = '', ...props }) {
+  return (
+    <div className={`flex items-center gap-3 ${className}`} role="search">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-pink-accent text-ink" aria-hidden="true">
+        <Icon name="search" size={18} />
+      </span>
+      <div className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-surface px-4 ring-[1.5px] ring-inset ring-line focus-within:ring-ink">
+        <input
+          id={id}
+          name={id}
+          type="search"
+          aria-label={label}
+          className="min-w-0 flex-1 bg-transparent text-label font-normal text-ink outline-none placeholder:text-muted"
+          {...props}
+        />
+      </div>
+    </div>
+  )
+}
+
 // A row on surface-sunken linking to a record: tinted icon disc, title, subtitle, and something on the right.
 export function ListRow({ to, icon, tone, title, subtitle, aside }) {
   return (

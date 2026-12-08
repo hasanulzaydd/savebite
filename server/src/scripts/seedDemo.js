@@ -104,21 +104,21 @@ const pexelsPhoto = (id, extension = 'jpeg') =>
   `https://images.pexels.com/photos/${id}/pexels-photo-${id}.${extension}?auto=compress&cs=tinysrgb&w=800`
 
 const SAMPLE_LISTINGS = [
-  { email: 'partner@savebite.test', itemName: 'Sourdough Bread Loaf', photoUrl: pexelsPhoto(40321541), quantity: 8, originalPrice: 220, discountPercent: 35 },
-  { email: 'partner@savebite.test', itemName: 'Croissant Box', photoUrl: pexelsPhoto(30403209), quantity: 6, originalPrice: 300, discountPercent: 30 },
-  { email: 'supershop@savebite.test', itemName: 'Egg Tray (6 eggs)', photoUrl: pexelsPhoto(4110225), quantity: 12, originalPrice: 180, discountPercent: 25 },
-  { email: 'supershop@savebite.test', itemName: 'Wheat Flour (1 kg)', photoUrl: pexelsPhoto(7236112), quantity: 10, originalPrice: 140, discountPercent: 30 },
-  { email: 'supershop@savebite.test', itemName: 'Black Tea Pack', photoUrl: pexelsPhoto(1493080), quantity: 8, originalPrice: 220, discountPercent: 25 },
-  { email: 'supershop@savebite.test', itemName: 'Milk Carton', photoUrl: pexelsPhoto(12420819, 'png'), quantity: 12, originalPrice: 110, discountPercent: 20 },
-  { email: 'restaurant@savebite.test', itemName: 'Chicken Fried Rice', photoUrl: pexelsPhoto(34683317), quantity: 10, originalPrice: 380, discountPercent: 35 },
-  { email: 'restaurant@savebite.test', itemName: 'Fried Chicken Meal', photoUrl: pexelsPhoto(9872916), quantity: 8, originalPrice: 420, discountPercent: 30 },
-  { email: 'restaurant@savebite.test', itemName: 'Pizza Slice Box', photoUrl: pexelsPhoto(6068717), quantity: 6, originalPrice: 350, discountPercent: 30 },
-  { email: 'restaurant@savebite.test', itemName: 'Samosa Pack', photoUrl: pexelsPhoto(37153389), quantity: 12, originalPrice: 180, discountPercent: 25 },
-  { email: 'catering@savebite.test', itemName: 'Engg Fried Rice Set', photoUrl: pexelsPhoto(34683317), quantity: 6, originalPrice: 650, discountPercent: 35 },
-  { email: 'catering@savebite.test', itemName: 'Plain Rice Set', photoUrl: pexelsPhoto(8923092), quantity: 8, originalPrice: 500, discountPercent: 30 },
-  { email: 'catering@savebite.test', itemName: 'Chicken Rice Set', photoUrl: pexelsPhoto(28635476), quantity: 5, originalPrice: 750, discountPercent: 35 },
-  { email: 'analytics@savebite.test', itemName: 'Analytics Bread Basket', photoUrl: pexelsPhoto(40321541), quantity: 10, originalPrice: 320, discountPercent: 30 },
-  { email: 'analytics@savebite.test', itemName: 'Analytics Pastry Box', photoUrl: pexelsPhoto(30403209), quantity: 8, originalPrice: 400, discountPercent: 35 },
+  { email: 'partner@savebite.test', itemName: 'Sourdough Bread Loaf', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(40321541), quantity: 8, originalPrice: 220, discountPercent: 35 },
+  { email: 'partner@savebite.test', itemName: 'Croissant Box', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(30403209), quantity: 6, originalPrice: 300, discountPercent: 30 },
+  { email: 'supershop@savebite.test', itemName: 'Egg Tray (6 eggs)', category: 'groceries', dietType: 'non-veg', photoUrl: pexelsPhoto(4110225), quantity: 12, originalPrice: 180, discountPercent: 25 },
+  { email: 'supershop@savebite.test', itemName: 'Wheat Flour (1 kg)', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(7236112), quantity: 10, originalPrice: 140, discountPercent: 30 },
+  { email: 'supershop@savebite.test', itemName: 'Black Tea Pack', category: 'beverages', dietType: 'veg', photoUrl: pexelsPhoto(1493080), quantity: 8, originalPrice: 220, discountPercent: 25 },
+  { email: 'supershop@savebite.test', itemName: 'Milk Carton', category: 'dairy', dietType: 'veg', photoUrl: pexelsPhoto(12420819, 'png'), quantity: 12, originalPrice: 110, discountPercent: 20 },
+  { email: 'restaurant@savebite.test', itemName: 'Chicken Fried Rice', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(34683317), quantity: 10, originalPrice: 380, discountPercent: 35 },
+  { email: 'restaurant@savebite.test', itemName: 'Fried Chicken Meal', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(9872916), quantity: 8, originalPrice: 420, discountPercent: 30 },
+  { email: 'restaurant@savebite.test', itemName: 'Pizza Slice Box', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(6068717), quantity: 6, originalPrice: 350, discountPercent: 30 },
+  { email: 'restaurant@savebite.test', itemName: 'Samosa Pack', category: 'snacks', dietType: 'veg', photoUrl: pexelsPhoto(37153389), quantity: 12, originalPrice: 180, discountPercent: 25 },
+  { email: 'catering@savebite.test', itemName: 'Engg Fried Rice Set', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(34683317), quantity: 6, originalPrice: 650, discountPercent: 35 },
+  { email: 'catering@savebite.test', itemName: 'Plain Rice Set', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(8923092), quantity: 8, originalPrice: 500, discountPercent: 30 },
+  { email: 'catering@savebite.test', itemName: 'Chicken Rice Set', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(28635476), quantity: 5, originalPrice: 750, discountPercent: 35 },
+  { email: 'analytics@savebite.test', itemName: 'Analytics Bread Basket', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(40321541), quantity: 10, originalPrice: 320, discountPercent: 30 },
+  { email: 'analytics@savebite.test', itemName: 'Analytics Pastry Box', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(30403209), quantity: 8, originalPrice: 400, discountPercent: 35 },
 ]
 
 const STALE_SAMPLE_LISTINGS = [
@@ -234,6 +234,8 @@ for (const sample of SAMPLE_LISTINGS) {
   Object.assign(listing, {
     partner: partner._id,
     itemName: sample.itemName,
+    category: sample.category,
+    dietType: sample.dietType,
     photoUrl: sample.photoUrl,
     quantity: sample.quantity,
     originalPrice: sample.originalPrice,

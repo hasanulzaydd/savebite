@@ -12,6 +12,7 @@ import { ensurePartnerPickupSlot, getPickupSlotsForListings } from '../services/
 import { HttpError } from '../utils/httpError.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
 import { hasConfiguredOpeningSchedule } from '../utils/openingSchedule.js'
+import { buildAreaFilter, buildListingFilter, slotsForPickupTime, withListingDefaults } from '../utils/listingSearch.js'
 
 function idString(value) {
   return String(value && typeof value === 'object' && value._id ? value._id : value)
@@ -33,21 +34,36 @@ export function groupReservationsByShopAndSlot(items) {
   return [...groups.values()]
 }
 
-export async function listAvailableListings(req, res) {
-  await closeUnavailableListings()
-  const now = new Date()
-  const [partners, settings] = await Promise.all([
-    Partner.find({ approvalStatus: 'approved' }).select('_id').lean(),
-    getSettings(),
-  ])
-  const listings = await Listing.find({
-    partner: { $in: partners.map((partner) => partner._id) },
+// Areas of approved partners that currently have something to reserve; feeds the Area dropdown.
+async function listSearchableAreas(now) {
+  const partnerIds = await Listing.distinct('partner', {
     status: 'active',
     quantity: { $gt: 0 },
     pickupEnd: { $gt: now },
   })
+  const areas = await Partner.distinct('area', { _id: { $in: partnerIds }, approvalStatus: 'approved' })
+  return [...new Set(areas.map((area) => area.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+}
+
+// GET /api/listings, optionally filtered by ?q=&area=&category=&diet=&pickupTime=&minPrice=&maxPrice=
+// (validated by listingSearchSchema). Only approved partners' active listings are ever searched.
+export async function listAvailableListings(req, res) {
+  await closeUnavailableListings()
+  const now = new Date()
+  const filters = req.validatedQuery || {}
+  const partnerFilter = { approvalStatus: 'approved' }
+  if (filters.area) partnerFilter.area = buildAreaFilter(filters.area)
+  const [partners, settings, areas] = await Promise.all([
+    Partner.find(partnerFilter).select('_id').lean(),
+    getSettings(),
+    listSearchableAreas(now),
+  ])
+  const listings = await Listing.find(buildListingFilter(filters, {
+    partnerIds: partners.map((partner) => partner._id),
+    now,
+  }))
     .populate('partner', 'businessName businessType photoUrl area address openingSchedule')
-    .sort({ pickupEnd: 1 })
+    .sort({ pickupEnd: 1, _id: 1 }) // soonest deadline first
     .limit(100)
     .lean()
   const scheduledListings = listings.filter((listing) => hasConfiguredOpeningSchedule(listing.partner.openingSchedule))
@@ -112,7 +128,7 @@ export async function listAvailableListings(req, res) {
   ]))
 
   const availableListings = scheduledListings.map((listing) => ({
-    ...listing,
+    ...withListingDefaults(listing),
     id: listing._id,
     partner: {
       ...listing.partner,
@@ -122,11 +138,12 @@ export async function listAvailableListings(req, res) {
         reviews: [],
       },
     },
-    slots: byListing.get(String(listing._id)) || [],
+    slots: slotsForPickupTime(byListing.get(String(listing._id)) || [], filters.pickupTime),
   })).filter((listing) => listing.slots.length > 0)
 
   res.json({
     maxQuantityPerOrder: settings.maxQuantityPerOrder,
+    areas,
     listings: availableListings,
   })
 }

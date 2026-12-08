@@ -14,6 +14,7 @@ const ROLE_LABEL = { customer: 'Customer', partner: 'Food Partner', admin: 'Admi
 const NAV = {
   customer: [
     { to: '/customer', label: 'Home', icon: 'grid', end: true },
+    { to: '/customer/search', label: 'Search food', icon: 'search' },
     { to: '/customer/shops', label: 'Shops & Restaurants', icon: 'store' },
     { to: '/customer/orders', label: 'Your orders', icon: 'doc' },
     { to: '/customer/reviews', label: 'Reviews', icon: 'doc' },

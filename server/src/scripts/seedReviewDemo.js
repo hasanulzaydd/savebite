@@ -100,6 +100,8 @@ try {
       listing = new Listing({
         partner: partner._id,
         itemName: sample.itemName,
+        category: 'bakery',
+        dietType: 'veg',
         photoUrl: sample.photoUrl,
         quantity: sample.quantity,
         originalPrice: sample.originalPrice,

@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Icon from '../../components/Icon'
 import { Alert, Button, Card, EmptyState, Field, StatusBadge } from '../../components/ui'
+import ListingFilters from '../../components/ListingFilters'
+import { CategoryTag, DietMark } from '../../components/FoodTags'
 import { api } from '../../lib/api'
+import { EMPTY_FILTERS, activeFilterCount, buildSearchQuery, priceRangeError } from '../../lib/listingOptions'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { BUSINESS_TYPES } from '../../lib/validators'
 
 function formatMoney(value) {
@@ -20,6 +24,17 @@ function formatDhakaDate(value) {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+  }).format(new Date(value))
+}
+
+function formatDhakaDateTime(value) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date(value))
 }
 
@@ -189,14 +204,16 @@ function ListingCard({ listing, maxQuantity, cartItem, onAdd, onRemove }) {
       <img src={listing.photoUrl} alt={listing.itemName} loading="lazy" className="h-48 w-full rounded-md object-cover" />
       <div>
         <h3 className="text-title">{listing.itemName}</h3>
-        <p className="mt-1 text-body text-muted">{listing.partner.area}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <CategoryTag category={listing.category} />
+          <DietMark dietType={listing.dietType} />
+        </div>
+        <p className="mt-2 text-body text-muted">{listing.partner.area}</p>
         <p className="mt-1 text-small text-muted">{listing.partner.address}</p>
         <p className="mt-2 text-small text-muted">
           {listing.pickupSlotMinutes ?? 15}-minute slots follow the partner’s open days and hours through expiration
         </p>
-        {listing.expiryDate && (
-          <p className="mt-1 text-small text-muted">Expiration date: {formatDhakaDate(listing.expiryDate)}</p>
-        )}
+        <p className="mt-1 text-small text-ink">Pickup by {formatDhakaDateTime(listing.pickupEnd)}</p>
       </div>
       <p className="text-label">
         {formatMoney(listing.salePrice)}
@@ -283,7 +300,10 @@ export default function CustomerDashboard() {
   const isReviewsView = location.pathname.endsWith('/reviews')
   const isShopsView = location.pathname.endsWith('/shops')
   const isOrdersView = location.pathname.endsWith('/orders')
+  const isSearchView = location.pathname.endsWith('/search')
   const [listings, setListings] = useState([])
+  const [areas, setAreas] = useState([])
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [maxQuantity, setMaxQuantity] = useState(3)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -296,18 +316,30 @@ export default function CustomerDashboard() {
   const [ordersError, setOrdersError] = useState('')
   const [ordersLoading, setOrdersLoading] = useState(true)
 
+  // Filters only apply on the search page; Home and Shops always show everything.
+  // Waiting 300 ms after the last change keeps typing from firing one request per key.
+  const debouncedFilters = useDebouncedValue(filters, 300)
+  const priceError = priceRangeError(debouncedFilters)
+  // null = impossible price range: keep the current results instead of searching
+  const searchQuery = !isSearchView ? '' : priceError ? null : buildSearchQuery(debouncedFilters)
+  const latestRequest = useRef(0)
+
   const loadListings = useCallback(async () => {
+    if (searchQuery === null) return
+    const requestId = ++latestRequest.current
     try {
-      const result = await api('/api/listings')
+      const result = await api(`/api/listings${searchQuery}`)
+      if (requestId !== latestRequest.current) return // a newer search is already on its way
       setLoadError('')
       setListings(result.listings)
+      setAreas(result.areas || [])
       setMaxQuantity(result.maxQuantityPerOrder)
     } catch (error) {
-      setLoadError(error.message)
+      if (requestId === latestRequest.current) setLoadError(error.message)
     } finally {
-      setLoading(false)
+      if (requestId === latestRequest.current) setLoading(false)
     }
-  }, [])
+  }, [searchQuery])
 
   const loadOrders = useCallback(async () => {
     try {
@@ -341,6 +373,14 @@ export default function CustomerDashboard() {
     window.addEventListener('focus', refreshOnFocus)
     return () => window.removeEventListener('focus', refreshOnFocus)
   }, [loadListings, loadOrders])
+
+  function changeFilters(patch) {
+    setFilters((current) => ({ ...current, ...patch }))
+  }
+
+  function clearFilters() {
+    setFilters(EMPTY_FILTERS)
+  }
 
   function updateCart(item) {
     setCart((current) => ({ ...current, [item.listingId]: item }))
@@ -388,17 +428,19 @@ export default function CustomerDashboard() {
       (order) => order.status === 'completed' && (order.rating != null || order.canReview),
     )
     : customerOrders
-  const showOrders = !isShopsView
+  const showOrders = !isShopsView && !isSearchView
   const showListings = !isReviewsView && !isOrdersView
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 pb-24">
       <h1 className="text-display">
-        {isReviewsView ? 'Reviews' : isShopsView ? 'Shops & Restaurants' : isOrdersView ? 'Your orders' : `Hi, ${user.name.split(' ')[0]}`}
+        {isReviewsView ? 'Reviews' : isShopsView ? 'Shops & Restaurants' : isOrdersView ? 'Your orders' : isSearchView ? 'Search food' : `Hi, ${user.name.split(' ')[0]}`}
       </h1>
       <p className="mt-1 text-body text-muted">
         {isReviewsView
           ? 'Review eligible picked-up orders and see the reviews you have submitted.'
+          : isSearchView
+            ? 'Filter surplus food by area, price, category, diet and pickup time. Soonest pickup deadline first.'
           : isShopsView
               ? 'Browse available food from local shops and restaurants.'
             : isOrdersView
@@ -412,7 +454,7 @@ export default function CustomerDashboard() {
         </p>
       )}
 
-      {!isReviewsView && !isShopsView && !isOrdersView && <div className="mt-8 grid gap-3 sm:grid-cols-3">
+      {!isReviewsView && !isShopsView && !isOrdersView && !isSearchView && <div className="mt-8 grid gap-3 sm:grid-cols-3">
         <Card>
           <p className="text-caption text-muted uppercase">Plan</p>
           <p className="mt-1 text-title capitalize">{user.plan}</p>
@@ -475,8 +517,15 @@ export default function CustomerDashboard() {
       </section>}
 
       {showListings && <section className="mt-8 space-y-4">
+        {isSearchView && (
+          <ListingFilters filters={filters} areas={areas} onChange={changeFilters} onClear={clearFilters} />
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-heading">{isShopsView ? 'Available shops and restaurants' : 'Available food'}</h2>
+          <h2 className="text-heading" aria-live="polite">
+            {isSearchView
+              ? (loading ? 'Results' : `${listings.length} result${listings.length === 1 ? '' : 's'}`)
+              : isShopsView ? 'Available shops and restaurants' : 'Available food'}
+          </h2>
           <Button variant="secondary" onClick={loadListings}>Refresh listings</Button>
         </div>
         <div>
@@ -486,7 +535,31 @@ export default function CustomerDashboard() {
         {loading ? (
           <p className="text-body text-muted">Loading available food…</p>
         ) : listings.length === 0 ? (
-          <EmptyState>No active listings are available right now.</EmptyState>
+          <EmptyState>
+            {isSearchView && activeFilterCount(filters) > 0 ? (
+              <div className="space-y-3">
+                <p className="text-title text-ink">No results found</p>
+                <p>Nothing matches the selected filters. Try widening them.</p>
+                <Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button>
+              </div>
+            ) : (
+              'No active listings are available right now.'
+            )}
+          </EmptyState>
+        ) : isSearchView ? (
+          // One flat list so the soonest pickup deadline stays first across all shops.
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {listings.map((listing) => (
+              <ListingCard
+                key={`${listing.id}-${debouncedFilters.pickupTime}`}
+                listing={listing}
+                maxQuantity={maxQuantity}
+                cartItem={cart[String(listing.id)]}
+                onAdd={updateCart}
+                onRemove={removeFromCart}
+              />
+            ))}
+          </div>
         ) : (
           <div className="space-y-8">
             {businesses.map(({ partner, listings: partnerListings }) => (

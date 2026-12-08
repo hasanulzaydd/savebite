@@ -109,6 +109,8 @@ test('validates listing expiration dates and report filters', () => {
   const listing = {
     itemName: 'Fresh meal',
     photoUrl: 'https://example.com/meal.jpg',
+    category: 'meals',
+    dietType: 'veg',
     quantity: 5,
     originalPrice: 100,
     discountPercent: 20,
@@ -116,6 +118,8 @@ test('validates listing expiration dates and report filters', () => {
     maxCustomersPerSlot: 4,
   }
   assert.equal(listingSchema.safeParse(listing).success, true)
+  assert.equal(listingSchema.safeParse({ ...listing, category: undefined }).success, false)
+  assert.equal(listingSchema.safeParse({ ...listing, dietType: 'vegan' }).success, false)
   assert.equal(listingSchema.safeParse({ ...listing, expiryDate: '2026-02-30' }).success, false)
   assert.equal(analyticsQuerySchema.safeParse({ period: 'month', date: '2026-12' }).success, true)
   assert.equal(analyticsQuerySchema.safeParse({ period: 'month', date: '2026-13' }).success, false)
