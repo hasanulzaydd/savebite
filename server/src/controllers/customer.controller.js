@@ -1,4 +1,7 @@
+import mongoose from 'mongoose'
 import { Order } from '../models/Order.js'
+import { Listing } from '../models/Listing.js'
+import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { User } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
@@ -39,6 +42,59 @@ export async function listCustomerOrders(req, res) {
     .lean()
 
   res.json({ orders: orders.map((order) => customerOrderResponse(order, now)) })
+}
+
+export async function cancelCustomerOrder(req, res) {
+  const session = await mongoose.startSession()
+  let cancelledOrder
+  try {
+    await session.withTransaction(async () => {
+      const now = new Date()
+      const order = await Order.findOne({ _id: req.params.id, customer: req.user._id }).session(session)
+      if (!order) throw new HttpError(404, 'Order not found')
+      if (order.status !== 'active') throw new HttpError(409, 'Only awaiting reservations can be cancelled')
+      if (order.pickupAt.getTime() - now.getTime() < 60 * 60 * 1000) {
+        throw new HttpError(409, 'Reservations can be cancelled until 1 hour before pickup')
+      }
+
+      const items = order.items?.length
+        ? order.items
+        : [{ listing: order.listing, quantity: order.quantity }]
+      for (const item of items) {
+        const listing = await Listing.findById(item.listing).session(session)
+        if (!listing) continue
+        listing.quantity += item.quantity
+        if (listing.status === 'soldOut' && listing.pickupEnd > now) {
+          listing.status = 'active'
+          listing.closedAt = undefined
+        }
+        await listing.save({ session })
+      }
+
+      order.status = 'cancelled'
+      await order.save({ session })
+
+      // One customer occupies one shared shop slot even if their cart made several orders.
+      const remainingAtSlot = await Order.exists({
+        _id: { $ne: order._id },
+        customer: order.customer,
+        partner: order.partner,
+        pickupAt: order.pickupAt,
+        status: { $in: ['active', 'confirmed'] },
+      }).session(session)
+      if (!remainingAtSlot) {
+        await PartnerPickupSlot.updateOne(
+          { partner: order.partner, startsAt: order.pickupAt, reservedCount: { $gt: 0 } },
+          { $inc: { reservedCount: -1 } },
+          { session },
+        )
+      }
+      cancelledOrder = order
+    })
+  } finally {
+    await session.endSession()
+  }
+  res.json({ order: { id: cancelledOrder._id, status: cancelledOrder.status } })
 }
 
 export async function submitOrderReview(req, res) {

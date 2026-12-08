@@ -65,7 +65,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals are counted, orders split by all six statuses |
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
-| M2.3 | Order History & Cancellation | 🔄 | Customer Your orders view lists reservations; cancellation and reorder remain |
+| M2.3 | Order History & Cancellation | 🔄 | Customer status tabs and transactional cancellation are implemented; same-partner reorder and runtime verification remain |
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | ⏳ | |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
@@ -77,6 +77,16 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-09 — Customer order history and cancellation:
+  - Added active, completed, missed and cancelled status tabs to Your orders. Awaiting
+    reservations can be cancelled from a confirmation step when at least one hour remains
+    before pickup. The customer API validates ownership and status, restores listing stock,
+    reopens an unexpired sold-out listing, and releases the shared partner pickup place only
+    when the customer has no other active reservation in that slot.
+  - Verification: code reviewed against the existing MongoDB transaction, customer auth,
+    validation, and Pastel Clinic UI patterns. Runtime API/browser verification was not run.
+  - Not done: same-partner reorder remains unimplemented; cancellation requires a MongoDB
+    replica set, as do the existing reservation and rejection transactions.
 - 2026-12-09 — Design-system pass on the whole client (styling only, no content added or removed):
   - `components/ui.jsx`: new `TimePill` (from design-system/components/TimePill).
   - `pages/customer/Dashboard.jsx`: Plan / Email / Phone are glass `StatCard`s (olive, blue, blue);
