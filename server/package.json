@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
+    "test": "node --test",
     "seed:admin": "node src/scripts/seedAdmin.js",
-    "seed:demo": "node src/scripts/seedDemo.js"
+    "seed:demo": "node src/scripts/seedDemo.js",
+    "seed:reviews-demo": "node src/scripts/seedReviewDemo.js"
   },
   "engines": {
     "node": ">=20"

@@ -54,6 +54,7 @@ cp .env.example .env   # fill in MONGODB_URI and JWT_SECRET
 npm install
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
+npm run seed:reviews-demo # optional: extra Analytics Demo Bakery items and unrated picked-up orders
 npm run dev
 
 # frontend (http://localhost:5173)
@@ -63,12 +64,17 @@ npm install
 npm run dev
 ```
 
+For local Windows development with the MongoDB service installed, run
+`server\scripts\enable-local-replica-set.ps1` from an elevated PowerShell once. It backs up the
+MongoDB config, enables the single-node `rs0` replica set, updates the local `server\.env` URI,
+and verifies transaction support without retaining test data. Restart the backend afterward.
+
 ## Demo accounts
 
 For local or test databases only, never the deployed site. Create or reset them with
-`npm run seed:demo` in `server/` (refuses to run when `NODE_ENV=production`). They all share
-one password, set as `DEMO_PASSWORD` in `server/.env`; the password is kept out of git, in
-`DEMO_ACCOUNTS.md` at the repo root (git-ignored). Ask a teammate for it.
+`npm run seed:demo` in `server/` (refuses to run when `NODE_ENV=production`). Set
+`DEMO_PASSWORD` in `server/.env` to reset all demo logins. If it is omitted, existing logins
+are kept and new demo accounts reuse the existing approved partner login.
 
 | Email | Role | State |
 |-------|------|-------|
@@ -76,10 +82,17 @@ one password, set as `DEMO_PASSWORD` in `server/.env`; the password is kept out 
 | `customer@savebite.test` | Customer | Active |
 | `blocked@savebite.test` | Customer | Blocked: login is refused |
 | `partner@savebite.test` | Food Partner | Approved (Demo Bakery) |
+| `supershop@savebite.test` | Food Partner | Approved (Green Basket Supershop) |
+| `restaurant@savebite.test` | Food Partner | Approved (City Table Restaurant) |
+| `catering@savebite.test` | Food Partner | Approved (Gather & Serve Catering) |
+| `analytics@savebite.test` | Food Partner | Approved (Analytics Demo Bakery, sample completed orders) |
 | `pending@savebite.test` | Food Partner | Waiting for review (Pending Cafe) |
 | `rejected@savebite.test` | Food Partner | Rejected with a reason, can edit and resubmit (Rejected Restaurant) |
 
 `.test` is a reserved domain, so these addresses can never receive real mail.
+
+Run `npm run seed:reviews-demo` after `npm run seed:demo` to add reviewable picked-up orders for
+the Demo Customer. The command preserves existing demo reviews and account passwords.
 
 ## Environment variables
 

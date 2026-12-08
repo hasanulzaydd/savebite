@@ -1,31 +1,614 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { Card, EmptyState } from '../../components/ui'
+import Icon from '../../components/Icon'
+import { Alert, Button, Card, EmptyState, Field, StatusBadge } from '../../components/ui'
+import { api } from '../../lib/api'
+import { BUSINESS_TYPES } from '../../lib/validators'
+
+function formatMoney(value) {
+  return new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 }).format(value)
+}
+
+function formatPickupTime(value) {
+  return new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}
+
+function formatDhakaDate(value) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(value))
+}
+
+function ReviewList({ reviews }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {reviews.map((review, index) => (
+        <blockquote
+          key={`${review.reviewedAt}-${index}`}
+          className="rounded-md bg-surface-sunken p-3 text-small"
+        >
+          <p aria-label={`${review.rating} out of 5 stars`}>
+            <span aria-hidden="true">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
+            <span className="ml-2">{review.rating}/5</span>
+          </p>
+          <p className="mt-1">{review.review}</p>
+          <footer className="mt-2 text-muted">
+            {review.customerName} · {formatDhakaDate(review.reviewedAt)}
+          </footer>
+        </blockquote>
+      ))}
+    </div>
+  )
+}
+
+function ReviewForm({ order, partnerName, onSubmitted }) {
+  const [rating, setRating] = useState(0)
+  const [review, setReview] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function submitReview(event) {
+    event.preventDefault()
+    setError('')
+    setSaving(true)
+    try {
+      await api(`/api/customer/orders/${order.id}/review`, {
+        method: 'POST',
+        body: { rating, review },
+      })
+      await onSubmitted()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submitReview} className="space-y-3 rounded-md bg-surface-sunken p-4">
+      <h4 className="text-label">Rate {partnerName}</h4>
+      <div className="flex gap-1" role="group" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-label={`${value} star${value === 1 ? '' : 's'}`}
+            aria-pressed={rating === value}
+            onClick={() => setRating(value)}
+            className={`rounded px-1 text-2xl focus-visible:outline-2 focus-visible:outline-ink ${value <= rating ? 'text-ink' : 'text-muted'}`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      <Field
+        id={`review-${order.id}`}
+        label="Short review"
+        as="textarea"
+        rows={3}
+        maxLength={500}
+        value={review}
+        onChange={(event) => setReview(event.target.value)}
+        hint={`${review.length}/500 characters`}
+        required
+      />
+      <Alert>{error}</Alert>
+      <Button type="submit" loading={saving} disabled={!rating || !review.trim()}>
+        Submit review
+      </Button>
+    </form>
+  )
+}
+
+function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false }) {
+  const partnerName = order.partner?.businessName || 'SaveBite partner'
+  const items = order.items?.length
+    ? order.items.map((item) => `${item.listing?.itemName || 'Food item'} × ${item.quantity}`)
+    : [`${order.quantity} item${order.quantity === 1 ? '' : 's'}`]
+
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-title">{partnerName}</h3>
+          <p className="text-small text-muted">Pickup {new Date(order.pickupAt).toLocaleString('en-GB')}</p>
+        </div>
+        <StatusBadge status={order.status} tone="olive" />
+      </div>
+      <ul className="list-inside list-disc text-body">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+      <p className="text-small text-muted">Total {formatMoney(order.totalPrice)}</p>
+      {order.status === 'rejected' ? (
+        <p className="text-small text-muted">This reservation was rejected. No payment was taken.</p>
+      ) : (
+        <p className="text-small text-muted">You saved {formatMoney(order.totalSavings || 0)}.</p>
+      )}
+      {order.pickupCode && order.status !== 'rejected' && (
+        <p className="text-small text-muted">Pickup code: <strong className="text-ink">{order.pickupCode}</strong></p>
+      )}
+      {showReviewDetails && order.status === 'completed' && order.rating == null && order.canReview && (
+        <ReviewForm order={order} partnerName={partnerName} onSubmitted={onReviewSubmitted} />
+      )}
+      {showReviewDetails && order.rating != null && (
+        <div className="rounded-md bg-surface-sunken p-4">
+          <p className="text-label" aria-label={`${order.rating} out of 5 stars`}>
+            <span aria-hidden="true">{'★'.repeat(order.rating)}{'☆'.repeat(5 - order.rating)}</span>
+            <span className="ml-2">{order.rating}/5</span>
+          </p>
+          {order.review && <p className="mt-2 text-body">{order.review}</p>}
+          {order.reviewedAt && <p className="mt-1 text-small text-muted">Reviewed {formatDhakaDate(order.reviewedAt)}</p>}
+        </div>
+      )}
+    </Card>
+  )
+}
+
+function ListingCard({ listing, maxQuantity, cartItem, onAdd, onRemove }) {
+  const firstAvailable = listing.slots.find((slot) => !slot.isFull)
+  const [pickupAt, setPickupAt] = useState(() => (
+    cartItem?.pickupAt || (firstAvailable ? new Date(firstAvailable.startsAt).toISOString() : '')
+  ))
+  const [quantity, setQuantity] = useState(() => String(cartItem?.quantity || 1))
+  const [error, setError] = useState('')
+  const maxAvailable = Math.min(maxQuantity, listing.quantity)
+  const selectedSlotAvailable = listing.slots.some(
+    (slot) => !slot.isFull && new Date(slot.startsAt).toISOString() === pickupAt,
+  )
+
+  function submitToCart(event) {
+    event.preventDefault()
+    setError('')
+    const itemQuantity = Number(quantity)
+    if (!Number.isInteger(itemQuantity) || itemQuantity < 1 || itemQuantity > maxAvailable) {
+      setError(`Choose between 1 and ${maxAvailable} units`)
+      return
+    }
+    if (!selectedSlotAvailable) {
+      setError('Choose an available pickup slot')
+      return
+    }
+    onAdd({
+      listingId: String(listing.id),
+      itemName: listing.itemName,
+      photoUrl: listing.photoUrl,
+      quantity: itemQuantity,
+      pickupAt,
+      unitPrice: listing.salePrice,
+      partner: listing.partner,
+      partnerId: String(listing.partner._id || listing.partner.id),
+    })
+  }
+
+  return (
+    <Card className="space-y-4">
+      <img src={listing.photoUrl} alt={listing.itemName} loading="lazy" className="h-48 w-full rounded-md object-cover" />
+      <div>
+        <h3 className="text-title">{listing.itemName}</h3>
+        <p className="mt-1 text-body text-muted">{listing.partner.area}</p>
+        <p className="mt-1 text-small text-muted">{listing.partner.address}</p>
+        <p className="mt-2 text-small text-muted">
+          {listing.pickupSlotMinutes ?? 15}-minute slots follow the partner’s open days and hours through expiration
+        </p>
+        {listing.expiryDate && (
+          <p className="mt-1 text-small text-muted">Expiration date: {formatDhakaDate(listing.expiryDate)}</p>
+        )}
+      </div>
+      <p className="text-label">
+        {formatMoney(listing.salePrice)}
+        {' · '}
+        <span className="font-normal text-muted line-through">{formatMoney(listing.originalPrice)}</span>
+        {' · '}
+        {listing.quantity} units left
+      </p>
+      <form onSubmit={submitToCart} className="space-y-3">
+        <Field
+          id={`pickup-${listing.id}`}
+          label="Pickup slot"
+          as="select"
+          value={pickupAt}
+          onChange={(event) => setPickupAt(event.target.value)}
+          required
+        >
+          <option value="" disabled>Select a pickup slot</option>
+          {listing.slots.map((slot) => {
+            const startsAt = new Date(slot.startsAt).toISOString()
+            return (
+              <option key={startsAt} value={startsAt} disabled={slot.isFull}>
+                {formatPickupTime(startsAt)}–{formatPickupTime(new Date(Math.min(
+                  new Date(startsAt).getTime() + (listing.pickupSlotMinutes ?? 15) * 60 * 1000,
+                  new Date(listing.pickupEnd).getTime(),
+                )))}
+                {slot.isFull ? ' · Slot full' : ` · ${slot.capacity - slot.reservedCount} spots`}
+              </option>
+            )
+          })}
+        </Field>
+        <Field
+          id={`quantity-${listing.id}`}
+          label="Quantity"
+          type="number"
+          min="1"
+          max={maxAvailable}
+          step="1"
+          value={quantity}
+          onChange={(event) => setQuantity(event.target.value)}
+          required
+        />
+        <Alert>{error}</Alert>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!selectedSlotAvailable}>
+            {cartItem ? 'Update cart' : 'Add to cart'}
+          </Button>
+          {cartItem && (
+            <Button type="button" variant="secondary" onClick={() => onRemove(listing.id)}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+function groupListingsByPartner(listings) {
+  const groups = new Map()
+  for (const listing of listings) {
+    const partnerId = String(listing.partner._id || listing.partner.id)
+    if (!groups.has(partnerId)) groups.set(partnerId, { partner: listing.partner, listings: [] })
+    groups.get(partnerId).listings.push(listing)
+  }
+  return [...groups.values()]
+}
+
+function groupCartByShopAndSlot(items) {
+  const groups = new Map()
+  for (const item of items) {
+    const key = `${item.partnerId}:${new Date(item.pickupAt).toISOString()}`
+    if (!groups.has(key)) {
+      groups.set(key, { partner: item.partner, pickupAt: item.pickupAt, items: [] })
+    }
+    groups.get(key).items.push(item)
+  }
+  return [...groups.values()]
+}
 
 export default function CustomerDashboard() {
   const { user } = useAuth()
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-display">Hi, {user.name.split(' ')[0]}</h1>
-      <p className="mt-1 text-body text-muted">Find surplus meals near you and pick them up at a discount.</p>
+  const location = useLocation()
+  const isReviewsView = location.pathname.endsWith('/reviews')
+  const isShopsView = location.pathname.endsWith('/shops')
+  const isOrdersView = location.pathname.endsWith('/orders')
+  const [listings, setListings] = useState([])
+  const [maxQuantity, setMaxQuantity] = useState(3)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [cart, setCart] = useState({})
+  const [cartOpen, setCartOpen] = useState(false)
+  const [cartError, setCartError] = useState('')
+  const [orders, setOrders] = useState([])
+  const [reserving, setReserving] = useState(false)
+  const [customerOrders, setCustomerOrders] = useState([])
+  const [ordersError, setOrdersError] = useState('')
+  const [ordersLoading, setOrdersLoading] = useState(true)
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
+  const loadListings = useCallback(async () => {
+    try {
+      const result = await api('/api/listings')
+      setLoadError('')
+      setListings(result.listings)
+      setMaxQuantity(result.maxQuantityPerOrder)
+    } catch (error) {
+      setLoadError(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadOrders = useCallback(async () => {
+    try {
+      const result = await api('/api/customer/orders')
+      setCustomerOrders(result.orders)
+      setOrdersError('')
+    } catch (error) {
+      setOrdersError(error.message)
+    } finally {
+      setOrdersLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    // This async fetch mirrors API data into the mounted view.
+    // oxlint-disable-next-line react/set-state-in-effect
+    loadListings()
+  }, [loadListings])
+
+  useEffect(() => {
+    // Load picked-up orders so customers can submit an eligible review.
+    // oxlint-disable-next-line react/set-state-in-effect
+    loadOrders()
+  }, [loadOrders])
+
+  useEffect(() => {
+    const refreshOnFocus = () => {
+      loadListings()
+      loadOrders()
+    }
+    window.addEventListener('focus', refreshOnFocus)
+    return () => window.removeEventListener('focus', refreshOnFocus)
+  }, [loadListings, loadOrders])
+
+  function updateCart(item) {
+    setCart((current) => ({ ...current, [item.listingId]: item }))
+    setCartError('')
+    setCartOpen(true)
+  }
+
+  function removeFromCart(listingId) {
+    setCart((current) => {
+      const next = { ...current }
+      delete next[listingId]
+      return next
+    })
+  }
+
+  async function reserveCart() {
+    const items = Object.values(cart)
+    if (!items.length) return
+    setReserving(true)
+    setCartError('')
+    setOrders([])
+    try {
+      const result = await api('/api/listings/reservations', {
+        method: 'POST',
+        body: {
+          items: items.map(({ listingId, pickupAt, quantity }) => ({ listingId, pickupAt, quantity })),
+        },
+      })
+      setOrders(result.orders)
+      setCart({})
+      setCartOpen(false)
+      await Promise.all([loadListings(), loadOrders()])
+    } catch (error) {
+      setCartError(error.message)
+    } finally {
+      setReserving(false)
+    }
+  }
+
+  const cartItems = Object.values(cart)
+  const cartGroups = groupCartByShopAndSlot(cartItems)
+  const businesses = groupListingsByPartner(listings)
+  const visibleOrders = isReviewsView
+    ? customerOrders.filter(
+      (order) => order.status === 'completed' && (order.rating != null || order.canReview),
+    )
+    : customerOrders
+  const showOrders = !isShopsView
+  const showListings = !isReviewsView && !isOrdersView
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 pb-24">
+      <h1 className="text-display">
+        {isReviewsView ? 'Reviews' : isShopsView ? 'Shops & Restaurants' : isOrdersView ? 'Your orders' : `Hi, ${user.name.split(' ')[0]}`}
+      </h1>
+      <p className="mt-1 text-body text-muted">
+        {isReviewsView
+          ? 'Review eligible picked-up orders and see the reviews you have submitted.'
+          : isShopsView
+              ? 'Browse available food from local shops and restaurants.'
+            : isOrdersView
+              ? 'Track your reservations, pickup codes, and order updates.'
+            : 'Find surplus meals near you and pick them up at a discount.'}
+      </p>
+      {isShopsView && (
+        <p className="mt-2 text-small text-muted">
+          After pickup, rate a shop or restaurant from{' '}
+          <Link to="/customer/reviews" className="text-ink underline underline-offset-2">Reviews</Link>.
+        </p>
+      )}
+
+      {!isReviewsView && !isShopsView && !isOrdersView && <div className="mt-8 grid gap-3 sm:grid-cols-3">
         <Card>
           <p className="text-caption text-muted uppercase">Plan</p>
           <p className="mt-1 text-title capitalize">{user.plan}</p>
         </Card>
         <Card>
           <p className="text-caption text-muted uppercase">Email</p>
-          <p className="mt-1 text-label break-all">{user.email}</p>
+          <p className="mt-1 break-all text-label">{user.email}</p>
         </Card>
         <Card>
           <p className="text-caption text-muted uppercase">Phone</p>
           <p className="mt-1 text-label">{user.phone}</p>
         </Card>
-      </div>
+      </div>}
 
-      <div className="mt-6">
-        <EmptyState>Search, reservations and your impact will appear here.</EmptyState>
-      </div>
+      {!isReviewsView && !isShopsView && !isOrdersView && orders.length > 0 && (
+        <section className="mt-8 space-y-3" aria-label="Confirmed orders">
+          <Alert tone="success">
+            <p className="text-label">Reservation confirmed. Each shop and pickup time has its own order.</p>
+            {orders.map((order) => (
+              <p key={order.id} className="mt-1">
+                Pickup code: <strong>{order.pickupCode}</strong> · {order.quantity} units · {formatMoney(order.totalPrice)}
+              </p>
+            ))}
+          </Alert>
+        </section>
+      )}
+
+      {showOrders && <section className="mt-8 space-y-4" aria-labelledby="customer-orders-heading">
+        <div>
+          <h2 id="customer-orders-heading" className="text-heading">{isReviewsView ? 'Your reviews' : 'Your orders'}</h2>
+          <p className="mt-1 text-body text-muted">
+            {isReviewsView
+              ? 'Submitted reviews and eligible orders are shown here.'
+              : 'Reservation status and pickup details.'}
+          </p>
+        </div>
+        <Alert>{ordersError}</Alert>
+        {ordersLoading ? (
+          <p className="text-body text-muted">Loading your orders…</p>
+        ) : visibleOrders.length === 0 ? (
+          <EmptyState>
+            {isReviewsView
+              ? 'Your submitted reviews and eligible picked-up orders will appear here.'
+              : isOrdersView
+                ? 'Your reservations and order updates will appear here.'
+                : 'Your orders and updates will appear here.'}
+          </EmptyState>
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {visibleOrders.map((order) => (
+              <CustomerOrderCard
+                key={order.id}
+                order={order}
+                onReviewSubmitted={loadOrders}
+                showReviewDetails={isReviewsView}
+              />
+            ))}
+          </div>
+        )}
+      </section>}
+
+      {showListings && <section className="mt-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-heading">{isShopsView ? 'Available shops and restaurants' : 'Available food'}</h2>
+          <Button variant="secondary" onClick={loadListings}>Refresh listings</Button>
+        </div>
+        <div>
+          {!isShopsView && <p className="mt-1 text-body text-muted">Choose quantities per item. Pickup places are shared across each shop’s items.</p>}
+        </div>
+        <Alert>{loadError}</Alert>
+        {loading ? (
+          <p className="text-body text-muted">Loading available food…</p>
+        ) : listings.length === 0 ? (
+          <EmptyState>No active listings are available right now.</EmptyState>
+        ) : (
+          <div className="space-y-8">
+            {businesses.map(({ partner, listings: partnerListings }) => (
+              <section key={String(partner._id || partner.id)} className="space-y-4">
+                <div className="flex items-center gap-4">
+                  {partner.photoUrl && (
+                    <img
+                      src={partner.photoUrl}
+                      alt={`${partner.businessName} shop`}
+                      loading="lazy"
+                      className="h-20 w-20 rounded-lg object-cover"
+                    />
+                  )}
+                  <div>
+                    <h3 className="text-title">{partner.businessName}</h3>
+                    <p className="text-body text-muted">
+                      {BUSINESS_TYPES.find((type) => type.value === partner.businessType)?.label || partner.businessType}
+                      {' · '}
+                      {partner.area}
+                    </p>
+                    <p className="mt-1 text-small text-ink">
+                      {partner.ratingSummary.reviewCount
+                        ? `${partner.ratingSummary.averageRating.toFixed(1)} / 5 · ${partner.ratingSummary.reviewCount} review${partner.ratingSummary.reviewCount === 1 ? '' : 's'}`
+                        : 'No reviews yet'}
+                    </p>
+                  </div>
+                </div>
+                {partner.ratingSummary.reviews.length > 0 && (
+                  <ReviewList reviews={partner.ratingSummary.reviews} />
+                )}
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {partnerListings.map((listing) => (
+                    <ListingCard
+                      key={listing.id}
+                      listing={listing}
+                      maxQuantity={maxQuantity}
+                      cartItem={cart[String(listing.id)]}
+                      onAdd={updateCart}
+                      onRemove={removeFromCart}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </section>}
+
+      <aside className="fixed bottom-4 left-4 z-50 flex w-[calc(100vw-2rem)] flex-col items-start gap-3 sm:w-96">
+        {cartOpen && (
+          <div
+            id="customer-cart-panel"
+            role="region"
+            aria-labelledby="customer-cart-heading"
+            className="max-h-[70vh] w-full overflow-y-auto rounded-lg border border-line bg-surface p-4 shadow-glass"
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 id="customer-cart-heading" className="text-title">Your cart</h2>
+                <p className="mt-1 text-small text-muted">
+                  {cartItems.length} item{cartItems.length === 1 ? '' : 's'} · orders split by shop and pickup time.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="rounded px-2 py-1 text-small text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ink"
+                onClick={() => setCartOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            {cartGroups.length === 0 ? (
+              <EmptyState>Add food items to see them here.</EmptyState>
+            ) : (
+              <div className="space-y-3">
+                {cartGroups.map((group) => (
+                  <div key={`${group.partner.businessName}-${group.pickupAt}`} className="rounded-md bg-surface-sunken p-3">
+                    <div className="flex items-center gap-3">
+                      {group.partner.photoUrl && (
+                        <img src={group.partner.photoUrl} alt="" className="h-10 w-10 rounded-md object-cover" />
+                      )}
+                      <div>
+                        <h3 className="text-label">{group.partner.businessName}</h3>
+                        <p className="text-small text-muted">Pickup {new Date(group.pickupAt).toLocaleString('en-GB')}</p>
+                      </div>
+                    </div>
+                    <ul className="mt-3 space-y-2">
+                      {group.items.map((item) => (
+                        <li key={item.listingId} className="flex items-center justify-between gap-3 text-small">
+                          <span className="flex min-w-0 items-center gap-2">
+                            {item.photoUrl && <img src={item.photoUrl} alt="" className="h-9 w-9 rounded object-cover" />}
+                            <span className="min-w-0">{item.itemName} × {item.quantity}</span>
+                          </span>
+                          <span className="shrink-0">{formatMoney(item.unitPrice * item.quantity)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                <Alert>{cartError}</Alert>
+                <Button className="w-full" loading={reserving} onClick={reserveCart}>
+                  Reserve {cartItems.length} item{cartItems.length === 1 ? '' : 's'}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        <button
+          type="button"
+          aria-controls="customer-cart-panel"
+          aria-expanded={cartOpen}
+          aria-label={`Cart, ${cartItems.length} item${cartItems.length === 1 ? '' : 's'}`}
+          className="inline-flex items-center gap-3 rounded-full bg-ink px-5 py-3 text-label text-on-ink shadow-glass hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-accent"
+          onClick={() => setCartOpen((open) => !open)}
+        >
+          <Icon name="cart" size={20} />
+          <span>Cart</span>
+          <span className="grid min-w-6 place-items-center rounded-full bg-surface px-2 py-1 text-small text-ink">
+            {cartItems.length}
+          </span>
+        </button>
+      </aside>
     </div>
   )
 }

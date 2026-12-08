@@ -217,11 +217,24 @@ export function Stepper({ steps, current }) {
   )
 }
 
-// Status badges are neutral: the word carries the meaning (design-system/README.md).
-export function StatusBadge({ status }) {
+const ORDER_STATUS_LABELS = {
+  active: 'Awaiting confirmation',
+  confirmed: 'Confirmed',
+  completed: 'Picked up',
+  rejected: 'Rejected',
+  noShow: 'No-show',
+  cancelled: 'Cancelled',
+}
+const STATUS_LABELS = { soldOut: 'Sold out' }
+
+export function StatusBadge({ status, tone = 'neutral' }) {
+  const olive = tone === 'olive'
+  const label = olive ? ORDER_STATUS_LABELS[status] || status : STATUS_LABELS[status] || status
   return (
-    <span className="inline-flex h-[22px] items-center rounded-sm bg-surface-sunken px-2 text-[11px] font-medium text-ink capitalize ring-1 ring-line ring-inset">
-      {status}
+    <span className={`inline-flex h-[22px] items-center rounded-sm px-2 text-[11px] font-medium text-ink ring-1 ring-inset ${
+      olive ? 'bg-olive ring-olive' : 'bg-surface-sunken ring-line'
+    }`}>
+      {label}
     </span>
   )
 }

@@ -1,8 +1,23 @@
 import { Router } from 'express'
-import { validate } from '../middleware/validate.js'
-import { requireAuth, requireRole } from '../middleware/auth.js'
+import { validate, validateQuery } from '../middleware/validate.js'
+import { requireAuth, requireRole, requireApprovedPartner } from '../middleware/auth.js'
 import { resubmitPartnerSchema } from '../validation/auth.schemas.js'
-import { getApplication, resubmitApplication } from '../controllers/partner.controller.js'
+import { listingSchema, listingStatusSchema, partnerProfileSchema, analyticsQuerySchema } from '../validation/listing.schemas.js'
+import { partnerOrderStatusSchema } from '../validation/order.schemas.js'
+import {
+  createListing,
+  getApplication,
+  getPartnerAnalytics,
+  getPartnerProfile,
+  listPartnerListings,
+  listPartnerOrders,
+  listPartnerReviews,
+  resubmitApplication,
+  updateListing,
+  updateListingStatus,
+  updatePartnerOrderStatus,
+  updatePartnerProfile,
+} from '../controllers/partner.controller.js'
 
 const router = Router()
 
@@ -11,6 +26,15 @@ router.use(requireAuth, requireRole('partner'))
 router.get('/application', getApplication)
 router.put('/application', validate(resubmitPartnerSchema), resubmitApplication)
 
-// Listing routes (Module 1) will sit here behind requireApprovedPartner.
+router.get('/profile', requireApprovedPartner, getPartnerProfile)
+router.put('/profile', requireApprovedPartner, validate(partnerProfileSchema), updatePartnerProfile)
+router.get('/listings', requireApprovedPartner, listPartnerListings)
+router.get('/orders', requireApprovedPartner, listPartnerOrders)
+router.get('/reviews', requireApprovedPartner, listPartnerReviews)
+router.patch('/orders/:id/status', requireApprovedPartner, validate(partnerOrderStatusSchema), updatePartnerOrderStatus)
+router.post('/listings', requireApprovedPartner, validate(listingSchema), createListing)
+router.put('/listings/:id', requireApprovedPartner, validate(listingSchema), updateListing)
+router.patch('/listings/:id/status', requireApprovedPartner, validate(listingStatusSchema), updateListingStatus)
+router.get('/analytics', requireApprovedPartner, validateQuery(analyticsQuerySchema), getPartnerAnalytics)
 
 export default router

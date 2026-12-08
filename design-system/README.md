@@ -67,9 +67,9 @@ Added for SaveBite (2026-12-02), built only from the tokens and rules above. Gui
 - **Errors use no extra colour.** There is no red: an error is marked by the `alert` icon and
   wording, a 2px `ink` border on the field, and a `pink` error alert. Destructive actions use
   the `secondary` button followed by a confirm step that says what will happen.
-- **Status badges are neutral:** a `Tag` with tone `neutral`, a 1px `line` hairline so it
-  stays visible on `surface-sunken` rows, and the status word (pending, approved, rejected;
-  later order statuses).
+- **Order status badges use olive:** show the status word on an olive pastel with ink text;
+  labels carry the meaning as well as colour. Other status badges remain neutral, with a 1px
+  `line` hairline so they stay visible on `surface-sunken` rows.
 - **Glass (frosted, translucent surfaces).** Adapted from the "Materials & depth" guidance in
   [emilkowalski/skills](https://github.com/emilkowalski/skills) (`apple-design`). Used only where
   content passes underneath, never on ordinary cards:

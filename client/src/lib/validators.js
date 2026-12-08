@@ -33,6 +33,8 @@ export const BUSINESS_TYPES = [
   { value: 'restaurant', label: 'Restaurant' },
   { value: 'bakery', label: 'Bakery' },
   { value: 'cafe', label: 'Café' },
+  { value: 'supershop', label: 'Supershop' },
+  { value: 'catering', label: 'Catering service' },
   { value: 'other', label: 'Other' },
 ]
 

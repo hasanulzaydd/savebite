@@ -33,16 +33,17 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | G | M1.4 "partners" total | All, split by status | ✅ All, split by status |
 | H | M1.4 "active listings" | Open listings only | ✅ Open listings only |
 | I | M1.4 Plus price setting | Two settings (monthly, yearly) | ✅ Two settings |
-| J | M1.4 "orders" total | All, split by status | ✅ All, split by status |
+| J | M1.4 "orders" total | All, split by status | ✅ All, split by active / confirmed / completed / rejected / no-show / cancelled |
 | K | M1.4 settings storage | One `Settings` document | ✅ One `Settings` document (default, not discussed) |
 | L | M1.4 listing/order totals before those models exist | Show 0; M1.1 / M1.3 add their counts | ✅ (default, not discussed) |
 | M | M1.4 settings change record | `updatedBy` + `updatedAt` only | ✅ (default, not discussed) |
 | N | M1.4 "users" total | All accounts, split by role + blocked | ✅ (default, not discussed) |
 | O | Restyle: page frame | Sidebar when signed in, top bar for guests | ✅ Sidebar when signed in |
 | P | Restyle: errors / destructive actions | Add a danger red token | ✅ **No new colour**: icon + wording, pink-tint error alert, outlined button + confirm |
-| Q | Restyle: status badges | Yellow / olive / danger | ✅ **All neutral** (word only) |
+| Q | Restyle: status badges | Yellow / olive / danger | ✅ Order states use the olive status token with visible labels; other status badges remain neutral |
 | R | Restyle: rollout | Foundation first, then pages | ✅ Foundation first, then pages |
 | S–V | Restyle: wordmark, stat card colours, other alert tones, palette lock-in | plan.md §8 | ✅ (defaults, not discussed) |
+| W | Pickup schedule change scope | Partner-managed opening hours; migrate unreserved listings | ✅ Open/close times and closed weekdays; regenerate active unreserved listings; preserve reserved schedules |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
@@ -56,26 +57,180 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | 7 | End-to-end check of every flow | ✅ | 46 API checks + browser walk-through on a local throwaway MongoDB |
 
 ## Modules
-| Module | Feature | Status |
-|--------|---------|--------|
-| M1.1 | Partner Dashboard & Analytics | ⏳ |
-| M1.2 | Search & Filter | ⏳ |
-| M1.3 | Order Management & Pickup Verification | ⏳ |
-| M1.4 | Admin Dashboard & Platform Settings | ✅ control panel at `/admin` (totals + settings); listing and order totals read 0 until M1.1 / M1.3 add their counts |
-| M2.1 | Auto-Expiry & Pickup Slot Control | ⏳ |
-| M2.2 | Subscription & Payment | ⏳ |
-| M2.3 | Order History & Cancellation | ⏳ |
-| M2.4 | Customer Profile & Dietary Preferences | ⏳ |
-| M3.1 | Nearby Partner Map | ⏳ |
-| M3.2 | Review & Rating | ⏳ |
-| M3.3 | Reward Points | ⏳ |
-| M3.4 | Fraud Detection & Account Blocking | ⏳ |
-| M3.5 | Notifications & Email Reminders | ⏳ |
-| M3.6 | Food Quality Report & Disputes | ⏳ |
-| M3.7 | AI Assistant (FoodBot) | ⏳ |
-| M3.8 | Business Value Tracker | ⏳ |
+| Module | Feature | Status | Notes |
+|--------|---------|--------|-------|
+| M1.1 | Partner Dashboard & Analytics | 🔄 | Partner-configured hours drive 30-minute pickup slots; reserved legacy listings remain unchanged |
+| M1.2 | Search & Filter | ⏳ | |
+| M1.3 | Order Management & Pickup Verification | 🔄 | Confirm/reject/picked-up workflow, inventory and slot release on rejection, savings snapshot; pickup-code verification and no-show action remain |
+| M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals read 0 until M1.1 / M1.3 add their counts |
+| M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
+| M2.2 | Subscription & Payment | ⏳ | |
+| M2.3 | Order History & Cancellation | 🔄 | Customer Your orders view lists reservations; cancellation and reorder remain |
+| M2.4 | Customer Profile & Dietary Preferences | ⏳ | |
+| M3.1 | Nearby Partner Map | ⏳ | |
+| M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
+| M3.3 | Reward Points | ⏳ | |
+| M3.4 | Fraud Detection & Account Blocking | ⏳ | |
+| M3.5 | Notifications & Email Reminders | ⏳ | |
+| M3.6 | Food Quality Report & Disputes | ⏳ | |
+| M3.7 | AI Assistant (FoodBot) | ⏳ | |
+| M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-08 — Partner opening hours, pickup schedules, and review access completed:
+  - Partners configure a daily opening/closing range and closed weekdays. New and edited listings
+    get 30-minute slots during open hours through expiration-day closing; saving profile hours
+    regenerates active unreserved listings. Listings with reservations keep their existing slots,
+    and partners with no configured hours must set them before customer listings are shown.
+  - Customer Reviews shows submitted reviews and the form for eligible picked-up orders; Your
+    orders lists reservations without review actions. Shops & Restaurants links to Reviews for
+    review guidance. Partners have a Reviews panel/API with an all-time average, count,
+    and recent reviews; the selected-period analytics reflect new ratings.
+  - Demo seeding adds sample reviews for the bakery, restaurant, and supershop, plus an eligible
+    unreviewed picked-up order. Corrected the review submission guard to accept legacy null ratings.
+  - Verification: 14 server tests pass; client lint/build and server syntax checks pass. Browser
+    checks show the eligible demo review form, customer-owned reviews, public partner ratings,
+    the Shops & Restaurants guidance, and 30-minute slots for unreserved demo listings. API checks
+    verified partner review summaries, a profile-hours change regenerating 08:00/08:30 slots,
+    review submission increasing the partner average/count and analytics count; test review data
+    was cleaned up. The demo seeder ran against local `savebite` without resetting passwords.
+  - Not done: reserved legacy listings retain their existing 15-minute slots by design. Existing
+    partners without configured hours must set them in Business profile. The partner Reviews panel
+    itself was not separately opened in the browser; its API and client build were verified.
+- 2026-12-08 — Partner reviews now refresh while the Reviews panel is open:
+  - The panel reloads partner-specific reviews every 15 seconds and when its browser tab regains
+    focus. Background refreshes preserve the displayed reviews instead of replacing them with a
+    loading state.
+  - Verification: client lint and production build pass. The live partner view was not exercised
+    in an authenticated browser session.
+- 2026-12-08 — Customer order history and review activity separated:
+  - Review submission and submitted review details are available only in the Reviews page.
+    Your orders now shows reservation details without review forms or ratings, and Shops &
+    Restaurants directs customers to Reviews.
+  - Verification: client lint and production build pass. Browser checks confirm Your orders
+    contains no review controls or submitted review details and Reviews lists the customer's
+    submitted reviews. All demo orders available in this browser session were already rated, so
+    a pending review form could not be exercised after moving it; the authenticated partner
+    browser flow also remains unverified.
+- 2026-12-08 — Added Analytics Demo Bakery review-test data:
+  - Added an idempotent `seed:reviews-demo` command with three bakery listings and two completed,
+    unrated pickup orders belonging to Demo Customer. Existing account passwords and reviews are
+    preserved.
+  - Verification: the seed command connected to the local database, created the 3 listings and 2
+    orders, and a second run created 0 duplicate orders. Customer browser shows all 3 listings;
+    Your orders shows the new orders as Picked up without review UI, and Reviews shows both
+    unrated orders with rating choices and short-review fields. Neither review was submitted.
+- 2026-12-08 — Pickup windows now begin at posting and use 30-minute slots:
+  - New listings start pickup availability when posted, with slots every 30 minutes through the
+    selected expiration date's end in Dhaka time. The customer can reserve the currently active
+    slot until it ends; the final slot is clipped at expiration. Editing an unreserved listing
+    applies the new schedule. Existing listings retain their stored slot duration.
+  - Removed manual pickup start/end inputs, updated customer and partner slot copy, and changed
+    completed-order labels/actions to “Picked up” while retaining the internal `completed` status.
+    Demo seed listings use the new schedule.
+  - Verification: all 12 server tests pass; client lint, production build and server syntax checks
+    pass. A live API flow verified listing creation, posting-time start, Dhaka end-of-day expiry,
+    30-minute slot spacing, reservation during the active slot, confirmation and picked-up
+    completion. Temporary verification listing, order and slot data were removed.
+  - Not verified: a full visual browser walkthrough of the new partner form and a newly created
+    listing; existing published listings were intentionally left unchanged.
+- 2026-12-08 — Partner order decisions, stock release, savings, and customer refresh:
+  - Added awaiting-confirmation → confirmed → picked-up transitions and pre-pickup rejection.
+    Rejection returns each item to active stock and releases the shared slot reservation once
+    in a MongoDB transaction. Reservation orders now snapshot original prices and total savings;
+    older orders derive savings from the listing price while its post-reservation edit lock
+    protects that value. Customers see the order state, pickup code, savings, or rejection notice.
+  - Customer listings and order status refresh when returning to the tab, with an explicit
+    Refresh listings action. Order badges use olive; listing-status badges remain neutral.
+    Updated `plan.md`, the design-system guidance and preview for the chosen status color.
+  - Verification: all 12 server tests pass; client lint and production build pass. Live API flow
+    verified stock changing 2 → 1 on reservation and back to 2 on rejection, slot capacity release
+    only once, partner profile edits appearing in marketplace results, confirmed → picked-up state,
+    saved totals and review eligibility, plus legacy savings fallback. Browser checks confirmed
+    customer refresh/savings/olive order badge and partner confirm/reject actions; active listing
+    badges remain neutral. Temporary verification listings, orders, and pickup slots were removed.
+    Pickup-code verification and the no-show action remain outside this change.
+- 2026-12-08 — Customer navigation and controls refined:
+  - Added sidebar links for Home, Shops & Restaurants, and Reviews. Home keeps the combined
+    dashboard; the other destinations filter out unrelated shop, review, and order content.
+  - Kept Log out visible in a persistent top-right top bar at desktop and mobile sizes, alongside
+    the existing sidebar/menu option; made the top-bar control more prominent with a dark button
+    and logout icon. Added a cart icon to the fixed cart button.
+  - Added approved-partner sidebar routes for orders, listings, analytics, business profile, and
+    listing history. Each route shows only that section; Dashboard keeps the combined view.
+  - Verification: client lint/build pass; browser checks confirm route-specific content, combined
+    Home content, sidebar links, logout visibility and navigation to login, and the cart icon.
+    Partner routes show only their selected section, Dashboard shows the combined view, and logout
+    is top-right on desktop and mobile.
+    Customer and partner demo credentials were verified against the local login API.
+- 2026-12-08 — M3.2 review and rating implemented:
+  - Customers can review only their own completed orders from pickup time through 7 days later.
+    Ratings are 1–5 stars; a trimmed review is required and limited to 500 characters. An atomic
+    update prevents a second review on the same order.
+  - Partners can mark their active orders completed after pickup time. Customer order history
+    provides the review form and shows submitted reviews; available shop profiles show the
+    average and up to five recent reviews, with customer first names.
+  - Updated the analytics demo orders with sample review text. Fixed the missing shared pickup-slot
+    model import in the reservation path.
+  - Verification: 10 server tests pass; client lint/build pass; browser shows order history,
+    sample reviews, and 4.7/5 across 3 reviews. API flow verified partner completion, customer
+    review, duplicate-review rejection (409), and public summary update; temporary test order
+    removed.
+- 2026-12-08 — Configured local MongoDB as a single-node `rs0` replica set:
+  - The Administrator-run setup backed up `mongod.cfg`, enabled and initialized `rs0`, and
+    updated `server/.env` to include `replicaSet=rs0`; existing database files were preserved.
+  - Verified the application URI reports `rs0` as primary and a transaction commits successfully;
+    its temporary verification collection was removed. This enables the transaction-backed
+    listing and reservation paths locally but does not provide replica redundancy.
+  - The backend process predates this configuration and must be restarted to reload `server/.env`.
+- 2026-12-08 — Added a direct **Log out** button to the signed-in mobile header; desktop retains
+  the sidebar option. Set the local demo customer password to match the analytics partner demo
+  password so the customer and partner previews can be switched between. Verified in the browser
+  at mobile width by logging out and signing in as customer, then logging out and signing in as
+  partner; client lint and production build pass.
+- 2026-12-08 — Analytics demo account ready:
+  - Added an approved `analytics@savebite.test` partner, two sample listings, and three
+    completed, rated orders to the local demo seed.
+  - Verified local login and the monthly report API: 6 meals, 3 completed orders, 1,452 revenue,
+    a 10:00 pickup-hour peak, and a 4.7 average rating from 3 reviews. The seeded orders are
+    preview data, not real reservations.
+  - Verification: 8 server tests pass; client lint and production build pass. The configured
+    MongoDB is standalone, so transaction-backed reservation checkout remains unavailable.
+- 2026-12-08 — Customer preview refinements:
+  - Moved the cart to an expandable fixed control in the dashboard's bottom-left corner.
+  - Replaced generic shop-item photos with matching product photos and seeded 13 simple items:
+    supershop staples, restaurant meals, and catering rice sets.
+  - Added a food expiration date to listing creation/editing and the customer preview; server
+    validation prevents a pickup window from extending past the expiry date.
+  - Verification: 8 server tests pass; client lint and production build pass; browser confirms
+    all 14 visible preview listings show an expiry date, product images load, and the cart button
+    is fixed at bottom-left. The local Vite preview responds at `http://localhost:5173/customer`.
+- 2026-12-07 — Multi-item storefront and preview data added:
+  - Customers can set a quantity and pickup slot per item, build carts across shops, and see
+    separate cart/order groups by shop and pickup time. Pickup capacity is shared across that
+    shop's items; orders retain legacy single-item fields and also store line items and totals.
+  - Added shop photo URLs and Supershop / Catering business types. Demo seed now includes eight
+    sample items across the bakery, supershop, restaurant, and catering partner accounts.
+  - Verification: 8 server tests pass; changed server files pass syntax checks; client lint and
+    production build pass. Browser preview shows all four shops, loaded photos, and correct
+    same-shop / cross-shop cart grouping.
+  - The configured MongoDB is still standalone: browse and cart preview work, but committing
+    reservations requires replica-set transaction support (for example Atlas).
+- 2026-12-07 — M1.1 and M2.1 implementation is in progress:
+  - Added partner profile/listing management, server-calculated sale prices, monthly/yearly
+    completed-order analytics, listing expiry/sell-out lifecycle, and 15-minute pickup slots.
+    Added a basic customer reservation flow with per-slot capacity and stock updates in a
+    MongoDB transaction. Listing changes are locked after the first reservation, and past
+    pickup slots are hidden and rejected.
+  - Decisions: image URLs; lock edit/pause/resume after first reservation; include the basic
+    reservation flow to exercise slot capacity.
+  - Verification: 6 focused server tests pass; all server JavaScript passes `node --check`;
+    client lint and production build pass. The demo customer can see a sample listing through
+    the API.
+  - DB check: the configured MongoDB deployment is standalone, so the app's transaction-based
+    listing creation and reservations are blocked until it is switched to Atlas or configured
+    as a replica set. The API now returns a specific 503 message for this case. Completed-order
+    analytics await M1.3 order completion, and average ratings await M3.2.
 - 2026-12-01 — Read functional requirements; wrote `plan.md` and `progress.md`. Waiting on decisions A–F before coding.
 - 2026-12-02 — Decisions A–F set to the recommended options. Common workflows 1 & 2 implemented:
   - API: 46/46 scripted checks pass (register, login, `/me`, duplicates, validation, role guards,
