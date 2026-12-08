@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
+import { ALLERGENS } from './Listing.js'
 
 export const ROLES = ['customer', 'partner', 'admin']
 
@@ -13,6 +14,13 @@ const userSchema = new mongoose.Schema(
     // 'blocked' is set by the admin when fraud is confirmed
     status: { type: String, enum: ['active', 'blocked'], default: 'active' },
     plan: { type: String, enum: ['free', 'plus'], default: 'free' },
+    // M2.4 customer profile
+    area: { type: String, default: '', trim: true },
+    dietaryPreferences: {
+      vegetarian: { type: Boolean, default: false },
+      halal: { type: Boolean, default: false },
+      allergens: { type: [{ type: String, enum: ALLERGENS }], default: [] },
+    },
   },
   { timestamps: true },
 )
@@ -26,8 +34,12 @@ userSchema.methods.checkPassword = function (password) {
 }
 
 userSchema.methods.toJSON = function () {
-  const { _id, name, email, phone, role, status, plan, createdAt } = this
-  return { id: _id, name, email, phone, role, status, plan, createdAt }
+  const { _id, name, email, phone, role, status, plan, area, createdAt } = this
+  const { vegetarian = false, halal = false, allergens = [] } = this.dietaryPreferences ?? {}
+  return {
+    id: _id, name, email, phone, role, status, plan, area, createdAt,
+    dietaryPreferences: { vegetarian, halal, allergens: [...allergens] },
+  }
 }
 
 export const User = mongoose.model('User', userSchema)

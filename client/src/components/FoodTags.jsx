@@ -24,3 +24,20 @@ export function CategoryTag({ category }) {
     </span>
   )
 }
+
+export function HalalTag() {
+  return (
+    <span className="inline-flex h-[22px] items-center rounded-sm bg-surface-sunken px-2 text-[11px] font-medium text-ink ring-1 ring-inset ring-line">
+      Halal
+    </span>
+  )
+}
+
+// Olive = condition: the listing fits every dietary need the customer saved (M2.4).
+export function MatchTag() {
+  return (
+    <span className="inline-flex h-[22px] items-center rounded-sm bg-olive px-2 text-[11px] font-medium text-ink ring-1 ring-inset ring-olive">
+      Good match
+    </span>
+  )
+}

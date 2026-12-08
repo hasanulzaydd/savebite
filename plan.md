@@ -259,8 +259,16 @@ Rules:
 - Listings matching the preferences are highlighted.
 - A listing containing a saved allergen shows a clear warning before reserving.
 
-Open question: listings need `halal` and `allergens` fields for this, so add them to the
-M1.1 listing form.
+Decisions confirmed 2026-12-09:
+- Listings gain `allergens` and `halal`; the partner listing form has allergen chips and a
+  "This food is halal" checkbox. Older listings without them count as no allergens, not halal.
+- Allergens to choose from (customers and partners): nuts, dairy, gluten, eggs, seafood.
+- "Good match" (olive tag) only when the customer saved at least one need and the
+  listing meets all of them: veg if vegetarian, halal if halal, none of their allergens.
+- A listing with a saved allergen shows a yellow warning naming it, and Add to cart stays
+  disabled until the customer ticks "I understand this contains …" (client-side check).
+- Profile page at `/customer/profile`; email is not editable; changing the password needs the
+  current one. API: `PUT /api/customer/profile`, `PUT /api/customer/password`.
 
 ### M3.1 — Nearby Partner Map (Member 1)
 

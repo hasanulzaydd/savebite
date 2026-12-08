@@ -1,0 +1,185 @@
+import { useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
+import { Alert, Button, Card, Chip, Field } from '../../components/ui'
+import { api } from '../../lib/api'
+import { ALLERGENS, toggleValue } from '../../lib/listingOptions'
+import { DHAKA_AREAS, check, rules } from '../../lib/validators'
+
+const DIET_NEEDS = [
+  { key: 'vegetarian', label: 'Vegetarian' },
+  { key: 'halal', label: 'Halal' },
+]
+
+function profileValues(user) {
+  return {
+    name: user.name,
+    phone: user.phone,
+    area: user.area || '',
+    dietaryPreferences: { ...user.dietaryPreferences, allergens: [...user.dietaryPreferences.allergens] },
+  }
+}
+
+// M2.4: the customer's details and dietary needs.
+function ProfileForm() {
+  const { user, refresh } = useAuth()
+  const [values, setValues] = useState(() => profileValues(user))
+  const [errors, setErrors] = useState({})
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const prefs = values.dietaryPreferences
+
+  function change(patch) {
+    setValues((current) => ({ ...current, ...patch }))
+    setSaved(false)
+  }
+
+  function changePrefs(patch) {
+    change({ dietaryPreferences: { ...prefs, ...patch } })
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    setError('')
+    setSaved(false)
+    const found = check(values, ['name', 'phone'])
+    setErrors(found)
+    if (Object.keys(found).length) return
+
+    setBusy(true)
+    try {
+      await api('/api/customer/profile', { method: 'PUT', body: values })
+      await refresh()
+      setSaved(true)
+    } catch (err) {
+      setError(err.message)
+      setErrors(err.fields || {})
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <form onSubmit={save} noValidate className="space-y-6">
+        <div>
+          <h2 className="text-title">Your details</h2>
+          <p className="mt-1 text-small text-muted">Email: {user.email}</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="name" label="Name" value={values.name} onChange={(e) => change({ name: e.target.value })} error={errors.name} autoComplete="name" />
+          <Field id="phone" label="Phone number" value={values.phone} onChange={(e) => change({ phone: e.target.value })} error={errors.phone} inputMode="tel" autoComplete="tel" />
+          <Field id="area" label="Area" list="profile-area-options" value={values.area} onChange={(e) => change({ area: e.target.value })} error={errors.area} placeholder="e.g. Dhanmondi" />
+          <datalist id="profile-area-options">
+            {DHAKA_AREAS.map((a) => <option key={a} value={a} />)}
+          </datalist>
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className="text-label">Dietary needs</legend>
+          <div className="flex flex-wrap gap-2">
+            {DIET_NEEDS.map(({ key, label }) => (
+              <Chip key={key} active={prefs[key]} aria-pressed={prefs[key]} onClick={() => changePrefs({ [key]: !prefs[key] })}>
+                {label}
+              </Chip>
+            ))}
+          </div>
+          <p className="text-small text-muted">Food that fits all your needs is tagged “Good match”.</p>
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className="text-label">Allergies</legend>
+          <div className="flex flex-wrap gap-2">
+            {ALLERGENS.map((allergen) => (
+              <Chip
+                key={allergen.value}
+                active={prefs.allergens.includes(allergen.value)}
+                aria-pressed={prefs.allergens.includes(allergen.value)}
+                onClick={() => changePrefs({ allergens: toggleValue(prefs.allergens, allergen.value) })}
+              >
+                {allergen.label}
+              </Chip>
+            ))}
+          </div>
+          <p className="text-small text-muted">You’ll see a warning before reserving food that contains one of these.</p>
+        </fieldset>
+
+        <Alert>{error}</Alert>
+        {saved && <Alert tone="success">Profile saved.</Alert>}
+        <Button type="submit" loading={busy}>Save profile</Button>
+      </form>
+    </Card>
+  )
+}
+
+const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' }
+
+function PasswordForm() {
+  const [values, setValues] = useState(EMPTY_PASSWORDS)
+  const [errors, setErrors] = useState({})
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  function change(event) {
+    setValues((current) => ({ ...current, [event.target.name]: event.target.value }))
+    setSaved(false)
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    setError('')
+    setSaved(false)
+    const found = {}
+    if (!values.currentPassword) found.currentPassword = 'Enter your current password'
+    const weak = rules.password(values.newPassword)
+    if (weak) found.newPassword = weak
+    if (values.confirmPassword !== values.newPassword) found.confirmPassword = 'The two new passwords don’t match'
+    setErrors(found)
+    if (Object.keys(found).length) return
+
+    setBusy(true)
+    try {
+      await api('/api/customer/password', {
+        method: 'PUT',
+        body: { currentPassword: values.currentPassword, newPassword: values.newPassword },
+      })
+      setValues(EMPTY_PASSWORDS)
+      setSaved(true)
+    } catch (err) {
+      setError(err.message)
+      setErrors(err.fields || {})
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <form onSubmit={save} noValidate className="space-y-6">
+        <h2 className="text-title">Change password</h2>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Field id="currentPassword" label="Current password" type="password" autoComplete="current-password" value={values.currentPassword} onChange={change} error={errors.currentPassword} />
+          <Field id="newPassword" label="New password" type="password" autoComplete="new-password" value={values.newPassword} onChange={change} error={errors.newPassword} hint="At least 8 characters" />
+          <Field id="confirmPassword" label="Repeat new password" type="password" autoComplete="new-password" value={values.confirmPassword} onChange={change} error={errors.confirmPassword} />
+        </div>
+        <Alert>{error}</Alert>
+        {saved && <Alert tone="success">Password changed. Use the new one next time you log in.</Alert>}
+        <Button type="submit" loading={busy}>Change password</Button>
+      </form>
+    </Card>
+  )
+}
+
+export default function CustomerProfile() {
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10">
+      <h1 className="text-display">Profile</h1>
+      <p className="mt-1 text-body text-muted">Your details, dietary needs and password.</p>
+      <div className="mt-8 space-y-6">
+        <ProfileForm />
+        <PasswordForm />
+      </div>
+    </div>
+  )
+}

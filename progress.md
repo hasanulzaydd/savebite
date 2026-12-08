@@ -66,7 +66,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
 | M2.3 | Order History & Cancellation | 🔄 | Customer Your orders view lists reservations; cancellation and reorder remain |
-| M2.4 | Customer Profile & Dietary Preferences | ⏳ | |
+| M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | ⏳ | |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
 | M3.3 | Reward Points | ⏳ | |
@@ -77,6 +77,27 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-09 — M2.4 Customer Profile & Dietary Preferences implemented:
+  - Server: `User` gets `area` and `dietaryPreferences` (vegetarian, halal, allergens); `Listing`
+    gets `allergens` and `halal`. New `PUT /api/customer/profile` and `PUT /api/customer/password`
+    (zod schemas in `validation/customer.schemas.js`); the listing schema accepts the two new
+    fields, defaulting to none / not halal.
+  - Client: new `pages/customer/Profile.jsx` with a Profile menu link (`user` icon); partner
+    `ListingForm` has allergen chips and a halal checkbox; customer listing cards show a Halal tag,
+    "Contains …", an olive "Good match" tag, and a yellow allergen warning with a tick
+    required before Add to cart.
+  - Verification: 18/18 scripted API checks (save and de-duplicate preferences, field errors for
+    bad phone / unknown allergen, email and role can't be changed, wrong current password and short
+    new password refused, password change and restore, 403 for partners, 401 without login,
+    partner saves allergens / halal, older form bodies still save). Server tests 22/22; client lint
+    and build pass. Browser, local MongoDB with demo data: partner marked Croissant Box dairy +
+    gluten + halal through the form; customer saved Halal + Nuts → croissant shows the "Good match" tag;
+    added Dairy → match tag gone, warning shown, Add to cart disabled until ticked, then added;
+    phone error, mismatched and wrong password errors shown; no overflow at 375px.
+  - Not done: the allergen tick is only checked in the browser, not by the server. Demo seed
+    listings have no allergens or halal set. Not run against Atlas. Other partners' listings
+    must be edited to add allergen info. The "This food is halal" checkbox uses Checkbox for an
+    attribute, while its README limits it to confirmations: needs the user's OK or a design-system note.
 - 2026-12-08 — Admin order card shows all six order statuses (M1.4):
   - Added Confirmed and Rejected to the Orders card in `client/src/pages/admin/Dashboard.jsx`, so
     the breakdown matches the total.

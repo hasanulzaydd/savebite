@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 export const LISTING_STATUSES = ['active', 'paused', 'expired', 'soldOut']
 export const LISTING_CATEGORIES = ['bakery', 'meals', 'snacks', 'groceries', 'dairy', 'beverages', 'other']
 export const DIET_TYPES = ['veg', 'non-veg']
+export const ALLERGENS = ['nuts', 'dairy', 'gluten', 'eggs', 'seafood']
 
 const listingSchema = new mongoose.Schema(
   {
@@ -11,6 +12,9 @@ const listingSchema = new mongoose.Schema(
     // M1.2 search filters. Older listings have neither field; reads treat them as 'other' / 'non-veg'.
     category: { type: String, enum: LISTING_CATEGORIES, default: 'other', index: true },
     dietType: { type: String, enum: DIET_TYPES, default: 'non-veg', index: true },
+    // M2.4: what the food contains, for customers' allergen warnings and halal matching
+    allergens: { type: [{ type: String, enum: ALLERGENS }], default: [] },
+    halal: { type: Boolean, default: false },
     photoUrl: { type: String, required: true, trim: true },
     quantity: { type: Number, required: true, min: 0 },
     originalPrice: { type: Number, required: true, min: 0.01 },
