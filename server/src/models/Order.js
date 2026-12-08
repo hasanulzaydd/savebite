@@ -1,0 +1,39 @@
+import mongoose from 'mongoose'
+
+export const ORDER_STATUSES = ['active', 'confirmed', 'completed', 'rejected', 'noShow', 'cancelled']
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    listing: { type: mongoose.Schema.Types.ObjectId, ref: 'Listing', required: true },
+    quantity: { type: Number, required: true, min: 1 },
+    unitPrice: { type: Number, required: true, min: 0.01 },
+    originalUnitPrice: { type: Number, min: 0 },
+  },
+  { _id: false },
+)
+
+const orderSchema = new mongoose.Schema(
+  {
+    customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    partner: { type: mongoose.Schema.Types.ObjectId, ref: 'Partner', required: true, index: true },
+    listing: { type: mongoose.Schema.Types.ObjectId, ref: 'Listing', required: true, index: true },
+    quantity: { type: Number, required: true, min: 1 },
+    unitPrice: { type: Number, required: true, min: 0.01 },
+    items: { type: [orderItemSchema], default: undefined },
+    totalPrice: { type: Number, min: 0.01 },
+    totalSavings: { type: Number, min: 0, default: 0 },
+    pickupAt: { type: Date, required: true },
+    pickupCode: { type: String, required: true, match: /^\d{6}$/ },
+    status: { type: String, enum: ORDER_STATUSES, default: 'active', index: true },
+    completedAt: Date,
+    rating: { type: Number, min: 1, max: 5 },
+    review: { type: String, trim: true, maxlength: 500 },
+    reviewedAt: Date,
+  },
+  { timestamps: true },
+)
+
+orderSchema.index({ partner: 1, status: 1, completedAt: 1 })
+orderSchema.index({ listing: 1, pickupAt: 1, status: 1 })
+
+export const Order = mongoose.model('Order', orderSchema)

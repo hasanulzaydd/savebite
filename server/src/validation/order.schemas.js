@@ -1,0 +1,10 @@
+import { z } from 'zod'
+
+export const reviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  review: z.string().trim().min(1, 'Write a short review').max(500, 'Reviews must be 500 characters or fewer'),
+})
+
+export const partnerOrderStatusSchema = z.object({
+  status: z.enum(['confirmed', 'completed', 'rejected']),
+})

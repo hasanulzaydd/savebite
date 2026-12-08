@@ -18,8 +18,8 @@ async function createUser({ name, email, phone, password }, role) {
 
 export function partnerSummary(partner) {
   if (!partner) return null
-  const { _id, businessName, businessType, address, area, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt } = partner
-  return { id: _id, businessName, businessType, address, area, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt }
+  const { _id, businessName, businessType, photoUrl, address, area, openingHours, openingSchedule, pickupInstructions, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt } = partner
+  return { id: _id, businessName, businessType, photoUrl, address, area, openingHours, openingSchedule, pickupInstructions, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt }
 }
 
 export async function registerCustomer(req, res) {
