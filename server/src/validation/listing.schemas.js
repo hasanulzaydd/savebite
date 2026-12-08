@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { reportDateRange } from '../utils/listingRules.js'
-import { DIET_TYPES, LISTING_CATEGORIES } from '../models/Listing.js'
+import { ALLERGENS, DIET_TYPES, LISTING_CATEGORIES } from '../models/Listing.js'
 import { PICKUP_TIME_RANGES } from '../utils/listingSearch.js'
 
 const dateTime = z.string().datetime({ offset: true })
@@ -16,6 +16,11 @@ const imageUrl = z.string().url().refine((value) => {
     return false
   }
 }, 'Enter an HTTP or HTTPS image URL')
+// Shared with the customer profile (M2.4); duplicates are dropped.
+export const allergenList = z
+  .array(z.enum(ALLERGENS, { message: 'Choose allergens from the list' }))
+  .default([])
+  .transform((list) => [...new Set(list)])
 const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 const timeOfDay = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour time, such as 09:00')
 const openingScheduleSchema = z.object({
@@ -49,6 +54,8 @@ export const listingSchema = z.object({
   photoUrl: imageUrl,
   category: z.enum(LISTING_CATEGORIES, { message: 'Choose a food category' }),
   dietType: z.enum(DIET_TYPES, { message: 'Choose veg or non-veg' }),
+  allergens: allergenList,
+  halal: z.boolean().default(false),
   quantity: z.number().int().min(1).max(1000),
   originalPrice: z.number().min(0.01).max(100000),
   discountPercent: z.number().int().min(1).max(99),

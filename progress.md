@@ -66,7 +66,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
 | M2.3 | Order History & Cancellation | 🔄 | Customer status tabs and transactional cancellation are implemented; same-partner reorder and runtime verification remain |
-| M2.4 | Customer Profile & Dietary Preferences | ⏳ | |
+| M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | ⏳ | |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
 | M3.3 | Reward Points | ⏳ | |
@@ -87,6 +87,45 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     validation, and Pastel Clinic UI patterns. Runtime API/browser verification was not run.
   - Not done: same-partner reorder remains unimplemented; cancellation requires a MongoDB
     replica set, as do the existing reservation and rejection transactions.
+- 2026-12-09 — Test pass of M1.4 and M2.4, two fixes:
+  - Fixed: the profile form kept showing the typed name / phone after saving (e.g. spaces,
+    `+880 …`) while the server stored the cleaned values; it now shows what was saved.
+  - Fixed: the admin setting was labelled "Quantity limit per order", but listings enforce it per
+    item (decision in plan.md §M1.1); relabelled "Quantity limit per item" with a matching hint.
+  - Verification (local MongoDB, demo data): 42/42 scripted M1.4 checks (401/403 access, totals
+    equal direct database counts, every settings validation rule, rejected saves change nothing,
+    reading doesn't move "last changed", 30% minimum refuses a 25% listing and accepts 30%, new
+    listing +1 and paused listing −1 on the total, limit 1 refuses a 2-unit reservation,
+    approve / reject / 409 / 400 on applications with totals following); 15/15 M2.4 edge cases
+    (blank name, trimming, `+880` phone, area length, wrong types, missing preferences, 73-char
+    password, blocked and admin accounts, older accounts get defaults). Browser: admin totals,
+    settings field errors, save + "Last changed", values kept after reload; profile save updates
+    sidebar name and home greeting, Area field labelled. Server tests 22/22, client lint and build
+    pass. Test accounts and the test listing were deleted afterwards.
+  - Known, not changed: "Active listings" follows decision H, so a listing whose shop has closed
+    for the day but whose expiry date is today still counts, while search hides it (no slots left).
+    A password change doesn't sign out other sessions.
+- 2026-12-09 — M2.4 Customer Profile & Dietary Preferences implemented:
+  - Server: `User` gets `area` and `dietaryPreferences` (vegetarian, halal, allergens); `Listing`
+    gets `allergens` and `halal`. New `PUT /api/customer/profile` and `PUT /api/customer/password`
+    (zod schemas in `validation/customer.schemas.js`); the listing schema accepts the two new
+    fields, defaulting to none / not halal.
+  - Client: new `pages/customer/Profile.jsx` with a Profile menu link (`user` icon); partner
+    `ListingForm` has allergen chips and a halal checkbox; customer listing cards show a Halal tag,
+    "Contains …", an olive "Good match" tag, and a yellow allergen warning with a tick
+    required before Add to cart.
+  - Verification: 18/18 scripted API checks (save and de-duplicate preferences, field errors for
+    bad phone / unknown allergen, email and role can't be changed, wrong current password and short
+    new password refused, password change and restore, 403 for partners, 401 without login,
+    partner saves allergens / halal, older form bodies still save). Server tests 22/22; client lint
+    and build pass. Browser, local MongoDB with demo data: partner marked Croissant Box dairy +
+    gluten + halal through the form; customer saved Halal + Nuts → croissant shows the "Good match" tag;
+    added Dairy → match tag gone, warning shown, Add to cart disabled until ticked, then added;
+    phone error, mismatched and wrong password errors shown; no overflow at 375px.
+  - Not done: the allergen tick is only checked in the browser, not by the server. Demo seed
+    listings have no allergens or halal set. Not run against Atlas. Other partners' listings
+    must be edited to add allergen info. The "This food is halal" checkbox uses Checkbox for an
+    attribute, while its README limits it to confirmations: needs the user's OK or a design-system note.
 - 2026-12-08 — Admin order card shows all six order statuses (M1.4):
   - Added Confirmed and Rejected to the Orders card in `client/src/pages/admin/Dashboard.jsx`, so
     the breakdown matches the total.

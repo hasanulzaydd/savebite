@@ -8,6 +8,7 @@ import Login from './pages/Login'
 import RegisterCustomer from './pages/RegisterCustomer'
 import RegisterPartner from './pages/RegisterPartner'
 import CustomerDashboard from './pages/customer/Dashboard'
+import CustomerProfile from './pages/customer/Profile'
 import PartnerDashboard from './pages/partner/Dashboard'
 import AdminDashboard from './pages/admin/Dashboard'
 import Applications from './pages/admin/Applications'
@@ -49,6 +50,7 @@ export default function App() {
               <Route path="/customer/shops" element={<CustomerDashboard />} />
               <Route path="/customer/orders" element={<CustomerDashboard />} />
               <Route path="/customer/reviews" element={<CustomerDashboard />} />
+              <Route path="/customer/profile" element={<CustomerProfile />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={['partner']} />}>

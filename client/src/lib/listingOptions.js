@@ -48,3 +48,35 @@ export function buildSearchQuery(filters) {
   const query = params.toString()
   return query ? `?${query}` : ''
 }
+
+// M2.4 dietary needs. Keep the allergen values in sync with ALLERGENS in server/src/models/Listing.js.
+export const ALLERGENS = [
+  { value: 'nuts', label: 'Nuts' },
+  { value: 'dairy', label: 'Dairy' },
+  { value: 'gluten', label: 'Gluten' },
+  { value: 'eggs', label: 'Eggs' },
+  { value: 'seafood', label: 'Seafood' },
+]
+
+export function allergenLabels(values) {
+  return ALLERGENS.filter((a) => values.includes(a.value)).map((a) => a.label.toLowerCase())
+}
+
+// The customer's saved allergens that this listing contains.
+export function allergenConflicts(listing, prefs) {
+  const saved = prefs?.allergens || []
+  return (listing.allergens || []).filter((a) => saved.includes(a))
+}
+
+// True when the customer saved at least one need and the listing meets all of them.
+export function matchesNeeds(listing, prefs) {
+  if (!prefs || (!prefs.vegetarian && !prefs.halal && !prefs.allergens?.length)) return false
+  if (prefs.vegetarian && listing.dietType !== 'veg') return false
+  if (prefs.halal && !listing.halal) return false
+  return allergenConflicts(listing, prefs).length === 0
+}
+
+// Toggles one value in a list, keeping the list's order stable.
+export function toggleValue(list, value) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
+}

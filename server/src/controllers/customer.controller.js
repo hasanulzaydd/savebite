@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { Order } from '../models/Order.js'
 import { Listing } from '../models/Listing.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
+import { User } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
@@ -138,4 +139,21 @@ export async function submitOrderReview(req, res) {
       reviewedAt: updated.reviewedAt,
     },
   })
+}
+
+// M2.4: name, phone, area and dietary needs
+export async function updateCustomerProfile(req, res) {
+  req.user.set(req.body)
+  await req.user.save()
+  res.json({ user: req.user })
+}
+
+export async function changeCustomerPassword(req, res) {
+  const user = await User.findById(req.user._id).select('+passwordHash')
+  if (!(await user.checkPassword(req.body.currentPassword))) {
+    throw new HttpError(400, 'Your current password is incorrect', { currentPassword: 'Your current password is incorrect' })
+  }
+  await user.setPassword(req.body.newPassword)
+  await user.save()
+  res.json({ message: 'Password changed' })
 }

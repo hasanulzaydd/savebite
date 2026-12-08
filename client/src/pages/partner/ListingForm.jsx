@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Button, Field, Alert } from '../../components/ui'
+import { Button, Checkbox, Chip, Field, Alert } from '../../components/ui'
 import { api } from '../../lib/api'
-import { DIET_TYPES, LISTING_CATEGORIES } from '../../lib/listingOptions'
+import { ALLERGENS, DIET_TYPES, LISTING_CATEGORIES, toggleValue } from '../../lib/listingOptions'
 
 function dhakaDate(value) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -21,6 +21,8 @@ function initialValues(listing) {
       photoUrl: listing.photoUrl,
       category: listing.category || 'other',
       dietType: listing.dietType || 'non-veg',
+      allergens: listing.allergens || [],
+      halal: Boolean(listing.halal),
       quantity: String(listing.quantity),
       originalPrice: String(listing.originalPrice),
       discountPercent: String(listing.discountPercent),
@@ -34,6 +36,8 @@ function initialValues(listing) {
     photoUrl: '',
     category: '',
     dietType: '',
+    allergens: [],
+    halal: false,
     quantity: '1',
     originalPrice: '',
     discountPercent: '20',
@@ -133,6 +137,25 @@ export default function ListingForm({ listing, minimumDiscountPercent, onSaved, 
           required
         />
       </div>
+      <fieldset className="space-y-2">
+        <legend className="text-small font-medium text-ink">Contains allergens</legend>
+        <div className="flex flex-wrap gap-2">
+          {ALLERGENS.map((allergen) => (
+            <Chip
+              key={allergen.value}
+              active={values.allergens.includes(allergen.value)}
+              aria-pressed={values.allergens.includes(allergen.value)}
+              onClick={() => setValues((current) => ({ ...current, allergens: toggleValue(current.allergens, allergen.value) }))}
+            >
+              {allergen.label}
+            </Chip>
+          ))}
+        </div>
+        <p className="text-small text-muted">Customers who saved one of these see a warning before reserving.</p>
+      </fieldset>
+      <Checkbox checked={values.halal} onChange={(event) => setValues((current) => ({ ...current, halal: event.target.checked }))}>
+        This food is halal
+      </Checkbox>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" loading={saving}>{listing ? 'Save listing' : 'Create listing'}</Button>
         <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>

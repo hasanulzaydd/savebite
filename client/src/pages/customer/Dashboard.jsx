@@ -2,11 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Icon from '../../components/Icon'
-import { Alert, Button, Card, EmptyState, Field, StatusBadge } from '../../components/ui'
+import { Alert, Button, Card, Checkbox, EmptyState, Field, StatusBadge } from '../../components/ui'
 import ListingFilters from '../../components/ListingFilters'
-import { CategoryTag, DietMark } from '../../components/FoodTags'
+import { CategoryTag, DietMark, HalalTag, MatchTag } from '../../components/FoodTags'
 import { api } from '../../lib/api'
-import { EMPTY_FILTERS, activeFilterCount, buildSearchQuery, priceRangeError } from '../../lib/listingOptions'
+import {
+  EMPTY_FILTERS,
+  activeFilterCount,
+  allergenConflicts,
+  allergenLabels,
+  buildSearchQuery,
+  matchesNeeds,
+  priceRangeError,
+} from '../../lib/listingOptions'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { BUSINESS_TYPES } from '../../lib/validators'
 
@@ -180,7 +188,9 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
   )
 }
 
-function ListingCard({ listing, maxQuantity, cartItem, onAdd, onRemove }) {
+function ListingCard({ listing, prefs, maxQuantity, cartItem, onAdd, onRemove }) {
+  const conflicts = allergenLabels(allergenConflicts(listing, prefs))
+  const [allergenAcknowledged, setAllergenAcknowledged] = useState(Boolean(cartItem))
   const firstAvailable = listing.slots.find((slot) => !slot.isFull)
   const [pickupAt, setPickupAt] = useState(() => (
     cartItem?.pickupAt || (firstAvailable ? new Date(firstAvailable.startsAt).toISOString() : '')
@@ -204,6 +214,10 @@ function ListingCard({ listing, maxQuantity, cartItem, onAdd, onRemove }) {
       setError('Choose an available pickup slot')
       return
     }
+    if (conflicts.length && !allergenAcknowledged) {
+      setError('Confirm the allergen warning first')
+      return
+    }
     onAdd({
       listingId: String(listing.id),
       itemName: listing.itemName,
@@ -224,7 +238,12 @@ function ListingCard({ listing, maxQuantity, cartItem, onAdd, onRemove }) {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <CategoryTag category={listing.category} />
           <DietMark dietType={listing.dietType} />
+          {listing.halal && <HalalTag />}
+          {matchesNeeds(listing, prefs) && <MatchTag />}
         </div>
+        {listing.allergens?.length > 0 && (
+          <p className="mt-2 text-small text-ink">Contains {allergenLabels(listing.allergens).join(', ')}</p>
+        )}
         <p className="mt-2 text-body text-muted">{listing.partner.area}</p>
         <p className="mt-1 text-small text-muted">{listing.partner.address}</p>
         <p className="mt-2 text-small text-muted">
@@ -273,9 +292,19 @@ function ListingCard({ listing, maxQuantity, cartItem, onAdd, onRemove }) {
           onChange={(event) => setQuantity(event.target.value)}
           required
         />
+        {conflicts.length > 0 && (
+          <div className="space-y-3">
+            <Alert tone="warning">
+              Contains {conflicts.join(' and ')}, which you saved as {conflicts.length === 1 ? 'an allergen' : 'allergens'}.
+            </Alert>
+            <Checkbox checked={allergenAcknowledged} onChange={(event) => setAllergenAcknowledged(event.target.checked)}>
+              I understand this contains {conflicts.join(' and ')}
+            </Checkbox>
+          </div>
+        )}
         <Alert>{error}</Alert>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!selectedSlotAvailable}>
+          <Button type="submit" disabled={!selectedSlotAvailable || (conflicts.length > 0 && !allergenAcknowledged)}>
             {cartItem ? 'Update cart' : 'Add to cart'}
           </Button>
           {cartItem && (
@@ -619,6 +648,7 @@ export default function CustomerDashboard() {
               <ListingCard
                 key={`${listing.id}-${debouncedFilters.pickupTime}`}
                 listing={listing}
+                prefs={user.dietaryPreferences}
                 maxQuantity={maxQuantity}
                 cartItem={cart[String(listing.id)]}
                 onAdd={updateCart}
@@ -661,6 +691,7 @@ export default function CustomerDashboard() {
                     <ListingCard
                       key={listing.id}
                       listing={listing}
+                prefs={user.dietaryPreferences}
                       maxQuantity={maxQuantity}
                       cartItem={cart[String(listing.id)]}
                       onAdd={updateCart}
