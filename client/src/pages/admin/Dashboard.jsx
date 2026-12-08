@@ -8,7 +8,7 @@ import Spinner from '../../components/Spinner'
 
 const SETTINGS = [
   { key: 'minDiscountPercent', label: 'Minimum discount (%)', hint: 'Listings with a smaller discount are rejected.', step: 1 },
-  { key: 'maxQuantityPerOrder', label: 'Quantity limit per order', hint: 'Most items one customer can reserve in one order.', step: 1 },
+  { key: 'maxQuantityPerOrder', label: 'Quantity limit per item', hint: 'Most units of one item a customer can reserve at a time.', step: 1 },
   { key: 'serviceFeeFree', label: 'Service fee for Free users (৳)', hint: 'Added to each order by a Free user.', step: 'any' },
   { key: 'plusPriceMonthly', label: 'Plus price, monthly (৳)', step: 'any' },
   { key: 'plusPriceYearly', label: 'Plus price, yearly (৳)', step: 'any' },

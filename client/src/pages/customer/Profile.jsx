@@ -49,7 +49,8 @@ function ProfileForm() {
     setBusy(true)
     try {
       await api('/api/customer/profile', { method: 'PUT', body: values })
-      await refresh()
+      // Show what was stored (trimmed name, phone as 01XXXXXXXXX), not what was typed
+      setValues(profileValues(await refresh()))
       setSaved(true)
     } catch (err) {
       setError(err.message)

@@ -77,6 +77,24 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-09 — Test pass of M1.4 and M2.4, two fixes:
+  - Fixed: the profile form kept showing the typed name / phone after saving (e.g. spaces,
+    `+880 …`) while the server stored the cleaned values; it now shows what was saved.
+  - Fixed: the admin setting was labelled "Quantity limit per order", but listings enforce it per
+    item (decision in plan.md §M1.1); relabelled "Quantity limit per item" with a matching hint.
+  - Verification (local MongoDB, demo data): 42/42 scripted M1.4 checks (401/403 access, totals
+    equal direct database counts, every settings validation rule, rejected saves change nothing,
+    reading doesn't move "last changed", 30% minimum refuses a 25% listing and accepts 30%, new
+    listing +1 and paused listing −1 on the total, limit 1 refuses a 2-unit reservation,
+    approve / reject / 409 / 400 on applications with totals following); 15/15 M2.4 edge cases
+    (blank name, trimming, `+880` phone, area length, wrong types, missing preferences, 73-char
+    password, blocked and admin accounts, older accounts get defaults). Browser: admin totals,
+    settings field errors, save + "Last changed", values kept after reload; profile save updates
+    sidebar name and home greeting, Area field labelled. Server tests 22/22, client lint and build
+    pass. Test accounts and the test listing were deleted afterwards.
+  - Known, not changed: "Active listings" follows decision H, so a listing whose shop has closed
+    for the day but whose expiry date is today still counts, while search hides it (no slots left).
+    A password change doesn't sign out other sessions.
 - 2026-12-09 — M2.4 Customer Profile & Dietary Preferences implemented:
   - Server: `User` gets `area` and `dietaryPreferences` (vegetarian, halal, allergens); `Listing`
     gets `allergens` and `halal`. New `PUT /api/customer/profile` and `PUT /api/customer/password`
