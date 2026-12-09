@@ -33,14 +33,13 @@ app.use(errorHandler)
 
 async function start() {
   if (!process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET is not set (copy .env.example to .env)')
+    throw new Error('JWT_SECRET is missing. Run `npm run setup` from server/ to create server/.env safely.')
   }
-  if (process.env.MONGODB_URI) {
-    await connectDB(process.env.MONGODB_URI)
-    startListingExpiryWorker()
-  } else {
-    console.warn('MONGODB_URI not set, skipping database connection')
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is missing. Run `npm run setup` from server/ to create server/.env.')
   }
+  await connectDB(process.env.MONGODB_URI)
+  startListingExpiryWorker()
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
 }
 

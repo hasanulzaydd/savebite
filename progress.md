@@ -94,11 +94,13 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     automatic, idempotent initialization and a persistent named data volume. New local `.env` files
     point to that replica set. The Windows installed-service script now requests UAC elevation
     instead of immediately failing when started from a normal PowerShell window.
-  - `techstack.md` documents the Docker-first workflow and the installed-service alternative.
+  - Added `npm run setup` to create a local env file with a generated JWT secret and start Compose.
+    The backend now requires both configuration values and checks for replica-set/mongos support
+    on startup, with an actionable message for standalone MongoDB. `techstack.md` documents the
+    one-command setup and the installed-service alternative.
   - Not verified: Docker is unavailable in this environment, so the compose services and an
-    actual reservation transaction were not run. Existing `server/.env` still points to the
-    standalone service on port 27017; switch it to the example URI after starting Compose, or run
-    the Windows service setup script instead.
+    actual reservation transaction were not run. Changed JavaScript files and `package.json`
+    parse cleanly, and `git diff --check` passes; no runtime or browser flow was exercised.
 - 2026-12-09 — Customer order history and cancellation:
   - Added active, completed, missed and cancelled status tabs to Your orders. Awaiting
     reservations can be cancelled from a confirmation step when at least one hour remains

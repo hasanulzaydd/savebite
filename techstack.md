@@ -64,10 +64,12 @@ For an existing `server/.env`, set `MONGODB_URI` to
 creating the file for the first time).
 
 ```bash
-# backend (http://localhost:5000, health check at /api/health)
+# one-time local setup (creates server/.env with a private JWT_SECRET and starts MongoDB)
 cd server
-cp .env.example .env   # set a private JWT_SECRET
 npm install
+npm run setup
+
+# backend (http://localhost:5000, health check at /api/health)
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
 npm run seed:reviews-demo # optional: extra Analytics Demo Bakery items and unrated picked-up orders
@@ -86,6 +88,14 @@ and approve the UAC prompt. Before running it, set `MONGODB_URI` to
 `mongodb://127.0.0.1:27017/savebite`; the script backs up the service config, enables `rs0`, updates
 `server\.env`, and verifies transactions. Restart the backend afterward. Do not run this script
 when using the Docker Compose database above.
+
+`npm run setup` requires Node.js 20+. With the example or old standalone local URI, it also
+requires Docker Compose and starts the local replica set. It preserves a private JWT secret and
+custom database URI, replaces the public example JWT value, and switches the old standalone
+localhost URI to the Docker replica set. If `MONGODB_URI` is set to Atlas or another custom
+deployment, it keeps that URI and skips Docker. The backend checks MongoDB at startup and stops
+with setup guidance if the selected deployment is standalone, because reservations and
+cancellations require transactions.
 
 ## Demo accounts
 
