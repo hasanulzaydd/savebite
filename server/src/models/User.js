@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
     // 'blocked' is set by the admin when fraud is confirmed
     status: { type: String, enum: ['active', 'blocked'], default: 'active' },
     plan: { type: String, enum: ['free', 'plus'], default: 'free' },
+    rewardPoints: { type: Number, min: 0, default: 0 },
     // M2.4 customer profile
     area: { type: String, default: '', trim: true },
     dietaryPreferences: {

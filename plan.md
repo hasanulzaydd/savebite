@@ -321,8 +321,11 @@ Rules:
 - +10 points per Completed pickup.
 - +20 bonus for 3 Completed pickups within 7 days.
 - Points convert to discount vouchers at the admin's reward point rate (M1.4), e.g. 100 pts = 10 ৳.
+- The 20-point bonus is awarded at most once in any rolling 7-day period, provided the customer
+  has at least three Completed pickups in that period.
 
-Open question: does the bonus repeat for every new set of three pickups, or once per 7-day window?
+Voucher values snapshot the current admin rate when points are converted. Vouchers apply to one
+shop-and-pickup-time order; cancelling that reservation returns the voucher to the customer.
 
 ### M3.4 — Fraud Detection and Account Blocking (Member 2)
 

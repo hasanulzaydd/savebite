@@ -80,6 +80,7 @@ const cartReservationItemSchema = z.object({
 
 export const cartReservationSchema = z.object({
   items: z.array(cartReservationItemSchema).min(1).max(20),
+  voucherId: z.string().regex(/^[a-f\d]{24}$/i, 'Choose a valid voucher').optional(),
 }).superRefine(({ items }, context) => {
   const listingIds = new Set()
   items.forEach((item, index) => {

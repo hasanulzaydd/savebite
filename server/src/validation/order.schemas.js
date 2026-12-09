@@ -27,3 +27,7 @@ export const partnerOrderStatusSchema = z.object({
 export const cancelOrderSchema = z.object({
   reason: z.string().trim().max(200, 'Cancellation reason must be 200 characters or fewer').optional().default(''),
 })
+
+export const rewardConversionSchema = z.object({
+  points: z.number().int().min(1).max(1000000),
+})

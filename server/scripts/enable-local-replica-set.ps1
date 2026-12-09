@@ -1,23 +1,52 @@
-#requires -RunAsAdministrator
-
 $ErrorActionPreference = 'Stop'
 
-$configPath = Join-Path $env:ProgramFiles 'MongoDB\Server\7.0\bin\mongod.cfg'
+# Elevate only when needed so the script can be started from a normal PowerShell window.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = [Security.Principal.WindowsPrincipal]::new($identity)
+$isAdministrator = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdministrator) {
+  $quotedScriptPath = '"' + $PSCommandPath + '"'
+  try {
+    $elevatedProcess = Start-Process -FilePath 'powershell.exe' `
+      -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File $quotedScriptPath" `
+      -Verb RunAs -Wait -PassThru
+  } catch {
+    throw 'Administrator approval was cancelled or unavailable. No MongoDB settings were changed.'
+  }
+  if ($elevatedProcess.ExitCode -ne 0) {
+    throw "The elevated setup failed with exit code $($elevatedProcess.ExitCode). Review its PowerShell window."
+  }
+  exit 0
+}
+
 $serviceName = 'MongoDB'
 $serverDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $envPath = Join-Path $serverDir '.env'
 $replicaSetName = 'rs0'
+
+$serviceInfo = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
+if (-not $serviceInfo) {
+  throw "The $serviceName Windows service was not found. Install Docker Compose or MongoDB Server first."
+}
+
+$configPathMatch = [regex]::Match(
+  $serviceInfo.PathName,
+  '(?:--config|-f)\s+(?:"(?<quoted>[^"]+)"|(?<plain>\S+))'
+)
+if (-not $configPathMatch.Success) {
+  throw "The $serviceName service command does not specify a mongod config file. No changes were made."
+}
+$configPath = if ($configPathMatch.Groups['quoted'].Success) {
+  $configPathMatch.Groups['quoted'].Value
+} else {
+  $configPathMatch.Groups['plain'].Value
+}
 
 if (-not (Test-Path $configPath)) {
   throw "MongoDB config was not found at $configPath"
 }
 if (-not (Test-Path $envPath)) {
   throw "Create $envPath and set its local MONGODB_URI before running this script."
-}
-
-$serviceInfo = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
-if (-not $serviceInfo -or $serviceInfo.PathName -notmatch [regex]::Escape($configPath)) {
-  throw "The MongoDB service is not configured to use $configPath. No changes were made."
 }
 
 $envLines = [System.IO.File]::ReadAllLines($envPath)

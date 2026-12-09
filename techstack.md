@@ -47,14 +47,32 @@ savebite/
 
 ## Running locally
 
+The portable development database uses Docker Compose so reservations, cancellations and other
+transaction-backed features work consistently on Windows, macOS and Linux. Install Docker Desktop
+(Windows/macOS) or Docker Engine with the Compose plugin (Linux), then start MongoDB from the repo
+root:
+
 ```bash
-# backend (http://localhost:5000, health check at /api/health)
+docker compose up -d
+```
+
+Compose starts MongoDB on port `27018`, initializes the single-node `rs0` replica set, and keeps
+database files in a named volume. The `MONGODB_URI` in `server/.env.example` points to this local
+database. Do not use `docker compose down -v` unless you intend to erase its stored data.
+For an existing `server/.env`, set `MONGODB_URI` to
+`mongodb://127.0.0.1:27018/savebite?replicaSet=rs0` (copying `.env.example` is only needed when
+creating the file for the first time).
+
+```bash
+# optional: setup separately before seeding; npm run dev does this automatically
 cd server
-cp .env.example .env   # fill in MONGODB_URI and JWT_SECRET
 npm install
+npm run setup
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
 npm run seed:reviews-demo # optional: extra Analytics Demo Bakery items and unrated picked-up orders
+
+# backend (http://localhost:5000, health check at /api/health)
 npm run dev
 
 # frontend (http://localhost:5173)
@@ -64,10 +82,23 @@ npm install
 npm run dev
 ```
 
-For local Windows development with the MongoDB service installed, run
-`server\scripts\enable-local-replica-set.ps1` from an elevated PowerShell once. It backs up the
-MongoDB config, enables the single-node `rs0` replica set, updates the local `server\.env` URI,
-and verifies transaction support without retaining test data. Restart the backend afterward.
+The Windows MongoDB service setup in `server\scripts\enable-local-replica-set.ps1` remains an
+alternative for developers who prefer their installed MongoDB server. Run it from PowerShell once
+and approve the UAC prompt. Before running it, set `MONGODB_URI` to
+`mongodb://127.0.0.1:27017/savebite`; the script backs up the service config, enables `rs0`, updates
+`server\.env`, and verifies transactions. Restart the backend afterward. Do not run this script
+when using the Docker Compose database above.
+
+`npm run dev` automatically runs `npm run setup` first. The setup command requires Node.js 20+.
+With the example or old standalone local URI, it starts the
+Docker replica set when Docker Compose is available. On Windows, if Docker is unavailable but a
+MongoDB service is installed, it configures that service instead and requests UAC approval. On
+macOS/Linux, install Docker Compose or configure Atlas. The command preserves a private JWT
+secret and custom database URI, replaces the public example JWT value, and switches an old
+standalone localhost URI to the transaction-capable local database. If `MONGODB_URI` is set to
+Atlas or another custom deployment, it keeps that URI and skips local database setup. The backend
+checks MongoDB at startup and stops with setup guidance if the selected deployment is standalone,
+because reservations and cancellations require transactions.
 
 ## Demo accounts
 
@@ -80,6 +111,7 @@ are kept and new demo accounts reuse the existing approved partner login.
 |-------|------|-------|
 | `admin@savebite.test` | Admin | Control panel, settings, partner applications |
 | `customer@savebite.test` | Customer | Active |
+| `plus@savebite.test` | Customer | Plus plan, 160 points for reward/voucher demos |
 | `blocked@savebite.test` | Customer | Blocked: login is refused |
 | `partner@savebite.test` | Food Partner | Approved (Demo Bakery) |
 | `supershop@savebite.test` | Food Partner | Approved (Green Basket Supershop) |
@@ -90,6 +122,24 @@ are kept and new demo accounts reuse the existing approved partner login.
 | `rejected@savebite.test` | Food Partner | Rejected with a reason, can edit and resubmit (Rejected Restaurant) |
 
 `.test` is a reserved domain, so these addresses can never receive real mail.
+All seeded accounts use the `DEMO_PASSWORD` value in `server/.env`. The Plus demo account is
+created by `npm run seed:demo`, so it is available after cloning and setting up the local database.
+Use it only with a local/test database; the demo seeder resets its plan and reward balance.
+
+### Reward points demo
+
+1. Start the local transaction-capable MongoDB replica set with `npm run setup` in `server/`.
+2. Run `npm run seed:demo` in `server/`; this creates `plus@savebite.test` on Plus with 160 points.
+3. Log in with that email and `DEMO_PASSWORD` from `server/.env`.
+4. On **Reward points**, convert points to a voucher (the default rate is 100 points = ৳10), then
+   apply the voucher to a cart with one shop and one pickup time.
+5. To demonstrate earning, reserve orders as the Plus customer, confirm them as a seeded partner,
+   and mark them completed after pickup time. Each completion earns 10 points; the third completed
+   pickup within seven days also awards the 20-point bonus (at most once per rolling period).
+
+The server requires MongoDB transactions. Use the local replica set configured by `npm run setup`
+or a MongoDB Atlas connection; standalone MongoDB installations are not supported for reservations,
+voucher redemption or reward awards.
 
 Run `npm run seed:reviews-demo` after `npm run seed:demo` to add reviewable picked-up orders for
 the Demo Customer. The command preserves existing demo reviews and account passwords.

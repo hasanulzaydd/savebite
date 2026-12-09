@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { Partner } from '../models/Partner.js'
 import { Listing } from '../models/Listing.js'
 import { Order } from '../models/Order.js'
+import { Voucher } from '../models/Voucher.js'
 import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
 import { calculateSalePrice, expiryEnd, reportDateRange } from '../utils/listingRules.js'
@@ -9,6 +10,7 @@ import { getPickupSlotsForListings, saveListingPickupSlots } from '../services/p
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
 import { partnerSummary } from './auth.controller.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
+import { awardCompletedPickup } from '../services/rewards.js'
 import { hasConfiguredOpeningSchedule, openingHoursLabel } from '../utils/openingSchedule.js'
 
 async function ownApplication(userId) {
@@ -350,45 +352,55 @@ export async function updatePartnerOrderStatus(req, res) {
     const completedAt = new Date()
 
     if (order.pickupAt > completedAt) {
-      throw new HttpError(
-        409,
-        'The pickup time has not started yet'
-      )
+      throw new HttpError(409, 'The pickup time has not started yet')
     }
 
     if (!pickupEnd || completedAt >= pickupEnd) {
-      throw new HttpError(
-        409,
-        'The pickup window has ended'
-      )
+      throw new HttpError(409, 'The pickup window has ended')
     }
 
     if (order.pickupCode !== pickupCode) {
       throw new HttpError(400, 'Incorrect pickup code')
     }
 
-    const updated = await Order.findOneAndUpdate(
-      {
-        _id: order._id,
-        partner: req.partner._id,
-        status: 'confirmed',
-        pickupCode,
-        pickupAt: { $lte: completedAt },
-      },
-      {
-        $set: {
-          status: 'completed',
-          completedAt,
-        },
-      },
-      { new: true }
-    )
+    const session = await mongoose.startSession()
+    let updated
+    let rewards = { pointsEarned: 0, bonusEarned: 0 }
 
-    if (!updated) {
-      throw new HttpError(
-        409,
-        'This order is no longer available for pickup'
-      )
+    try {
+      await session.withTransaction(async () => {
+        updated = await Order.findOneAndUpdate(
+          {
+            _id: order._id,
+            partner: req.partner._id,
+            status: 'confirmed',
+            pickupCode,
+            pickupAt: { $lte: completedAt },
+          },
+          {
+            $set: {
+              status: 'completed',
+              completedAt,
+            },
+          },
+          { new: true, session }
+        )
+
+        if (!updated) {
+          throw new HttpError(
+            409,
+            'This order is no longer available for pickup'
+          )
+        }
+
+        rewards = await awardCompletedPickup(
+          updated,
+          completedAt,
+          session
+        )
+      })
+    } finally {
+      await session.endSession()
     }
 
     return res.json({
@@ -397,6 +409,7 @@ export async function updatePartnerOrderStatus(req, res) {
         status: updated.status,
         completedAt: updated.completedAt,
       },
+      rewards,
     })
   }
 
@@ -441,6 +454,7 @@ export async function updatePartnerOrderStatus(req, res) {
         id: updated._id,
         status: updated.status,
       },
+
     })
   }
 
@@ -483,6 +497,15 @@ export async function updatePartnerOrderStatus(req, res) {
         { new: true, session },
       )
       if (!pickupSlot) throw new HttpError(409, 'The reserved pickup capacity could not be released')
+
+      if (order.voucher) {
+        const voucher = await Voucher.findOneAndUpdate(
+          { _id: order.voucher, customer: order.customer, status: 'redeemed', redeemedOrder: order._id },
+          { $set: { status: 'available' }, $unset: { redeemedOrder: 1, redeemedAt: 1 } },
+          { new: true, session },
+        )
+        if (!voucher) throw new HttpError(409, 'The voucher could not be returned')
+      }
     })
   } finally {
     await session.endSession()
