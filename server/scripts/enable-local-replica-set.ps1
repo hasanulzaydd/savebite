@@ -1,6 +1,23 @@
-#requires -RunAsAdministrator
-
 $ErrorActionPreference = 'Stop'
+
+# Elevate only when needed so the script can be started from a normal PowerShell window.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = [Security.Principal.WindowsPrincipal]::new($identity)
+$isAdministrator = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdministrator) {
+  $quotedScriptPath = '"' + $PSCommandPath + '"'
+  try {
+    $elevatedProcess = Start-Process -FilePath 'powershell.exe' `
+      -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File $quotedScriptPath" `
+      -Verb RunAs -Wait -PassThru
+  } catch {
+    throw 'Administrator approval was cancelled or unavailable. No MongoDB settings were changed.'
+  }
+  if ($elevatedProcess.ExitCode -ne 0) {
+    throw "The elevated setup failed with exit code $($elevatedProcess.ExitCode). Review its PowerShell window."
+  }
+  exit 0
+}
 
 $configPath = Join-Path $env:ProgramFiles 'MongoDB\Server\7.0\bin\mongod.cfg'
 $serviceName = 'MongoDB'

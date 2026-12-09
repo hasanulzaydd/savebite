@@ -89,6 +89,16 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
   - Verification: 28 server tests pass (6 new in `orderCancellation.test.js`); client lint and build pass.
   - Not verified: cancel needs MongoDB transactions (replica set or Atlas); nothing was run against a
     database or clicked through in a browser.
+- 2026-12-09 — Fixed the recurring local reservation transaction setup path:
+  - Added a cross-platform Docker Compose MongoDB 7.0 single-node replica set on port 27018 with
+    automatic, idempotent initialization and a persistent named data volume. New local `.env` files
+    point to that replica set. The Windows installed-service script now requests UAC elevation
+    instead of immediately failing when started from a normal PowerShell window.
+  - `techstack.md` documents the Docker-first workflow and the installed-service alternative.
+  - Not verified: Docker is unavailable in this environment, so the compose services and an
+    actual reservation transaction were not run. Existing `server/.env` still points to the
+    standalone service on port 27017; switch it to the example URI after starting Compose, or run
+    the Windows service setup script instead.
 - 2026-12-09 — Customer order history and cancellation:
   - Added active, completed, missed and cancelled status tabs to Your orders. Awaiting
     reservations can be cancelled from a confirmation step when at least one hour remains

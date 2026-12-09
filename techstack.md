@@ -47,10 +47,26 @@ savebite/
 
 ## Running locally
 
+The portable development database uses Docker Compose so reservations, cancellations and other
+transaction-backed features work consistently on Windows, macOS and Linux. Install Docker Desktop
+(Windows/macOS) or Docker Engine with the Compose plugin (Linux), then start MongoDB from the repo
+root:
+
+```bash
+docker compose up -d
+```
+
+Compose starts MongoDB on port `27018`, initializes the single-node `rs0` replica set, and keeps
+database files in a named volume. The `MONGODB_URI` in `server/.env.example` points to this local
+database. Do not use `docker compose down -v` unless you intend to erase its stored data.
+For an existing `server/.env`, set `MONGODB_URI` to
+`mongodb://127.0.0.1:27018/savebite?replicaSet=rs0` (copying `.env.example` is only needed when
+creating the file for the first time).
+
 ```bash
 # backend (http://localhost:5000, health check at /api/health)
 cd server
-cp .env.example .env   # fill in MONGODB_URI and JWT_SECRET
+cp .env.example .env   # set a private JWT_SECRET
 npm install
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
@@ -64,10 +80,12 @@ npm install
 npm run dev
 ```
 
-For local Windows development with the MongoDB service installed, run
-`server\scripts\enable-local-replica-set.ps1` from an elevated PowerShell once. It backs up the
-MongoDB config, enables the single-node `rs0` replica set, updates the local `server\.env` URI,
-and verifies transaction support without retaining test data. Restart the backend afterward.
+The Windows MongoDB service setup in `server\scripts\enable-local-replica-set.ps1` remains an
+alternative for developers who prefer their installed MongoDB server. Run it from PowerShell once
+and approve the UAC prompt. Before running it, set `MONGODB_URI` to
+`mongodb://127.0.0.1:27017/savebite`; the script backs up the service config, enables `rs0`, updates
+`server\.env`, and verifies transactions. Restart the backend afterward. Do not run this script
+when using the Docker Compose database above.
 
 ## Demo accounts
 
