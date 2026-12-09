@@ -6,9 +6,18 @@ import { User } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
+import {
+  CANCELLABLE_STATUSES,
+  CANCEL_CUTOFF_MS,
+  cancellationBlockReason,
+  getCancellationEligibility,
+  orderGroup,
+  orderLines,
+} from '../utils/orderCancellation.js'
 
 function customerOrderResponse(order, now) {
   const { canReview, reviewWindowEndsAt } = getReviewEligibility(order, now)
+  const { canCancel, cancelDeadline } = getCancellationEligibility(order, now)
   const items = order.items?.length
     ? order.items
     : [{ listing: order.listing, quantity: order.quantity, unitPrice: order.unitPrice }]
@@ -21,6 +30,11 @@ function customerOrderResponse(order, now) {
     totalSavings: order.totalSavings ?? calculateOrderSavings(items),
     pickupAt: order.pickupAt,
     completedAt: order.completedAt,
+    cancelledAt: order.cancelledAt,
+    group: orderGroup(order.status),
+    canCancel,
+    cancelDeadline,
+    lines: orderLines(order),
     partner: order.partner,
     items: order.items,
     rating: order.rating,
@@ -37,64 +51,73 @@ export async function listCustomerOrders(req, res) {
     .sort({ createdAt: -1 })
     .limit(100)
     .populate('partner', 'businessName businessType photoUrl area')
-    .populate('listing', 'originalPrice')
+    .populate('listing', 'itemName originalPrice')
     .populate('items.listing', 'itemName originalPrice')
     .lean()
 
   res.json({ orders: orders.map((order) => customerOrderResponse(order, now)) })
 }
 
+// PATCH /api/customer/orders/:id/cancel
+// Cancels an active or confirmed reservation up to 1 hour before pickup starts, returns each item's
+// quantity to its listing and frees one pickup-slot place, all in one transaction.
 export async function cancelCustomerOrder(req, res) {
+  const order = await Order.findOne({ _id: req.params.id, customer: req.user._id })
+  if (!order) throw new HttpError(404, 'Order not found')
+  const blockReason = cancellationBlockReason(order, new Date())
+  if (blockReason) throw new HttpError(409, blockReason)
+
   const session = await mongoose.startSession()
-  let cancelledOrder
+  let cancelled
   try {
     await session.withTransaction(async () => {
       const now = new Date()
-      const order = await Order.findOne({ _id: req.params.id, customer: req.user._id }).session(session)
-      if (!order) throw new HttpError(404, 'Order not found')
-      if (order.status !== 'active') throw new HttpError(409, 'Only awaiting reservations can be cancelled')
-      if (order.pickupAt.getTime() - now.getTime() < 60 * 60 * 1000) {
-        throw new HttpError(409, 'Reservations can be cancelled until 1 hour before pickup')
-      }
+      // The status and time checks sit in the filter, so a double click or a partner action
+      // at the same moment can only cancel (and restock) once.
+      cancelled = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          customer: req.user._id,
+          status: { $in: CANCELLABLE_STATUSES },
+          pickupAt: { $gte: new Date(now.getTime() + CANCEL_CUTOFF_MS) },
+        },
+        { $set: { status: 'cancelled', cancelledAt: now } },
+        { new: true, session },
+      )
+      if (!cancelled) throw new HttpError(409, 'This reservation can no longer be cancelled')
 
-      const items = order.items?.length
-        ? order.items
-        : [{ listing: order.listing, quantity: order.quantity }]
-      for (const item of items) {
-        const listing = await Listing.findById(item.listing).session(session)
-        if (!listing) continue
-        listing.quantity += item.quantity
-        if (listing.status === 'soldOut' && listing.pickupEnd > now) {
+      for (const line of orderLines(order)) {
+        const listing = await Listing.findOneAndUpdate(
+          {
+            _id: line.listingId,
+            status: { $in: ['active', 'paused', 'soldOut'] },
+            pickupEnd: { $gt: now },
+          },
+          { $inc: { quantity: line.quantity } },
+          { new: true, session },
+        )
+        if (!listing) throw new HttpError(409, 'Reserved food can no longer be returned to available stock')
+        if (listing.status === 'soldOut') {
           listing.status = 'active'
           listing.closedAt = undefined
+          await listing.save({ session })
         }
-        await listing.save({ session })
       }
 
-      order.status = 'cancelled'
-      await order.save({ session })
-
-      // One customer occupies one shared shop slot even if their cart made several orders.
-      const remainingAtSlot = await Order.exists({
-        _id: { $ne: order._id },
-        customer: order.customer,
-        partner: order.partner,
-        pickupAt: order.pickupAt,
-        status: { $in: ['active', 'confirmed'] },
-      }).session(session)
-      if (!remainingAtSlot) {
-        await PartnerPickupSlot.updateOne(
-          { partner: order.partner, startsAt: order.pickupAt, reservedCount: { $gt: 0 } },
-          { $inc: { reservedCount: -1 } },
-          { session },
-        )
-      }
-      cancelledOrder = order
+      // Every order takes one place in the shop's slot when it is reserved (see reserveItems),
+      // so every cancelled order gives exactly one place back.
+      const pickupSlot = await PartnerPickupSlot.findOneAndUpdate(
+        { partner: order.partner, startsAt: order.pickupAt, reservedCount: { $gt: 0 } },
+        { $inc: { reservedCount: -1 } },
+        { new: true, session },
+      )
+      if (!pickupSlot) throw new HttpError(409, 'The reserved pickup capacity could not be released')
     })
   } finally {
     await session.endSession()
   }
-  res.json({ order: { id: cancelledOrder._id, status: cancelledOrder.status } })
+
+  res.json({ order: { id: cancelled._id, status: cancelled.status, cancelledAt: cancelled.cancelledAt } })
 }
 
 export async function submitOrderReview(req, res) {

@@ -65,7 +65,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals are counted, orders split by all six statuses |
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
-| M2.3 | Order History & Cancellation | 🔄 | Customer status tabs and transactional cancellation are implemented; same-partner reorder and runtime verification remain |
+| M2.3 | Order History & Cancellation | 🔄 | Status tabs, transactional cancel (active or confirmed, up to 1 h before pickup, restores stock and slot place once, stores `cancelledAt`) and same-shop Reorder are coded; needs a run against a MongoDB replica set before ✅ |
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | ⏳ | |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
@@ -77,6 +77,18 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-09 — M2.3 fixes after review of the merged code:
+  - Cancel now works for active **and** confirmed reservations (server decides via `canCancel`), records
+    `cancelledAt`, and always frees one pickup-slot place (the old "skip if the customer has another
+    order in the slot" rule leaked capacity, because reservation adds one place per order).
+  - Added **Reorder** on completed, missed, cancelled and rejected orders: adds what is still available
+    from the same shop to the cart (matching a closed listing by shop and item name), skips items with a
+    saved allergen, and reports what was unavailable. Order cards show the cancel deadline.
+  - Removed stray unused files that had been added under `server/` (React pages and components, a second
+    `Order` model, old controller and routes).
+  - Verification: 28 server tests pass (6 new in `orderCancellation.test.js`); client lint and build pass.
+  - Not verified: cancel needs MongoDB transactions (replica set or Atlas); nothing was run against a
+    database or clicked through in a browser.
 - 2026-12-09 — Customer order history and cancellation:
   - Added active, completed, missed and cancelled status tabs to Your orders. Awaiting
     reservations can be cancelled from a confirmation step when at least one hour remains

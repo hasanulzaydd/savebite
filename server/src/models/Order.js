@@ -26,6 +26,7 @@ const orderSchema = new mongoose.Schema(
     pickupCode: { type: String, required: true, match: /^\d{6}$/ },
     status: { type: String, enum: ORDER_STATUSES, default: 'active', index: true },
     completedAt: Date,
+    cancelledAt: Date,
     rating: { type: Number, min: 1, max: 5 },
     review: { type: String, trim: true, maxlength: 500 },
     reviewedAt: Date,

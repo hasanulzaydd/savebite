@@ -127,7 +127,7 @@ function ReviewForm({ order, partnerName, onSubmitted }) {
   )
 }
 
-function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false, onCancel, cancelPending = false, cancelling, cancelError, onCancelConfirm, onCancelDismiss }) {
+function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false, onReorder, onCancel, cancelPending = false, cancelling, cancelError, onCancelConfirm, onCancelDismiss }) {
   const partnerName = order.partner?.businessName || 'SaveBite partner'
   const items = order.items?.length
     ? order.items.map((item) => `${item.listing?.itemName || 'Food item'} × ${item.quantity}`)
@@ -154,7 +154,10 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
       {order.pickupCode && ['active', 'confirmed'].includes(order.status) && (
         <p className="text-small text-muted">Pickup code: <strong className="text-ink">{order.pickupCode}</strong></p>
       )}
-      {order.status === 'active' && new Date(order.pickupAt).getTime() - Date.now() >= 60 * 60 * 1000 && (
+      {order.status === 'cancelled' && order.cancelledAt && (
+        <p className="text-small text-muted">Cancelled {formatDhakaDateTime(order.cancelledAt)}. The food was returned to the shop.</p>
+      )}
+      {onCancel && order.canCancel && (
         <div className="space-y-2">
           {cancelPending ? (
             <>
@@ -168,8 +171,14 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
           ) : (
             <Button variant="secondary" onClick={onCancel}>Cancel reservation</Button>
           )}
-          <p className="text-small text-muted">Cancel at least 1 hour before pickup.</p>
+          <p className="text-small text-muted">Free cancellation until {formatDhakaDateTime(order.cancelDeadline)}.</p>
         </div>
+      )}
+      {onCancel && !order.canCancel && ['active', 'confirmed'].includes(order.status) && (
+        <p className="text-small text-muted">Cancellation closed (less than 1 hour before pickup).</p>
+      )}
+      {onReorder && ['completed', 'noShow', 'cancelled', 'rejected'].includes(order.status) && (
+        <Button variant="secondary" onClick={() => onReorder(order)}>Reorder</Button>
       )}
       {showReviewDetails && order.status === 'completed' && order.rating == null && order.canReview && (
         <ReviewForm order={order} partnerName={partnerName} onSubmitted={onReviewSubmitted} />
@@ -366,6 +375,7 @@ export default function CustomerDashboard() {
   const [cancellingOrder, setCancellingOrder] = useState(false)
   const [cancelError, setCancelError] = useState('')
   const [cancelNotice, setCancelNotice] = useState('')
+  const [reorderNotice, setReorderNotice] = useState(null)
 
   // Filters only apply on the search page; Home and Shops always show everything.
   // Waiting 300 ms after the last change keeps typing from firing one request per key.
@@ -416,6 +426,62 @@ export default function CustomerDashboard() {
       setCancelError(error.message)
     } finally {
       setCancellingOrder(false)
+    }
+  }
+
+  // Reorder = put what is still available from a past order, from the same shop, into the cart.
+  // A closed listing is matched by shop and item name; the customer then reviews the cart and reserves.
+  function reorder(order) {
+    const partnerId = String(order.partner?._id || order.partner?.id || '')
+    const shopName = order.partner?.businessName || 'this shop'
+    const added = []
+    const unavailable = []
+    const allergic = []
+    let pickupAt = ''
+
+    for (const line of order.lines || []) {
+      const listing = listings.find((candidate) => String(candidate.id) === line.listingId)
+        || listings.find((candidate) => (
+          String(candidate.partner._id || candidate.partner.id) === partnerId
+          && candidate.itemName.trim().toLowerCase() === line.itemName.trim().toLowerCase()
+        ))
+      const slots = listing?.slots.filter((slot) => !slot.isFull) || []
+      if (!listing || slots.length === 0) {
+        unavailable.push(line.itemName)
+        continue
+      }
+      if (allergenConflicts(listing, user.dietaryPreferences).length) {
+        allergic.push(line.itemName)
+        continue
+      }
+      // Keep every item on one pickup time when its slots allow it, so the cart makes a single order.
+      const slot = slots.find((candidate) => candidate.startsAt === pickupAt) || slots[0]
+      pickupAt ||= slot.startsAt
+      updateCart({
+        listingId: String(listing.id),
+        itemName: listing.itemName,
+        photoUrl: listing.photoUrl,
+        quantity: Math.max(1, Math.min(line.quantity, listing.quantity, maxQuantity)),
+        pickupAt: new Date(slot.startsAt).toISOString(),
+        unitPrice: listing.salePrice,
+        partner: listing.partner,
+        partnerId,
+      })
+      added.push(listing.itemName)
+    }
+
+    const problems = [
+      unavailable.length ? `Not available right now: ${unavailable.join(', ')}.` : '',
+      allergic.length ? `Not added because it contains an allergen you saved: ${allergic.join(', ')}. Add it from the shop page after reading the warning.` : '',
+    ].filter(Boolean).join(' ')
+
+    if (added.length === 0) {
+      setReorderNotice({ tone: 'warning', message: `Nothing from this order can be added right now. ${problems}`.trim(), browse: true, shopName })
+    } else {
+      setReorderNotice({
+        tone: problems ? 'warning' : 'success',
+        message: `Added ${added.join(', ')} from ${shopName} to your cart. Choose pickup times and reserve in the cart. ${problems}`.trim(),
+      })
     }
   }
 
@@ -567,6 +633,16 @@ export default function CustomerDashboard() {
         <Alert>{ordersError}</Alert>
         {isOrdersView && <>
           <Alert tone="success">{cancelNotice}</Alert>
+          <Alert tone={reorderNotice?.tone || 'info'}>
+            {reorderNotice && (
+              <>
+                {reorderNotice.message}
+                {reorderNotice.browse && (
+                  <> <Link to="/customer/shops" className="font-medium underline">Browse {reorderNotice.shopName} and other shops</Link></>
+                )}
+              </>
+            )}
+          </Alert>
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Order history">
             {[
               ['active', 'Active'], ['completed', 'Completed'], ['missed', 'Missed'], ['cancelled', 'Cancelled'], ['rejected', 'Rejected'],
@@ -596,6 +672,7 @@ export default function CustomerDashboard() {
                 order={order}
                 onReviewSubmitted={loadOrders}
                 showReviewDetails={isReviewsView}
+                onReorder={isOrdersView ? reorder : undefined}
                 onCancel={isOrdersView ? () => { setCancelOrderId(order.id); setCancelError('') } : undefined}
                 cancelPending={isOrdersView && cancelOrderId === order.id}
                 cancelling={cancellingOrder}
