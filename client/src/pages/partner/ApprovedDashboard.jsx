@@ -199,6 +199,7 @@ function ListingCard({ listing, onEdit, onStatusChange, busy }) {
 
 function PartnerOrderCard({ order, onStatusChange, busy }) {
   const [confirmReject, setConfirmReject] = useState(false)
+  const [pickupCode, setPickupCode] = useState('')
   const items = order.items?.length
     ? order.items.map((item) => `${item.listing?.itemName || 'Food item'} × ${item.quantity}`)
     : [`${order.quantity} item${order.quantity === 1 ? '' : 's'}`]
@@ -207,7 +208,9 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
     <div className="space-y-3 rounded-md bg-surface-sunken p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-label">Order · {order.pickupCode}</h3>
+          <h3 className="text-label">
+            Order · {order._id.slice(-6).toUpperCase()}
+          </h3>
           <p className="text-small text-muted">{order.customer?.name || 'Customer'} · Pickup {formatDate(order.pickupAt)}</p>
         </div>
         <StatusBadge status={order.status} tone="olive" />
@@ -217,7 +220,12 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
       </ul>
       <p className="text-small text-muted">Total {formatMoney(order.totalPrice ?? order.unitPrice * order.quantity)}</p>
       {order.status === 'active' && <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" loading={busy} onClick={() => onStatusChange(order, 'confirmed')}>
+        <Button
+          variant="secondary"
+          loading={busy}
+          disabled={!order.canConfirm}
+          onClick={() => onStatusChange(order, 'confirmed')}
+        >
           Confirm order
         </Button>
         {order.canReject && !confirmReject && (
@@ -237,15 +245,69 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
           </div>
         )}
       </div>}
-      {order.status === 'confirmed' && (
-        <Button
-          variant="secondary"
-          loading={busy}
-          disabled={!order.canComplete}
-          onClick={() => onStatusChange(order, 'completed')}
-        >
-          {order.canComplete ? 'Mark picked up' : 'Available after pickup time'}
-        </Button>
+      {order.status === 'confirmed' && !order.canNoShow && (
+        <div className="space-y-3">
+          <label
+            htmlFor={`pickup-${order._id}`}
+            className="block text-label"
+          >
+            Customer pickup code
+          </label>
+
+          <input
+            id={`pickup-${order._id}`}
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            placeholder="Enter 6-digit code"
+            value={pickupCode}
+            disabled={busy || !order.canComplete}
+            onChange={(e) =>
+              setPickupCode(
+                e.target.value.replace(/\D/g, '').slice(0, 6)
+              )
+            }
+            className="w-full rounded-md border bg-surface p-3"
+          />
+
+          <Button
+            variant="secondary"
+            loading={busy}
+            disabled={
+              !order.canComplete ||
+              pickupCode.length !== 6
+            }
+            onClick={() =>
+              onStatusChange(order, 'completed', pickupCode)
+            }
+          >
+            Verify pickup code
+          </Button>
+
+          {!order.canComplete && (
+            <p className="text-small text-muted">
+              Pickup verification is not currently available.
+            </p>
+          )}
+        </div>
+      )}
+
+      {order.canNoShow && (
+        <div className="space-y-2">
+          <p className="text-small text-muted">
+            The pickup window has ended.
+            Marking this order as No-Show will not return its
+            items to available stock.
+          </p>
+
+          <Button
+            variant="secondary"
+            loading={busy}
+            onClick={() => onStatusChange(order, 'noShow')}
+          >
+            Mark as No-Show
+          </Button>
+        </div>
       )}
       {order.status === 'completed' && order.rating != null && (
         <div className="rounded-md bg-surface p-3 text-small">
@@ -391,16 +453,30 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
     }
   }
 
-  async function onOrderStatusChange(order, status) {
+  async function onOrderStatusChange(
+    order,
+    status,
+    pickupCode
+  ) {
     setBusyOrderId(order._id)
     setLoadError('')
+
     try {
-      await api(`/api/partner/orders/${order._id}/status`, { method: 'PATCH', body: { status } })
+      await api(`/api/partner/orders/${order._id}/status`, {
+        method: 'PATCH',
+        body: {
+          status,
+          ...(status === 'completed' ? { pickupCode } : {}),
+        },
+      })
+
       const notices = {
         confirmed: 'Order confirmed.',
-        completed: 'Order marked picked up. The customer can review it after pickup.',
+        completed: 'Pickup verified. Order completed successfully.',
         rejected: 'Order rejected and its items returned to available stock.',
+        noShow: 'Order marked as No-Show. Stock was not returned.',
       }
+
       setNotice(notices[status])
       await loadWorkspace()
     } catch (error) {

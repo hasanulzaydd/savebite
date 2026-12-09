@@ -6,8 +6,23 @@ export const reviewSchema = z.object({
 })
 
 export const partnerOrderStatusSchema = z.object({
-  status: z.enum(['confirmed', 'completed', 'rejected']),
-})
+  status: z.enum([
+    'confirmed',
+    'completed',
+    'rejected',
+    'noShow',
+  ]),
+  pickupCode: z.string().regex(
+    /^\d{6}$/,
+    'Pickup code must contain exactly 6 digits'
+  ).optional(),
+}).refine(
+  (data) => data.status !== 'completed' || !!data.pickupCode,
+  {
+    message: 'Pickup code is required to complete an order',
+    path: ['pickupCode'],
+  }
+)
 
 export const cancelOrderSchema = z.object({
   reason: z.string().trim().max(200, 'Cancellation reason must be 200 characters or fewer').optional().default(''),

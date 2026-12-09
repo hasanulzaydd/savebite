@@ -274,28 +274,63 @@ export async function listPartnerReviews(req, res) {
 
 export async function listPartnerOrders(req, res) {
   const now = new Date()
-  const orders = await Order.find({ partner: req.partner._id })
-    .sort({ pickupAt: -1 })
-    .limit(100)
+
+  const orders = await Order.find({
+    partner: req.partner._id,
+  })
+    .sort({ pickupAt: 1 })
+    .select('-pickupCode')
     .populate('customer', 'name')
-    .populate('items.listing', 'itemName')
+    .populate('listing', 'itemName pickupEnd')
+    .populate('items.listing', 'itemName pickupEnd')
     .lean()
+
   res.json({
-    orders: orders.map((order) => ({
-      ...order,
-      canConfirm: order.status === 'active',
-      canReject: order.status === 'active' && order.pickupAt > now,
-      canComplete: order.status === 'confirmed' && order.pickupAt <= now,
-    })),
+    orders: orders.map((order) => {
+      const pickupEnd = order.listing?.pickupEnd
+      const expired = pickupEnd
+        ? new Date(pickupEnd) <= now
+        : false
+
+      return {
+        ...order,
+        canConfirm:
+          order.status === 'active' && !expired,
+
+        canReject:
+          order.status === 'active' &&
+          order.pickupAt > now,
+
+        canComplete:
+          order.status === 'confirmed' &&
+          order.pickupAt <= now &&
+          !expired &&
+          !!pickupEnd,
+
+        canNoShow:
+          ['active', 'confirmed'].includes(order.status) &&
+          expired,
+      }
+    }),
   })
 }
 
 export async function updatePartnerOrderStatus(req, res) {
-  const { status } = req.body
+  const { status, pickupCode } = req.body
   const order = await Order.findOne({ _id: req.params.id, partner: req.partner._id })
   if (!order) throw new HttpError(404, 'Order not found')
+  const listing = await Listing.findById(order.listing)
+    .select('pickupEnd')
+    .lean()
+
+  const pickupEnd = listing?.pickupEnd
+    ? new Date(listing.pickupEnd)
+    : null
 
   if (status === 'confirmed') {
+    if (!pickupEnd || pickupEnd <= new Date()) {
+      throw new HttpError(409, 'The pickup window has ended')
+    }
     if (order.status !== 'active') throw new HttpError(409, 'Only awaiting orders can be confirmed')
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, partner: req.partner._id, status: 'active' },
@@ -307,28 +342,119 @@ export async function updatePartnerOrderStatus(req, res) {
   }
 
   if (status === 'completed') {
-    if (order.status !== 'confirmed') throw new HttpError(409, 'Only confirmed orders can be marked picked up')
+    if (order.status !== 'confirmed') {
+      throw new HttpError(
+        409,
+        'Only confirmed orders can be marked picked up'
+      )
+    }
+
     const completedAt = new Date()
-    if (order.pickupAt > completedAt) throw new HttpError(409, 'An order can only be marked picked up after its pickup time')
+
+    if (order.pickupAt > completedAt) {
+      throw new HttpError(409, 'The pickup time has not started yet')
+    }
+
+    if (!pickupEnd || completedAt >= pickupEnd) {
+      throw new HttpError(409, 'The pickup window has ended')
+    }
+
+    if (order.pickupCode !== pickupCode) {
+      throw new HttpError(400, 'Incorrect pickup code')
+    }
+
     const session = await mongoose.startSession()
     let updated
     let rewards = { pointsEarned: 0, bonusEarned: 0 }
+
     try {
       await session.withTransaction(async () => {
         updated = await Order.findOneAndUpdate(
-          { _id: order._id, partner: req.partner._id, status: 'confirmed', pickupAt: { $lte: completedAt } },
-          { $set: { status: 'completed', completedAt } },
-          { new: true, session },
+          {
+            _id: order._id,
+            partner: req.partner._id,
+            status: 'confirmed',
+            pickupCode,
+            pickupAt: { $lte: completedAt },
+          },
+          {
+            $set: {
+              status: 'completed',
+              completedAt,
+            },
+          },
+          { new: true, session }
         )
-        if (!updated) throw new HttpError(409, 'This order is no longer available to mark picked up')
-        rewards = await awardCompletedPickup(updated, completedAt, session)
+
+        if (!updated) {
+          throw new HttpError(
+            409,
+            'This order is no longer available for pickup'
+          )
+        }
+
+        rewards = await awardCompletedPickup(
+          updated,
+          completedAt,
+          session
+        )
       })
     } finally {
       await session.endSession()
     }
+
     return res.json({
-      order: { id: updated._id, status: updated.status, completedAt: updated.completedAt },
+      order: {
+        id: updated._id,
+        status: updated.status,
+        completedAt: updated.completedAt,
+      },
       rewards,
+    })
+  }
+
+  if (status === 'noShow') {
+    if (!['active', 'confirmed'].includes(order.status)) {
+      throw new HttpError(
+        409,
+        'Only pending or confirmed orders can be marked No-Show'
+      )
+    }
+
+    if (!pickupEnd || new Date() < pickupEnd) {
+      throw new HttpError(
+        409,
+        'The pickup window has not ended yet'
+      )
+    }
+
+    const updated = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        partner: req.partner._id,
+        status: { $in: ['active', 'confirmed'] },
+      },
+      {
+        $set: {
+          status: 'noShow',
+        },
+      },
+      { new: true }
+    )
+
+    if (!updated) {
+      throw new HttpError(
+        409,
+        'This order can no longer be marked No-Show'
+      )
+    }
+
+    return res.json({
+      order: {
+        id: updated._id,
+        status: updated.status,
+      },
+
     })
   }
 
