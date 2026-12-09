@@ -64,15 +64,15 @@ For an existing `server/.env`, set `MONGODB_URI` to
 creating the file for the first time).
 
 ```bash
-# one-time local setup (creates server/.env with a private JWT_SECRET and starts MongoDB)
+# optional: setup separately before seeding; npm run dev does this automatically
 cd server
 npm install
 npm run setup
-
-# backend (http://localhost:5000, health check at /api/health)
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
 npm run seed:reviews-demo # optional: extra Analytics Demo Bakery items and unrated picked-up orders
+
+# backend (http://localhost:5000, health check at /api/health)
 npm run dev
 
 # frontend (http://localhost:5173)
@@ -89,7 +89,8 @@ and approve the UAC prompt. Before running it, set `MONGODB_URI` to
 `server\.env`, and verifies transactions. Restart the backend afterward. Do not run this script
 when using the Docker Compose database above.
 
-`npm run setup` requires Node.js 20+. With the example or old standalone local URI, it starts the
+`npm run dev` automatically runs `npm run setup` first. The setup command requires Node.js 20+.
+With the example or old standalone local URI, it starts the
 Docker replica set when Docker Compose is available. On Windows, if Docker is unavailable but a
 MongoDB service is installed, it configures that service instead and requests UAC approval. On
 macOS/Linux, install Docker Compose or configure Atlas. The command preserves a private JWT

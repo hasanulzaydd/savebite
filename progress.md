@@ -95,7 +95,8 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     point to that replica set. The Windows installed-service script now requests UAC elevation
     instead of immediately failing when started from a normal PowerShell window.
   - Added `npm run setup` to create a local env file with a generated JWT secret and start Compose.
-    On Windows it falls back to the installed MongoDB service when Compose is unavailable; that
+    `npm run dev` now runs setup automatically before starting nodemon. On Windows setup falls
+    back to the installed MongoDB service when Compose is unavailable; that
     service setup now reads the config path from the registered service command instead of assuming
     MongoDB 7.0. The backend requires both configuration values and checks for replica-set/mongos
     support on startup, with an actionable message for standalone MongoDB. `techstack.md` documents
