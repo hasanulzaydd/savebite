@@ -18,6 +18,7 @@ const NAV = {
     { to: '/customer/shops', label: 'Shops & Restaurants', icon: 'store' },
     { to: '/customer/orders', label: 'Your orders', icon: 'doc' },
     { to: '/customer/reviews', label: 'Reviews', icon: 'doc' },
+    { to: '/customer/rewards', label: 'Rewards', icon: 'star' },
     { to: '/customer/profile', label: 'Profile', icon: 'user' },
   ],
   partner: [

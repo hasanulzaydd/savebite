@@ -10,7 +10,8 @@
     "test": "node --test",
     "seed:admin": "node src/scripts/seedAdmin.js",
     "seed:demo": "node src/scripts/seedDemo.js",
-    "seed:reviews-demo": "node src/scripts/seedReviewDemo.js"
+    "seed:reviews-demo": "node src/scripts/seedReviewDemo.js",
+    "seed:rewards-demo": "node src/scripts/seedRewardsDemo.js"
   },
   "engines": {
     "node": ">=20"

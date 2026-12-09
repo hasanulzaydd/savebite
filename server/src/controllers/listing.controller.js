@@ -7,11 +7,13 @@ import { PickupSlot } from '../models/PickupSlot.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { getSettings } from '../models/Settings.js'
 import { User } from '../models/User.js'
+import { Voucher } from '../models/Voucher.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
 import { ensurePartnerPickupSlot, getPickupSlotsForListings } from '../services/pickupSlots.js'
 import { HttpError } from '../utils/httpError.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
 import { hasConfiguredOpeningSchedule } from '../utils/openingSchedule.js'
+import { pickVoucherTarget, voucherDiscountFor } from '../utils/rewardRules.js'
 import { buildAreaFilter, buildListingFilter, slotsForPickupTime, withListingDefaults } from '../utils/listingSearch.js'
 
 function idString(value) {
@@ -148,7 +150,7 @@ export async function listAvailableListings(req, res) {
   })
 }
 
-async function reserveItems(customerId, cartItems) {
+async function reserveItems(customerId, cartItems, voucherId) {
   await closeUnavailableListings()
   const settings = await getSettings()
   for (const item of cartItems) {
@@ -165,6 +167,7 @@ async function reserveItems(customerId, cartItems) {
   try {
     await session.withTransaction(async () => {
       orders = []
+      const drafts = []
       const now = new Date()
       const listingIds = cartItems.map((item) => item.listingId)
       const listings = await Listing.find({ _id: { $in: listingIds } }).session(session)
@@ -269,6 +272,24 @@ async function reserveItems(customerId, cartItems) {
           pickupAt: group.pickupAt,
           pickupCode: String(randomInt(100000, 1000000)),
         })
+        drafts.push(order)
+      }
+
+      // A reward voucher goes on the order with the biggest total. If the transaction fails the voucher
+      // is not marked used, because the whole transaction is rolled back.
+      if (voucherId) {
+        const target = pickVoucherTarget(drafts)
+        const voucher = await Voucher.findOneAndUpdate(
+          { _id: voucherId, customer: customerId, status: 'available' },
+          { $set: { status: 'used', usedAt: now, usedOrder: target._id } },
+          { new: true, session },
+        )
+        if (!voucher) throw new HttpError(409, 'This voucher is no longer available')
+        target.voucher = voucher._id
+        target.voucherDiscount = voucherDiscountFor(voucher.value, target.totalPrice)
+      }
+
+      for (const order of drafts) {
         await order.save({ session })
         orders.push(order)
       }
@@ -288,6 +309,7 @@ function orderResponse(order) {
     unitPrice: order.unitPrice,
     totalPrice: order.totalPrice,
     totalSavings: order.totalSavings ?? 0,
+    voucherDiscount: order.voucherDiscount ?? 0,
     pickupAt: order.pickupAt,
     status: order.status,
     items: order.items,
@@ -295,7 +317,7 @@ function orderResponse(order) {
 }
 
 export async function createCartReservation(req, res) {
-  const orders = await reserveItems(req.user._id, req.body.items)
+  const orders = await reserveItems(req.user._id, req.body.items, req.body.voucherId)
   res.status(201).json({ orders: orders.map(orderResponse) })
 }
 

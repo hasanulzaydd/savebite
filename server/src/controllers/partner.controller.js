@@ -7,6 +7,7 @@ import { HttpError } from '../utils/httpError.js'
 import { calculateSalePrice, expiryEnd, reportDateRange } from '../utils/listingRules.js'
 import { getPickupSlotsForListings, saveListingPickupSlots } from '../services/pickupSlots.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
+import { awardPickupPoints, releaseVoucherForOrder } from '../services/rewards.js'
 import { partnerSummary } from './auth.controller.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { hasConfiguredOpeningSchedule, openingHoursLabel } from '../utils/openingSchedule.js'
@@ -314,6 +315,12 @@ export async function updatePartnerOrderStatus(req, res) {
       { new: true },
     )
     if (!updated) throw new HttpError(409, 'This order is no longer available to mark picked up')
+    // Plus customers earn reward points. A failure here must not undo the pickup itself.
+    try {
+      await awardPickupPoints(updated)
+    } catch (error) {
+      console.error('Could not award reward points', error)
+    }
     return res.json({ order: { id: updated._id, status: updated.status, completedAt: updated.completedAt } })
   }
 
@@ -356,6 +363,7 @@ export async function updatePartnerOrderStatus(req, res) {
         { new: true, session },
       )
       if (!pickupSlot) throw new HttpError(409, 'The reserved pickup capacity could not be released')
+      await releaseVoucherForOrder(order._id, session)
     })
   } finally {
     await session.endSession()

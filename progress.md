@@ -69,7 +69,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | ⏳ | |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
-| M3.3 | Reward Points | ⏳ | |
+| M3.3 | Reward Points | 🔄 | Plus customers earn 10 pts per completed pickup and a repeating 20-pt bonus for 3 pickups in 7 days; points convert to vouchers at the admin rate; a voucher is chosen in the cart. Coded and unit-tested; needs a run against a MongoDB replica set before ✅ |
 | M3.4 | Fraud Detection & Account Blocking | ⏳ | |
 | M3.5 | Notifications & Email Reminders | ⏳ | |
 | M3.6 | Food Quality Report & Disputes | ⏳ | |
@@ -245,6 +245,25 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     Partner routes show only their selected section, Dashboard shows the combined view, and logout
     is top-right on desktop and mobile.
     Customer and partner demo credentials were verified against the local login API.
+    - 2026-12-09 — M3.3 Reward Points implemented (branch `feature/reward-points-m3f2`, builds on the M2.3 fixes):
+  - Server: `RewardTransaction` ledger and `Voucher` models, `User.rewardPoints`, `Order.voucher` /
+    `voucherDiscount`; `GET /api/customer/rewards` and `POST /api/customer/rewards/redeem`;
+    points are awarded when a partner marks an order picked up (Plus customers only, once per order);
+    cart reservation accepts an optional `voucherId`; a voucher returns when its order is cancelled or
+    rejected. Rules live in `utils/rewardRules.js`.
+  - Client: Rewards page (`/customer/rewards`, "Rewards" in the sidebar) with balance, bonus progress,
+    convert form, vouchers and history; voucher picker in the cart; order cards show the discount and the
+    amount due; the partner order card shows what to collect.
+  - Decisions made (defaults, change if the team disagrees): the bonus repeats and each pickup counts toward
+    one bonus only; both earning and converting need the Plus plan; a voucher is used on the order with the
+    biggest total, any excess is not carried over; SaveBite pays the voucher amount, so partner revenue
+    (`totalPrice`) is unchanged and the customer pays `totalPrice − voucherDiscount` at pickup; a no-show
+    forfeits the voucher.
+  - Verification: 38 server tests pass (10 new for the rules, 4 for the award logic with mocked database
+    calls); client lint and build pass; server modules import cleanly.
+  - Not verified: nothing ran against MongoDB or in a browser. Plus plans cannot be bought yet (M2.2), so
+    `npm run seed:demo` creates `plus@savebite.test` and `npm run seed:rewards-demo` adds 250 starter points.
+
 - 2026-12-08 — M3.2 review and rating implemented:
   - Customers can review only their own completed orders from pickup time through 7 days later.
     Ratings are 1–5 stars; a trimmed review is required and limited to 500 characters. An atomic

@@ -216,6 +216,12 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
       <p className="text-small text-muted">Total {formatMoney(order.totalPrice ?? order.unitPrice * order.quantity)}</p>
+      {order.voucherDiscount > 0 && (
+        <p className="text-small text-muted">
+          Customer reward voucher −{formatMoney(order.voucherDiscount)}. Collect{' '}
+          <strong className="text-ink">{formatMoney((order.totalPrice ?? 0) - order.voucherDiscount)}</strong> at pickup; SaveBite covers the voucher amount.
+        </p>
+      )}
       {order.status === 'active' && <div className="flex flex-wrap gap-3">
         <Button variant="secondary" loading={busy} onClick={() => onStatusChange(order, 'confirmed')}>
           Confirm order
