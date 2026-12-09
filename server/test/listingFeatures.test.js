@@ -160,12 +160,55 @@ test('calculates savings from original-price snapshots and tolerates legacy item
 })
 
 test('validates partner order status transitions', () => {
-  assert.equal(partnerOrderStatusSchema.safeParse({ status: 'confirmed' }).success, true)
-  assert.equal(partnerOrderStatusSchema.safeParse({ status: 'completed' }).success, true)
-  assert.equal(partnerOrderStatusSchema.safeParse({ status: 'rejected' }).success, true)
-  assert.equal(partnerOrderStatusSchema.safeParse({ status: 'active' }).success, false)
-})
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({ status: 'confirmed' }).success,
+    true
+  )
 
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({
+      status: 'completed',
+      pickupCode: '123456',
+    }).success,
+    true
+  )
+
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({ status: 'completed' }).success,
+    false
+  )
+
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({
+      status: 'completed',
+      pickupCode: '12345',
+    }).success,
+    false
+  )
+
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({
+      status: 'completed',
+      pickupCode: 'abcdef',
+    }).success,
+    false
+  )
+
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({ status: 'rejected' }).success,
+    true
+  )
+
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({ status: 'noShow' }).success,
+    true
+  )
+
+  assert.equal(
+    partnerOrderStatusSchema.safeParse({ status: 'active' }).success,
+    false
+  )
+})
 test('validates review ratings and short review text', () => {
   const valid = { rating: 5, review: 'Fresh food and friendly service.' }
   assert.equal(reviewSchema.safeParse(valid).success, true)
