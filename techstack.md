@@ -89,13 +89,15 @@ and approve the UAC prompt. Before running it, set `MONGODB_URI` to
 `server\.env`, and verifies transactions. Restart the backend afterward. Do not run this script
 when using the Docker Compose database above.
 
-`npm run setup` requires Node.js 20+. With the example or old standalone local URI, it also
-requires Docker Compose and starts the local replica set. It preserves a private JWT secret and
-custom database URI, replaces the public example JWT value, and switches the old standalone
-localhost URI to the Docker replica set. If `MONGODB_URI` is set to Atlas or another custom
-deployment, it keeps that URI and skips Docker. The backend checks MongoDB at startup and stops
-with setup guidance if the selected deployment is standalone, because reservations and
-cancellations require transactions.
+`npm run setup` requires Node.js 20+. With the example or old standalone local URI, it starts the
+Docker replica set when Docker Compose is available. On Windows, if Docker is unavailable but a
+MongoDB service is installed, it configures that service instead and requests UAC approval. On
+macOS/Linux, install Docker Compose or configure Atlas. The command preserves a private JWT
+secret and custom database URI, replaces the public example JWT value, and switches an old
+standalone localhost URI to the transaction-capable local database. If `MONGODB_URI` is set to
+Atlas or another custom deployment, it keeps that URI and skips local database setup. The backend
+checks MongoDB at startup and stops with setup guidance if the selected deployment is standalone,
+because reservations and cancellations require transactions.
 
 ## Demo accounts
 

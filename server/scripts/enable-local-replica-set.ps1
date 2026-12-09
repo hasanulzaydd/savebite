@@ -19,22 +19,34 @@ if (-not $isAdministrator) {
   exit 0
 }
 
-$configPath = Join-Path $env:ProgramFiles 'MongoDB\Server\7.0\bin\mongod.cfg'
 $serviceName = 'MongoDB'
 $serverDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $envPath = Join-Path $serverDir '.env'
 $replicaSetName = 'rs0'
+
+$serviceInfo = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
+if (-not $serviceInfo) {
+  throw "The $serviceName Windows service was not found. Install Docker Compose or MongoDB Server first."
+}
+
+$configPathMatch = [regex]::Match(
+  $serviceInfo.PathName,
+  '(?:--config|-f)\s+(?:"(?<quoted>[^"]+)"|(?<plain>\S+))'
+)
+if (-not $configPathMatch.Success) {
+  throw "The $serviceName service command does not specify a mongod config file. No changes were made."
+}
+$configPath = if ($configPathMatch.Groups['quoted'].Success) {
+  $configPathMatch.Groups['quoted'].Value
+} else {
+  $configPathMatch.Groups['plain'].Value
+}
 
 if (-not (Test-Path $configPath)) {
   throw "MongoDB config was not found at $configPath"
 }
 if (-not (Test-Path $envPath)) {
   throw "Create $envPath and set its local MONGODB_URI before running this script."
-}
-
-$serviceInfo = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
-if (-not $serviceInfo -or $serviceInfo.PathName -notmatch [regex]::Escape($configPath)) {
-  throw "The MongoDB service is not configured to use $configPath. No changes were made."
 }
 
 $envLines = [System.IO.File]::ReadAllLines($envPath)

@@ -22,6 +22,37 @@ function setEnvValue(contents, key, value) {
   return `${contents.trimEnd()}\n${key}=${value}\n`
 }
 
+function startWindowsMongoService() {
+  if (process.platform !== 'win32') return false
+
+  const serviceCheck = spawnSync('powershell.exe', [
+    '-NoProfile',
+    '-Command',
+    'if (Get-Service -Name MongoDB -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',
+  ], { stdio: 'ignore' })
+  if (serviceCheck.error || serviceCheck.status !== 0) return false
+
+  const localServiceUri = 'mongodb://127.0.0.1:27017/savebite'
+  envContents = setEnvValue(envContents, 'MONGODB_URI', localServiceUri)
+  writeFileSync(envPath, envContents, { mode: 0o600 })
+  console.log('Docker is unavailable; configuring the installed MongoDB service instead.')
+
+  const setupScript = resolve(serverDir, 'scripts', 'enable-local-replica-set.ps1')
+  const serviceSetup = spawnSync('powershell.exe', [
+    '-NoProfile',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+    setupScript,
+  ], { cwd: serverDir, stdio: 'inherit' })
+  if (serviceSetup.error || serviceSetup.status !== 0) {
+    console.error('The Windows MongoDB service setup did not finish. Approve its UAC prompt and review the displayed error.')
+    process.exit(1)
+  }
+  console.log('Local MongoDB replica set is ready. Start the backend with npm run dev.')
+  return true
+}
+
 if (Number(process.versions.node.split('.')[0]) < 20) {
   console.error(`SaveBite requires Node.js 20 or newer. Found ${process.versions.node}.`)
   process.exit(1)
@@ -65,7 +96,8 @@ const composeVersion = spawnSync('docker', ['compose', 'version'], {
   stdio: 'inherit',
 })
 if (composeVersion.error || composeVersion.status !== 0) {
-  console.error('Docker Compose is unavailable. Install/start Docker Desktop (Windows/macOS) or Docker Engine + Compose (Linux), then rerun npm run setup.')
+  if (startWindowsMongoService()) process.exit(0)
+  console.error('Docker Compose is unavailable. Install/start Docker Desktop (Windows/macOS) or Docker Engine + Compose (Linux), or install MongoDB Server on Windows, then rerun npm run setup.')
   process.exit(1)
 }
 
@@ -74,6 +106,7 @@ const database = spawnSync('docker', ['compose', 'up', '-d'], {
   stdio: 'inherit',
 })
 if (database.error || database.status !== 0) {
+  if (startWindowsMongoService()) process.exit(0)
   console.error('Could not start the SaveBite MongoDB replica set. Check that Docker is running, then rerun npm run setup.')
   process.exit(1)
 }
