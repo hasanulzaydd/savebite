@@ -5,6 +5,7 @@ const PATHS = {
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   user: 'M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',
   doc: 'M6 3h9l4 4v14H6zM14 3v5h5',
+  bookmark: 'M6 4h12v17l-6-4-6 4z',
   logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',
   // SaveBite additions (design-system/README.md)
   alert: 'M12 4l9 16H3zM12 10v4M12 17.5v.01',

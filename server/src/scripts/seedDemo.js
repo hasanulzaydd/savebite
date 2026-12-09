@@ -21,6 +21,14 @@ const PASSWORD = process.env.DEMO_PASSWORD
 const ACCOUNTS = [
   { email: 'admin@savebite.test', name: 'Demo Admin', phone: '01700000001', role: 'admin' },
   { email: 'customer@savebite.test', name: 'Demo Customer', phone: '01700000002', role: 'customer' },
+  {
+    email: 'plus@savebite.test',
+    name: 'Demo Plus Customer',
+    phone: '01700000011',
+    role: 'customer',
+    plan: 'plus',
+    rewardPoints: 160,
+  },
   { email: 'blocked@savebite.test', name: 'Blocked Customer', phone: '01700000003', role: 'customer', status: 'blocked' },
   {
     email: 'partner@savebite.test', name: 'Demo Partner', phone: '01700000004', role: 'partner',
@@ -156,7 +164,14 @@ const partnersByEmail = new Map()
 const usersByEmail = new Map()
 for (const a of ACCOUNTS) {
   const user = (await User.findOne({ email: a.email })) || new User({ email: a.email })
-  user.set({ name: a.name, phone: a.phone, role: a.role, status: a.status || 'active', plan: 'free' })
+  user.set({
+    name: a.name,
+    phone: a.phone,
+    role: a.role,
+    status: a.status || 'active',
+    plan: a.plan || 'free',
+    rewardPoints: a.rewardPoints ?? 0,
+  })
   if (PASSWORD) await user.setPassword(PASSWORD)
   else if (user.isNew) user.passwordHash = existingDemoPartner.passwordHash
   await user.save()

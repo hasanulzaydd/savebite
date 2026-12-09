@@ -44,6 +44,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | R | Restyle: rollout | Foundation first, then pages | ✅ Foundation first, then pages |
 | S–V | Restyle: wordmark, stat card colours, other alert tones, palette lock-in | plan.md §8 | ✅ (defaults, not discussed) |
 | W | Pickup schedule change scope | Partner-managed opening hours; migrate unreserved listings | ✅ Open/close times and closed weekdays; regenerate active unreserved listings; preserve reserved schedules |
+| X | M3.3 20-point bonus frequency | Repeat per group of three | ✅ At most once per rolling 7-day period, with at least three completed pickups in that period |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
@@ -69,7 +70,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | ⏳ | |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
-| M3.3 | Reward Points | ⏳ | |
+| M3.3 | Reward Points | 🔄 | Plus pickup points and rolling-window bonus, points ledger, admin-rate vouchers, customer rewards page, cart redemption, voucher restoration, and seeded Plus demo account; awaiting live DB/browser verification |
 | M3.4 | Fraud Detection & Account Blocking | ⏳ | |
 | M3.5 | Notifications & Email Reminders | ⏳ | |
 | M3.6 | Food Quality Report & Disputes | ⏳ | |
@@ -77,6 +78,16 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-09 — M3.3 Reward Points implemented on branch `Reward-points`:
+  - `User` stores a point balance; `RewardTransaction` records pickup awards, weekly bonuses and conversions; `Voucher` stores its points cost and value at the admin rate in effect when created.
+  - Plus customers receive 10 points when a partner completes a pickup. A transactional check awards 20 points when at least three pickups are completed in the rolling seven-day window, at most once during that window. Duplicate completion requests cannot award twice. Added the Reward points route and its sidebar icon.
+  - Customers can view balances/history, convert points into vouchers and apply one voucher to a one-shop, one-pickup-time cart reservation. Cancellation or partner rejection restores the voucher. Added the Reward points customer page and navigation link.
+  - Decision X: the bonus is once per rolling seven-day period, as clarified by the user. Updated the M3.3 rules in `plan.md`.
+  - Verification: server files pass `node --check`; client `npm run lint`, `npm run build`, and `git diff --check` pass. No database or browser flow has been run. M3.3 remains 🔄 until a MongoDB-backed end-to-end check. This flow requires MongoDB transactions, so the configured database must support transactions.
+- 2026-12-09 — Made the M3.3 demo portable to fresh clones:
+  - `server/src/scripts/seedDemo.js` now seeds `plus@savebite.test` on Plus with 160 points; its password is `DEMO_PASSWORD` from the local `server/.env`. `techstack.md` documents setup and the reward demonstration steps.
+  - Added pure reward-rule tests for the three-pickup threshold, once-per-seven-day bonus, and voucher conversion rounding.
+  - Verification: all 31 server tests pass; server JavaScript syntax checks pass; client lint and production build pass. No live Atlas/local MongoDB or browser flow has been exercised yet. M3.3 remains 🔄 until that end-to-end check.
 - 2026-12-09 — M2.3 fixes after review of the merged code:
   - Cancel now works for active **and** confirmed reservations (server decides via `canCancel`), records
     `cancelledAt`, and always frees one pickup-slot place (the old "skip if the customer has another

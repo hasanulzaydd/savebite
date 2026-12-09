@@ -111,6 +111,7 @@ are kept and new demo accounts reuse the existing approved partner login.
 |-------|------|-------|
 | `admin@savebite.test` | Admin | Control panel, settings, partner applications |
 | `customer@savebite.test` | Customer | Active |
+| `plus@savebite.test` | Customer | Plus plan, 160 points for reward/voucher demos |
 | `blocked@savebite.test` | Customer | Blocked: login is refused |
 | `partner@savebite.test` | Food Partner | Approved (Demo Bakery) |
 | `supershop@savebite.test` | Food Partner | Approved (Green Basket Supershop) |
@@ -121,6 +122,24 @@ are kept and new demo accounts reuse the existing approved partner login.
 | `rejected@savebite.test` | Food Partner | Rejected with a reason, can edit and resubmit (Rejected Restaurant) |
 
 `.test` is a reserved domain, so these addresses can never receive real mail.
+All seeded accounts use the `DEMO_PASSWORD` value in `server/.env`. The Plus demo account is
+created by `npm run seed:demo`, so it is available after cloning and setting up the local database.
+Use it only with a local/test database; the demo seeder resets its plan and reward balance.
+
+### Reward points demo
+
+1. Start the local transaction-capable MongoDB replica set with `npm run setup` in `server/`.
+2. Run `npm run seed:demo` in `server/`; this creates `plus@savebite.test` on Plus with 160 points.
+3. Log in with that email and `DEMO_PASSWORD` from `server/.env`.
+4. On **Reward points**, convert points to a voucher (the default rate is 100 points = ৳10), then
+   apply the voucher to a cart with one shop and one pickup time.
+5. To demonstrate earning, reserve orders as the Plus customer, confirm them as a seeded partner,
+   and mark them completed after pickup time. Each completion earns 10 points; the third completed
+   pickup within seven days also awards the 20-point bonus (at most once per rolling period).
+
+The server requires MongoDB transactions. Use the local replica set configured by `npm run setup`
+or a MongoDB Atlas connection; standalone MongoDB installations are not supported for reservations,
+voucher redemption or reward awards.
 
 Run `npm run seed:reviews-demo` after `npm run seed:demo` to add reviewable picked-up orders for
 the Demo Customer. The command preserves existing demo reviews and account passwords.

@@ -1,8 +1,13 @@
 import mongoose from 'mongoose'
+import { randomBytes } from 'node:crypto'
 import { Order } from '../models/Order.js'
 import { Listing } from '../models/Listing.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { User } from '../models/User.js'
+import { RewardTransaction } from '../models/RewardTransaction.js'
+import { Voucher } from '../models/Voucher.js'
+import { getSettings } from '../models/Settings.js'
+import { voucherValueForPoints } from '../utils/rewardRules.js'
 import { HttpError } from '../utils/httpError.js'
 import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
@@ -27,6 +32,8 @@ function customerOrderResponse(order, now) {
     status: order.status,
     quantity: order.quantity,
     totalPrice: order.totalPrice ?? order.unitPrice * order.quantity,
+    subtotalPrice: order.subtotalPrice ?? order.totalPrice ?? order.unitPrice * order.quantity,
+    voucherDiscount: order.voucherDiscount ?? 0,
     totalSavings: order.totalSavings ?? calculateOrderSavings(items),
     pickupAt: order.pickupAt,
     completedAt: order.completedAt,
@@ -112,6 +119,15 @@ export async function cancelCustomerOrder(req, res) {
         { new: true, session },
       )
       if (!pickupSlot) throw new HttpError(409, 'The reserved pickup capacity could not be released')
+
+      if (order.voucher) {
+        const voucher = await Voucher.findOneAndUpdate(
+          { _id: order.voucher, customer: req.user._id, status: 'redeemed', redeemedOrder: order._id },
+          { $set: { status: 'available' }, $unset: { redeemedOrder: 1, redeemedAt: 1 } },
+          { new: true, session },
+        )
+        if (!voucher) throw new HttpError(409, 'The voucher could not be returned')
+      }
     })
   } finally {
     await session.endSession()
@@ -162,6 +178,61 @@ export async function submitOrderReview(req, res) {
       reviewedAt: updated.reviewedAt,
     },
   })
+}
+
+export async function getCustomerRewards(req, res) {
+  const [transactions, vouchers, settings] = await Promise.all([
+    RewardTransaction.find({ customer: req.user._id }).sort({ createdAt: -1 }).limit(100).lean(),
+    Voucher.find({ customer: req.user._id }).sort({ createdAt: -1 }).lean(),
+    getSettings(),
+  ])
+  res.json({
+    plan: req.user.plan,
+    points: req.user.rewardPoints ?? 0,
+    takaPer100Points: settings.rewardTakaPer100Points,
+    transactions,
+    vouchers,
+  })
+}
+
+export async function convertRewardPoints(req, res) {
+  if (req.user.plan !== 'plus') throw new HttpError(403, 'Reward points are available to Plus customers')
+  const settings = await getSettings()
+  const amount = voucherValueForPoints(req.body.points, settings.rewardTakaPer100Points)
+  if (amount < 0.01) throw new HttpError(409, 'The current reward rate does not create a voucher value')
+
+  const session = await mongoose.startSession()
+  let voucher
+  try {
+    await session.withTransaction(async () => {
+      const customer = await User.findOneAndUpdate(
+        { _id: req.user._id, plan: 'plus', rewardPoints: { $gte: req.body.points } },
+        { $inc: { rewardPoints: -req.body.points } },
+        { new: true, session },
+      )
+      if (!customer) throw new HttpError(409, 'You do not have enough points for this voucher')
+
+      voucher = new Voucher({
+        customer: customer._id,
+        code: randomBytes(6).toString('hex').toUpperCase(),
+        pointsSpent: req.body.points,
+        amount,
+        takaPer100Points: settings.rewardTakaPer100Points,
+      })
+      await voucher.save({ session })
+      await RewardTransaction.create([{
+        customer: customer._id,
+        voucher: voucher._id,
+        kind: 'conversion',
+        pointsDelta: -req.body.points,
+        note: `Converted ${req.body.points} points into a ৳${amount.toFixed(2)} voucher`,
+      }], { session })
+    })
+  } finally {
+    await session.endSession()
+  }
+
+  res.status(201).json({ voucher })
 }
 
 // M2.4: name, phone, area and dietary needs

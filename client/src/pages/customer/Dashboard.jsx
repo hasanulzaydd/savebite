@@ -146,6 +146,7 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
       <p className="text-small text-muted">Total {formatMoney(order.totalPrice)}</p>
+      {order.voucherDiscount > 0 && <p className="text-small text-muted">Voucher discount {formatMoney(order.voucherDiscount)}</p>}
       {order.status === 'rejected' ? (
         <p className="text-small text-muted">This reservation was rejected. No payment was taken.</p>
       ) : (
@@ -363,6 +364,8 @@ export default function CustomerDashboard() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [cart, setCart] = useState({})
+  const [availableVouchers, setAvailableVouchers] = useState([])
+  const [selectedVoucherId, setSelectedVoucherId] = useState('')
   const [cartOpen, setCartOpen] = useState(false)
   const [cartError, setCartError] = useState('')
   const [orders, setOrders] = useState([])
@@ -414,6 +417,15 @@ export default function CustomerDashboard() {
     }
   }, [])
 
+  const loadVouchers = useCallback(async () => {
+    try {
+      const result = await api('/api/customer/rewards')
+      setAvailableVouchers(result.vouchers.filter((voucher) => voucher.status === 'available'))
+    } catch {
+      setAvailableVouchers([])
+    }
+  }, [])
+
   async function confirmCancelOrder(orderId) {
     setCancellingOrder(true)
     setCancelError('')
@@ -421,7 +433,7 @@ export default function CustomerDashboard() {
       await api(`/api/customer/orders/${orderId}/cancel`, { method: 'PATCH', body: {} })
       setCancelOrderId('')
       setCancelNotice('Reservation cancelled. The available quantity and pickup place have been restored.')
-      await Promise.all([loadOrders(), loadListings()])
+      await Promise.all([loadOrders(), loadListings(), loadVouchers()])
     } catch (error) {
       setCancelError(error.message)
     } finally {
@@ -498,13 +510,19 @@ export default function CustomerDashboard() {
   }, [loadOrders])
 
   useEffect(() => {
+    // Refresh usable vouchers when the marketplace opens.
+    // oxlint-disable-next-line react/set-state-in-effect
+    loadVouchers()
+  }, [loadVouchers])
+
+  useEffect(() => {
     const refreshOnFocus = () => {
       loadListings()
       loadOrders()
     }
     window.addEventListener('focus', refreshOnFocus)
     return () => window.removeEventListener('focus', refreshOnFocus)
-  }, [loadListings, loadOrders])
+  }, [loadListings, loadOrders, loadVouchers])
 
   function changeFilters(patch) {
     setFilters((current) => ({ ...current, ...patch }))
@@ -521,6 +539,7 @@ export default function CustomerDashboard() {
   }
 
   function removeFromCart(listingId) {
+    if (Object.keys(cart).length === 1) setSelectedVoucherId('')
     setCart((current) => {
       const next = { ...current }
       delete next[listingId]
@@ -539,12 +558,14 @@ export default function CustomerDashboard() {
         method: 'POST',
         body: {
           items: items.map(({ listingId, pickupAt, quantity }) => ({ listingId, pickupAt, quantity })),
+          ...(selectedVoucherId && { voucherId: selectedVoucherId }),
         },
       })
       setOrders(result.orders)
       setCart({})
+      setSelectedVoucherId('')
       setCartOpen(false)
-      await Promise.all([loadListings(), loadOrders()])
+      await Promise.all([loadListings(), loadOrders(), loadVouchers()])
     } catch (error) {
       setCartError(error.message)
     } finally {
@@ -830,8 +851,25 @@ export default function CustomerDashboard() {
                     </ul>
                   </div>
                 ))}
+                {availableVouchers.length > 0 && (
+                  <div className="space-y-2">
+                    <Field
+                      id="cartVoucher"
+                      label="Discount voucher"
+                      as="select"
+                      value={selectedVoucherId}
+                      onChange={(event) => setSelectedVoucherId(event.target.value)}
+                    >
+                      <option value="">Do not use a voucher</option>
+                      {availableVouchers.map((voucher) => (
+                        <option key={voucher._id} value={voucher._id}>{formatMoney(voucher.amount)} · {voucher.code}</option>
+                      ))}
+                    </Field>
+                    {cartGroups.length !== 1 && <p className="text-small text-muted">A voucher can be used when the cart has one shop and pickup time.</p>}
+                  </div>
+                )}
                 <Alert>{cartError}</Alert>
-                <Button className="w-full" loading={reserving} onClick={reserveCart}>
+                <Button className="w-full" loading={reserving} disabled={Boolean(selectedVoucherId && cartGroups.length !== 1)} onClick={reserveCart}>
                   Reserve {cartItems.length} item{cartItems.length === 1 ? '' : 's'}
                 </Button>
               </div>

@@ -7,6 +7,7 @@ import { PickupSlot } from '../models/PickupSlot.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { getSettings } from '../models/Settings.js'
 import { User } from '../models/User.js'
+import { Voucher } from '../models/Voucher.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
 import { ensurePartnerPickupSlot, getPickupSlotsForListings } from '../services/pickupSlots.js'
 import { HttpError } from '../utils/httpError.js'
@@ -148,7 +149,7 @@ export async function listAvailableListings(req, res) {
   })
 }
 
-async function reserveItems(customerId, cartItems) {
+async function reserveItems(customerId, cartItems, voucherId) {
   await closeUnavailableListings()
   const settings = await getSettings()
   for (const item of cartItems) {
@@ -211,6 +212,22 @@ async function reserveItems(customerId, cartItems) {
       }
 
       const groups = groupReservationsByShopAndSlot(normalizedItems)
+      let voucher
+      if (voucherId) {
+        if (groups.length !== 1) {
+          throw new HttpError(400, 'Use a voucher with items from one shop and one pickup time')
+        }
+        voucher = await Voucher.findOne({
+          _id: voucherId,
+          customer: customerId,
+          status: 'available',
+        }).session(session)
+        if (!voucher) throw new HttpError(409, 'This voucher is no longer available')
+        const subtotal = groups[0].items.reduce((sum, item) => sum + item.listing.salePrice * item.quantity, 0)
+        if (voucher.amount > subtotal) {
+          throw new HttpError(400, 'The order total must be at least the voucher value')
+        }
+      }
       for (const group of groups) {
         const fallbackCapacity = group.items[0].itemSlot.capacity
         const slot = await ensurePartnerPickupSlot(group.partner, group.pickupAt, fallbackCapacity, session)
@@ -246,7 +263,7 @@ async function reserveItems(customerId, cartItems) {
         }
       }
 
-      for (const group of groups) {
+      for (const [groupIndex, group] of groups.entries()) {
         const firstItem = group.items[0]
         const items = group.items.map((item) => ({
           listing: item.listing._id,
@@ -255,7 +272,9 @@ async function reserveItems(customerId, cartItems) {
           originalUnitPrice: item.listing.originalPrice,
         }))
         const quantity = items.reduce((total, item) => total + item.quantity, 0)
-        const totalPrice = Math.round(items.reduce((total, item) => total + item.unitPrice * item.quantity, 0) * 100) / 100
+        const subtotalPrice = Math.round(items.reduce((total, item) => total + item.unitPrice * item.quantity, 0) * 100) / 100
+        const voucherDiscount = voucher && groupIndex === 0 ? voucher.amount : 0
+        const totalPrice = Math.round((subtotalPrice - voucherDiscount) * 100) / 100
         const totalSavings = calculateOrderSavings(items)
         const order = new Order({
           customer: customerId,
@@ -265,11 +284,22 @@ async function reserveItems(customerId, cartItems) {
           quantity,
           unitPrice: firstItem.listing.salePrice,
           totalPrice,
+          subtotalPrice,
+          voucherDiscount,
+          ...(voucherDiscount > 0 && { voucher: voucher._id }),
           totalSavings,
           pickupAt: group.pickupAt,
           pickupCode: String(randomInt(100000, 1000000)),
         })
         await order.save({ session })
+        if (voucherDiscount > 0) {
+          const redeemed = await Voucher.findOneAndUpdate(
+            { _id: voucher._id, customer: customerId, status: 'available' },
+            { $set: { status: 'redeemed', redeemedOrder: order._id, redeemedAt: now } },
+            { new: true, session },
+          )
+          if (!redeemed) throw new HttpError(409, 'This voucher has already been used')
+        }
         orders.push(order)
       }
     })
@@ -287,6 +317,8 @@ function orderResponse(order) {
     quantity: order.quantity,
     unitPrice: order.unitPrice,
     totalPrice: order.totalPrice,
+    subtotalPrice: order.subtotalPrice ?? order.totalPrice,
+    voucherDiscount: order.voucherDiscount ?? 0,
     totalSavings: order.totalSavings ?? 0,
     pickupAt: order.pickupAt,
     status: order.status,
@@ -295,7 +327,7 @@ function orderResponse(order) {
 }
 
 export async function createCartReservation(req, res) {
-  const orders = await reserveItems(req.user._id, req.body.items)
+  const orders = await reserveItems(req.user._id, req.body.items, req.body.voucherId)
   res.status(201).json({ orders: orders.map(orderResponse) })
 }
 
