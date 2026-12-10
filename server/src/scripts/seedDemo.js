@@ -164,12 +164,25 @@ const partnersByEmail = new Map()
 const usersByEmail = new Map()
 for (const a of ACCOUNTS) {
   const user = (await User.findOne({ email: a.email })) || new User({ email: a.email })
+  const now = new Date()
+
   user.set({
     name: a.name,
     phone: a.phone,
     role: a.role,
     status: a.status || 'active',
     plan: a.plan || 'free',
+    subscription: a.plan === 'plus'
+      ? {
+          billingCycle: 'monthly',
+          startedAt: now,
+          expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+        }
+      : {
+          billingCycle: null,
+          startedAt: null,
+          expiresAt: null,
+        },
     rewardPoints: a.rewardPoints ?? 0,
   })
   if (PASSWORD) await user.setPassword(PASSWORD)

@@ -14,13 +14,35 @@ import {
 const now = new Date('2026-12-08T10:00:00Z')
 const base = { partnerIds: ['p1', 'p2'], now }
 
-test('with no filters, only active, in-stock, unexpired listings of the given partners match', () => {
+test('Free customers only see available listings after the early access period', () => {
   assert.deepEqual(buildListingFilter({}, base), {
     partner: { $in: ['p1', 'p2'] },
     status: 'active',
     quantity: { $gt: 0 },
     pickupEnd: { $gt: now },
+    $or: [
+      {
+        createdAt: {
+          $lte: new Date('2026-12-08T09:45:00Z'),
+        },
+      },
+      {
+        createdAt: null,
+      },
+    ],
   })
+})
+
+test('Plus customers can access available listings immediately', () => {
+  assert.deepEqual(
+    buildListingFilter({}, { ...base, activePlus: true }),
+    {
+      partner: { $in: ['p1', 'p2'] },
+      status: 'active',
+      quantity: { $gt: 0 },
+      pickupEnd: { $gt: now },
+    },
+  )
 })
 
 test('filters combine into one query', () => {

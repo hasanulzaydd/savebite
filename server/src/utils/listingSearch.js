@@ -1,4 +1,5 @@
 // Pure helpers for the customer search page (M1.2). No database access, so they are easy to test.
+import { EARLY_ACCESS_MS } from '../services/subscription.js'
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000 // Bangladesh has no daylight saving time
 
@@ -36,12 +37,21 @@ export function slotsForPickupTime(slots, pickupTime) {
 
 // Mongo filter for the listing-level fields (everything except area and pickup time).
 // Listings saved before M1.2 have no category / dietType, so 'other' and 'non-veg' also match a missing field.
-export function buildListingFilter(filters, { partnerIds, now = new Date() }) {
+export function buildListingFilter(
+  filters,
+  { partnerIds, now = new Date(), activePlus = false },
+) {
   const query = {
     partner: { $in: partnerIds },
     status: 'active',
     quantity: { $gt: 0 },
     pickupEnd: { $gt: now },
+  }
+    if (!activePlus) {
+    query.$or = [
+      { createdAt: { $lte: new Date(now.getTime() - EARLY_ACCESS_MS) } },
+      { createdAt: null },
+    ]
   }
   if (filters.q) query.itemName = { $regex: escapeRegExp(filters.q), $options: 'i' }
   if (filters.category) {

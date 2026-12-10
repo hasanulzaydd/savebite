@@ -7,6 +7,7 @@ import { User } from '../models/User.js'
 import { RewardTransaction } from '../models/RewardTransaction.js'
 import { Voucher } from '../models/Voucher.js'
 import { getSettings } from '../models/Settings.js'
+import { hasActivePlus } from '../services/subscription.js'
 import { voucherValueForPoints } from '../utils/rewardRules.js'
 import { HttpError } from '../utils/httpError.js'
 import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
@@ -33,6 +34,7 @@ function customerOrderResponse(order, now) {
     quantity: order.quantity,
     totalPrice: order.totalPrice ?? order.unitPrice * order.quantity,
     subtotalPrice: order.subtotalPrice ?? order.totalPrice ?? order.unitPrice * order.quantity,
+    serviceFee: order.serviceFee ?? 0,
     voucherDiscount: order.voucherDiscount ?? 0,
     totalSavings: order.totalSavings ?? calculateOrderSavings(items),
     pickupAt: order.pickupAt,
@@ -187,7 +189,7 @@ export async function getCustomerRewards(req, res) {
     getSettings(),
   ])
   res.json({
-    plan: req.user.plan,
+    plan: hasActivePlus(req.user) ? 'plus' : 'free',
     points: req.user.rewardPoints ?? 0,
     takaPer100Points: settings.rewardTakaPer100Points,
     transactions,
@@ -196,7 +198,9 @@ export async function getCustomerRewards(req, res) {
 }
 
 export async function convertRewardPoints(req, res) {
-  if (req.user.plan !== 'plus') throw new HttpError(403, 'Reward points are available to Plus customers')
+  if (!hasActivePlus(req.user)) {
+    throw new HttpError(403, 'An active Plus subscription is required to convert reward points')
+  }
   const settings = await getSettings()
   const amount = voucherValueForPoints(req.body.points, settings.rewardTakaPer100Points)
   if (amount < 0.01) throw new HttpError(409, 'The current reward rate does not create a voucher value')
@@ -206,11 +210,18 @@ export async function convertRewardPoints(req, res) {
   try {
     await session.withTransaction(async () => {
       const customer = await User.findOneAndUpdate(
-        { _id: req.user._id, plan: 'plus', rewardPoints: { $gte: req.body.points } },
+        {
+          _id: req.user._id,
+          plan: 'plus',
+          'subscription.expiresAt': { $gt: new Date() },
+          rewardPoints: { $gte: req.body.points },
+        },
         { $inc: { rewardPoints: -req.body.points } },
         { new: true, session },
       )
-      if (!customer) throw new HttpError(409, 'You do not have enough points for this voucher')
+      if (!customer) {
+        throw new HttpError(409, 'Insufficient reward points or inactive Plus subscription')
+      }
 
       voucher = new Voucher({
         customer: customer._id,
