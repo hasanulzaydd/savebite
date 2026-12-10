@@ -295,7 +295,7 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
       {order.canNoShow && (
         <div className="space-y-2">
           <p className="text-small text-muted">
-            The pickup slot has ended.
+            The pickup window has ended.
             Marking this order as No-Show will not return its
             items to available stock.
           </p>

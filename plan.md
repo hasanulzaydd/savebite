@@ -164,8 +164,8 @@ Rules:
 - Orders store original and sale prices at reservation time so listing edits cannot change
  historical savings. Legacy orders without snapshots use the listing's original price, which
  remains locked after the first reservation.
-- After the order's selected pickup slot ends without pickup, the partner marks **No-Show**;
-  stock is **not** returned. The slot deadline is capped by the listing's pickup end time.
+- After the pickup window ends without pickup, the partner marks **No-Show**; stock is **not**
+  returned.
 
 Order statuses used across modules: Active (awaiting partner confirmation), Confirmed,
 Completed (shown to customers as "picked up"), Rejected, No-Show (shown to customers as

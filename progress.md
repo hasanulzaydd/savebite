@@ -62,7 +62,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 |--------|---------|--------|-------|
 | M1.1 | Partner Dashboard & Analytics | 🔄 | Partner-configured hours drive 30-minute pickup slots; reserved legacy listings remain unchanged |
 | M1.2 | Search & Filter | ⏳ | |
-| M1.3 | Order Management & Pickup Verification | 🔄 | Confirm/reject/picked-up workflow, inventory and slot release on rejection, savings snapshot; pickup-code verification and no-show action after the selected slot ends |
+| M1.3 | Order Management & Pickup Verification | 🔄 | Confirm/reject/picked-up workflow, inventory and slot release on rejection, savings snapshot; No-Show action appears after the listing pickup window ends |
 | M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals are counted, orders split by all six statuses |
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
@@ -78,7 +78,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
-- 2026-12-10 — Fixed partner No-Show timing: the action now becomes available when the order's 15- or 30-minute pickup slot ends (capped at listing pickup expiry), rather than waiting for the listing's entire expiration window. Code verification and completion are valid through the slot only. Added pickup-window unit tests. Verification: all server tests, client lint and production build pass; no live Atlas/browser flow run for this change yet.
+- 2026-12-10 — Reverted the No-Show pickup-slot timing change at the user's request. Restored the prior behavior: the partner can mark an active or confirmed order No-Show after the listing's pickup window ends. Reward Points and other earlier changes remain in place. Verification: 50 server tests pass; client lint and production build pass after the revert.
 - 2026-12-09 — M3.3 Reward Points implemented on branch `Reward-points`:
   - `User` stores a point balance; `RewardTransaction` records pickup awards, weekly bonuses and conversions; `Voucher` stores its points cost and value at the admin rate in effect when created.
   - Plus customers receive 10 points when a partner completes a pickup. A transactional check awards 20 points when at least three pickups are completed in the rolling seven-day window, at most once during that window. Duplicate completion requests cannot award twice. Added the Reward points route and its sidebar icon.
