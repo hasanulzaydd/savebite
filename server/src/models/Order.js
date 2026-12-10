@@ -22,6 +22,7 @@ const orderSchema = new mongoose.Schema(
     items: { type: [orderItemSchema], default: undefined },
     totalPrice: { type: Number, min: 0 },
     subtotalPrice: { type: Number, min: 0 },
+    serviceFee: { type: Number, min: 0, default: 0 },
     voucherDiscount: { type: Number, min: 0, default: 0 },
     voucher: { type: mongoose.Schema.Types.ObjectId, ref: 'Voucher' },
     totalSavings: { type: Number, min: 0, default: 0 },

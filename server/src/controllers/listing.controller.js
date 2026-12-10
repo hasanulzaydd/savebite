@@ -9,6 +9,7 @@ import { getSettings } from '../models/Settings.js'
 import { User } from '../models/User.js'
 import { Voucher } from '../models/Voucher.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
+import { hasActivePlus, canAccessListing } from '../services/subscription.js'
 import { ensurePartnerPickupSlot, getPickupSlotsForListings } from '../services/pickupSlots.js'
 import { HttpError } from '../utils/httpError.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
@@ -62,12 +63,17 @@ export async function listAvailableListings(req, res) {
   const listings = await Listing.find(buildListingFilter(filters, {
     partnerIds: partners.map((partner) => partner._id),
     now,
+    activePlus: hasActivePlus(req.user, now),
   }))
     .populate('partner', 'businessName businessType photoUrl area address openingSchedule')
     .sort({ pickupEnd: 1, _id: 1 }) // soonest deadline first
     .limit(100)
     .lean()
-  const scheduledListings = listings.filter((listing) => hasConfiguredOpeningSchedule(listing.partner.openingSchedule))
+  const scheduledListings = listings.filter(
+    (listing) =>
+      hasConfiguredOpeningSchedule(listing.partner.openingSchedule) &&
+      canAccessListing(req.user, listing, now),
+  )
   const byListing = await getPickupSlotsForListings(scheduledListings, { futureAfter: now })
   const partnerIds = [...new Set(scheduledListings.map((listing) => idString(listing.partner._id)))]
   const reviewGroups = partnerIds.length
@@ -144,6 +150,9 @@ export async function listAvailableListings(req, res) {
 
   res.json({
     maxQuantityPerOrder: settings.maxQuantityPerOrder,
+    serviceFee: hasActivePlus(req.user, now)
+      ? 0
+      : settings.serviceFeeFree,
     areas,
     listings: availableListings,
   })
@@ -167,6 +176,15 @@ async function reserveItems(customerId, cartItems, voucherId) {
     await session.withTransaction(async () => {
       orders = []
       const now = new Date()
+      const customer = await User.findById(customerId).session(session)
+
+      if (!customer) {
+        throw new HttpError(404, 'Customer not found')
+      }
+
+      const serviceFee = hasActivePlus(customer, now)
+        ? 0
+        : settings.serviceFeeFree
       const listingIds = cartItems.map((item) => item.listingId)
       const listings = await Listing.find({ _id: { $in: listingIds } }).session(session)
       const listingById = new Map(listings.map((listing) => [idString(listing._id), listing]))
@@ -184,6 +202,14 @@ async function reserveItems(customerId, cartItems, voucherId) {
 
       for (const item of cartItems) {
         const listing = listingById.get(idString(item.listingId))
+
+        if (!canAccessListing(customer, listing, now)) {
+          throw new HttpError(
+            403,
+            'This listing is currently available exclusively to Plus customers. Please try again after the early access period.',
+          )
+        }
+
         const pickupAt = new Date(item.pickupAt)
         const slotDurationMs = (listing.pickupSlotMinutes ?? 15) * 60 * 1000
         const slotEndsAt = Math.min(pickupAt.getTime() + slotDurationMs, listing.pickupEnd.getTime())
@@ -274,7 +300,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
         const quantity = items.reduce((total, item) => total + item.quantity, 0)
         const subtotalPrice = Math.round(items.reduce((total, item) => total + item.unitPrice * item.quantity, 0) * 100) / 100
         const voucherDiscount = voucher && groupIndex === 0 ? voucher.amount : 0
-        const totalPrice = Math.round((subtotalPrice - voucherDiscount) * 100) / 100
+        const totalPrice = Math.round((subtotalPrice - voucherDiscount + serviceFee) * 100) / 100
         const totalSavings = calculateOrderSavings(items)
         const order = new Order({
           customer: customerId,
@@ -285,6 +311,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
           unitPrice: firstItem.listing.salePrice,
           totalPrice,
           subtotalPrice,
+          serviceFee,
           voucherDiscount,
           ...(voucherDiscount > 0 && { voucher: voucher._id }),
           totalSavings,
@@ -318,6 +345,7 @@ function orderResponse(order) {
     unitPrice: order.unitPrice,
     totalPrice: order.totalPrice,
     subtotalPrice: order.subtotalPrice ?? order.totalPrice,
+    serviceFee: order.serviceFee ?? 0,
     voucherDiscount: order.voucherDiscount ?? 0,
     totalSavings: order.totalSavings ?? 0,
     pickupAt: order.pickupAt,

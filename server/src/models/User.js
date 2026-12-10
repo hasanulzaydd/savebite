@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 import { ALLERGENS } from './Listing.js'
+import { hasActivePlus } from '../services/subscription.js'
 
 export const ROLES = ['customer', 'partner', 'admin']
 
@@ -14,6 +15,21 @@ const userSchema = new mongoose.Schema(
     // 'blocked' is set by the admin when fraud is confirmed
     status: { type: String, enum: ['active', 'blocked'], default: 'active' },
     plan: { type: String, enum: ['free', 'plus'], default: 'free' },
+    subscription: {
+      billingCycle: {
+        type: String,
+        enum: ['monthly', 'yearly'],
+        default: null,
+      },
+      startedAt: {
+        type: Date,
+        default: null,
+      },
+      expiresAt: {
+        type: Date,
+        default: null,
+      },
+    },
     rewardPoints: { type: Number, min: 0, default: 0 },
     // M2.4 customer profile
     area: { type: String, default: '', trim: true },
@@ -35,10 +51,22 @@ userSchema.methods.checkPassword = function (password) {
 }
 
 userSchema.methods.toJSON = function () {
-  const { _id, name, email, phone, role, status, plan, area, createdAt } = this
+  const { _id, name, email, phone, role, status, subscription, area, createdAt } = this
   const { vegetarian = false, halal = false, allergens = [] } = this.dietaryPreferences ?? {}
+
+  const plan = hasActivePlus(this) ? 'plus' : 'free'
+
   return {
-    id: _id, name, email, phone, role, status, plan, area, createdAt,
+    id: _id,
+    name,
+    email,
+    phone,
+    role,
+    status,
+    plan,
+    subscription,
+    area,
+    createdAt,
     dietaryPreferences: { vegetarian, halal, allergens: [...allergens] },
   }
 }

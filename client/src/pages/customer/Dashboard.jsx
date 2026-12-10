@@ -145,7 +145,12 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
       <ul className="list-inside list-disc text-body">
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
-      <p className="text-small text-muted">Total {formatMoney(order.totalPrice)}</p>
+      <p className="text-small text-muted">
+        Service fee {formatMoney(order.serviceFee ?? 0)}
+      </p>
+      <p className="text-small text-muted">
+        Total {formatMoney(order.totalPrice)}
+      </p>
       {order.voucherDiscount > 0 && <p className="text-small text-muted">Voucher discount {formatMoney(order.voucherDiscount)}</p>}
       {order.status === 'rejected' ? (
         <p className="text-small text-muted">This reservation was rejected. No payment was taken.</p>
@@ -361,6 +366,7 @@ export default function CustomerDashboard() {
   const [areas, setAreas] = useState([])
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [maxQuantity, setMaxQuantity] = useState(3)
+  const [serviceFee, setServiceFee] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [cart, setCart] = useState({})
@@ -398,6 +404,7 @@ export default function CustomerDashboard() {
       setListings(result.listings)
       setAreas(result.areas || [])
       setMaxQuantity(result.maxQuantityPerOrder)
+      setServiceFee(result.serviceFee)
     } catch (error) {
       if (requestId === latestRequest.current) setLoadError(error.message)
     } finally {
@@ -575,6 +582,24 @@ export default function CustomerDashboard() {
 
   const cartItems = Object.values(cart)
   const cartGroups = groupCartByShopAndSlot(cartItems)
+  const cartSubtotal = cartItems.reduce(
+  (sum, item) => sum + item.unitPrice * item.quantity,
+  0,
+)
+
+const selectedVoucher = availableVouchers.find(
+  (voucher) => voucher._id === selectedVoucherId,
+)
+
+const cartVoucherDiscount = cartGroups.length === 1
+  ? Math.min(selectedVoucher?.amount || 0, cartSubtotal)
+  : 0
+
+const cartServiceFee = (serviceFee ?? 0) * cartGroups.length
+
+const cartGrandTotal = Math.round(
+  (cartSubtotal - cartVoucherDiscount + cartServiceFee) * 100,
+) / 100
   const businesses = groupListingsByPartner(listings)
   const reviewOrders = isReviewsView
     ? customerOrders.filter(
@@ -636,6 +661,7 @@ export default function CustomerDashboard() {
             {orders.map((order) => (
               <p key={order.id} className="mt-1">
                 Pickup code: <strong>{order.pickupCode}</strong> · {order.quantity} units · {formatMoney(order.totalPrice)}
+                {' · '}Service fee: {formatMoney(order.serviceFee ?? 0)}
               </p>
             ))}
           </Alert>
@@ -868,8 +894,50 @@ export default function CustomerDashboard() {
                     {cartGroups.length !== 1 && <p className="text-small text-muted">A voucher can be used when the cart has one shop and pickup time.</p>}
                   </div>
                 )}
+                <div className="space-y-2 rounded-md bg-surface-sunken p-3 text-small">
+  <div className="flex justify-between">
+    <span>Food subtotal</span>
+    <span>{formatMoney(cartSubtotal)}</span>
+  </div>
+
+  {cartVoucherDiscount > 0 && (
+    <div className="flex justify-between">
+      <span>Voucher discount</span>
+      <span>-{formatMoney(cartVoucherDiscount)}</span>
+    </div>
+  )}
+
+  <div className="flex justify-between">
+    <span>Service fee</span>
+    <span>
+      {serviceFee == null
+        ? 'Unavailable'
+        : formatMoney(cartServiceFee)}
+    </span>
+  </div>
+
+  {serviceFee === 0 && user.plan === 'plus' && (
+    <p className="text-muted">
+      Service fee waived with Plus membership.
+    </p>
+  )}
+
+  <div className="flex justify-between border-t pt-2 font-semibold">
+    <span>Estimated total payable at pickup</span>
+    <span>
+      {serviceFee == null
+        ? 'Unavailable'
+        : formatMoney(cartGrandTotal)}
+    </span>
+  </div>
+</div>
                 <Alert>{cartError}</Alert>
-                <Button className="w-full" loading={reserving} disabled={Boolean(selectedVoucherId && cartGroups.length !== 1)} onClick={reserveCart}>
+                <Button
+                  className="w-full"
+                  loading={reserving}
+                  disabled={serviceFee == null || Boolean(selectedVoucherId && cartGroups.length !== 1)}
+                  onClick={reserveCart}
+                >
                   Reserve {cartItems.length} item{cartItems.length === 1 ? '' : 's'}
                 </Button>
               </div>
