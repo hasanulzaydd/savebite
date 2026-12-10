@@ -11,6 +11,7 @@ import { closeUnavailableListings } from '../services/listingLifecycle.js'
 import { partnerSummary } from './auth.controller.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { awardCompletedPickup } from '../services/rewards.js'
+import { hasPickupSlotEnded, orderPickupSlotEnd } from '../utils/orderPickupWindow.js'
 import { hasConfiguredOpeningSchedule, openingHoursLabel } from '../utils/openingSchedule.js'
 
 async function ownApplication(userId) {
@@ -281,35 +282,34 @@ export async function listPartnerOrders(req, res) {
     .sort({ pickupAt: 1 })
     .select('-pickupCode')
     .populate('customer', 'name')
-    .populate('listing', 'itemName pickupEnd')
-    .populate('items.listing', 'itemName pickupEnd')
+    .populate('listing', 'itemName pickupEnd pickupSlotMinutes')
+    .populate('items.listing', 'itemName pickupEnd pickupSlotMinutes')
     .lean()
 
   res.json({
     orders: orders.map((order) => {
-      const pickupEnd = order.listing?.pickupEnd
-      const expired = pickupEnd
-        ? new Date(pickupEnd) <= now
-        : false
+      const slotEnd = orderPickupSlotEnd(order, order.listing)
+      const slotEnded = Boolean(slotEnd && now >= slotEnd)
 
       return {
         ...order,
         canConfirm:
-          order.status === 'active' && !expired,
+          order.status === 'active' && !!slotEnd && !slotEnded,
 
         canReject:
           order.status === 'active' &&
-          order.pickupAt > now,
+          order.pickupAt > now &&
+          !slotEnded,
 
         canComplete:
           order.status === 'confirmed' &&
           order.pickupAt <= now &&
-          !expired &&
-          !!pickupEnd,
+          !!slotEnd &&
+          !slotEnded,
 
         canNoShow:
           ['active', 'confirmed'].includes(order.status) &&
-          expired,
+          slotEnded,
       }
     }),
   })
@@ -320,16 +320,15 @@ export async function updatePartnerOrderStatus(req, res) {
   const order = await Order.findOne({ _id: req.params.id, partner: req.partner._id })
   if (!order) throw new HttpError(404, 'Order not found')
   const listing = await Listing.findById(order.listing)
-    .select('pickupEnd')
+    .select('pickupEnd pickupSlotMinutes')
     .lean()
-
-  const pickupEnd = listing?.pickupEnd
-    ? new Date(listing.pickupEnd)
-    : null
+  const slotEnd = orderPickupSlotEnd(order, listing)
+  const now = new Date()
+  const slotEnded = hasPickupSlotEnded(order, listing, now)
 
   if (status === 'confirmed') {
-    if (!pickupEnd || pickupEnd <= new Date()) {
-      throw new HttpError(409, 'The pickup window has ended')
+    if (!slotEnd || slotEnded) {
+      throw new HttpError(409, 'The pickup slot has ended')
     }
     if (order.status !== 'active') throw new HttpError(409, 'Only awaiting orders can be confirmed')
     const updated = await Order.findOneAndUpdate(
@@ -355,8 +354,8 @@ export async function updatePartnerOrderStatus(req, res) {
       throw new HttpError(409, 'The pickup time has not started yet')
     }
 
-    if (!pickupEnd || completedAt >= pickupEnd) {
-      throw new HttpError(409, 'The pickup window has ended')
+    if (!slotEnd || completedAt >= slotEnd) {
+      throw new HttpError(409, 'The pickup slot has ended')
     }
 
     if (order.pickupCode !== pickupCode) {
@@ -421,10 +420,10 @@ export async function updatePartnerOrderStatus(req, res) {
       )
     }
 
-    if (!pickupEnd || new Date() < pickupEnd) {
+    if (!slotEnd || !slotEnded) {
       throw new HttpError(
         409,
-        'The pickup window has not ended yet'
+        'The pickup slot has not ended yet'
       )
     }
 
