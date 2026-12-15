@@ -11,10 +11,13 @@ import { Voucher } from '../models/Voucher.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
 import { hasActivePlus, canAccessListing } from '../services/subscription.js'
 import { ensurePartnerPickupSlot, getPickupSlotsForListings } from '../services/pickupSlots.js'
+import { packagingFeeFor, totalPackagingFee } from '../utils/packagingFees.js'
 import { HttpError } from '../utils/httpError.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
 import { hasConfiguredOpeningSchedule } from '../utils/openingSchedule.js'
 import { buildAreaFilter, buildListingFilter, slotsForPickupTime, withListingDefaults } from '../utils/listingSearch.js'
+import { isLocationWithinRadius, partnerLocationQueryForRadius } from '../utils/partnerLocation.js'
+import { summarizeMapPartners } from '../utils/nearbyPartners.js'
 
 function idString(value) {
   return String(value && typeof value === 'object' && value._id ? value._id : value)
@@ -55,17 +58,30 @@ export async function listAvailableListings(req, res) {
   const filters = req.validatedQuery || {}
   const partnerFilter = { approvalStatus: 'approved' }
   if (filters.area) partnerFilter.area = buildAreaFilter(filters.area)
-  const [partners, settings, areas] = await Promise.all([
-    Partner.find(partnerFilter).select('_id').lean(),
+  if (filters.nearLat !== undefined) {
+    Object.assign(partnerFilter, partnerLocationQueryForRadius(
+      { lat: filters.nearLat, lng: filters.nearLng },
+      filters.radiusKm,
+    ))
+  }
+  const [partnerCandidates, settings, areas] = await Promise.all([
+    Partner.find(partnerFilter).select('_id location').lean(),
     getSettings(),
     listSearchableAreas(now),
   ])
+  const partners = filters.nearLat === undefined
+    ? partnerCandidates
+    : partnerCandidates.filter((partner) => isLocationWithinRadius(
+      { lat: filters.nearLat, lng: filters.nearLng },
+      partner.location,
+      filters.radiusKm,
+    ))
   const listings = await Listing.find(buildListingFilter(filters, {
     partnerIds: partners.map((partner) => partner._id),
     now,
     activePlus: hasActivePlus(req.user, now),
   }))
-    .populate('partner', 'businessName businessType photoUrl area address openingSchedule')
+    .populate('partner', 'businessName businessType photoUrl area address location openingSchedule bagFee foodBoxFee')
     .sort({ pickupEnd: 1, _id: 1 }) // soonest deadline first
     .limit(100)
     .lean()
@@ -158,6 +174,40 @@ export async function listAvailableListings(req, res) {
   })
 }
 
+// GET /api/listings/nearby returns every approved partner, not the 100-listing page cap.
+export async function listNearbyPartners(req, res) {
+  await closeUnavailableListings()
+  const now = new Date()
+  const filters = req.validatedQuery || {}
+  const partnerFilter = { approvalStatus: 'approved' }
+  const [partners, areas] = await Promise.all([
+    Partner.find(partnerFilter)
+      .select('_id businessName businessType photoUrl area address location')
+      .lean(),
+    listSearchableAreas(now),
+  ])
+  const listings = await Listing.find(buildListingFilter(filters, {
+    partnerIds: partners.map((partner) => partner._id),
+    now,
+    activePlus: hasActivePlus(req.user, now),
+  }))
+    .populate('partner', 'businessName businessType photoUrl area address location openingSchedule')
+    .sort({ pickupEnd: 1, _id: 1 })
+    .lean()
+  const scheduledListings = listings.filter(
+    (listing) =>
+      hasConfiguredOpeningSchedule(listing.partner.openingSchedule) &&
+      canAccessListing(req.user, listing, now),
+  )
+  const byListing = await getPickupSlotsForListings(scheduledListings, { futureAfter: now })
+  const availableListings = scheduledListings.filter((listing) => {
+    const openSlots = (byListing.get(idString(listing._id)) || []).filter((slot) => !slot.isFull)
+    return slotsForPickupTime(openSlots, filters.pickupTime).length > 0
+  })
+
+  res.json({ areas, partners: summarizeMapPartners(partners, availableListings) })
+}
+
 async function reserveItems(customerId, cartItems, voucherId) {
   await closeUnavailableListings()
   const settings = await getSettings()
@@ -229,12 +279,14 @@ async function reserveItems(customerId, cartItems, voucherId) {
 
         const partner = partnerById.get(idString(listing.partner))
         if (!partner) throw new HttpError(409, 'A partner in this cart is not currently approved')
+        const packagingType = item.packagingType || 'none'
+        const packagingFee = packagingFeeFor(partner, packagingType)
         const itemSlot = await PickupSlot.findOne({ listing: listing._id, startsAt: pickupAt }).session(session)
         if (!itemSlot) {
           throw new HttpError(400, `Choose a valid ${listing.pickupSlotMinutes ?? 15}-minute pickup slot for ${listing.itemName}`)
         }
 
-        normalizedItems.push({ ...item, pickupAt, listing, partner, itemSlot })
+        normalizedItems.push({ ...item, packagingType, packagingFee, pickupAt, listing, partner, itemSlot })
       }
 
       const groups = groupReservationsByShopAndSlot(normalizedItems)
@@ -296,11 +348,14 @@ async function reserveItems(customerId, cartItems, voucherId) {
           quantity: item.quantity,
           unitPrice: item.listing.salePrice,
           originalUnitPrice: item.listing.originalPrice,
+          packagingType: item.packagingType,
+          packagingFee: item.packagingFee,
         }))
         const quantity = items.reduce((total, item) => total + item.quantity, 0)
         const subtotalPrice = Math.round(items.reduce((total, item) => total + item.unitPrice * item.quantity, 0) * 100) / 100
+        const packagingFee = totalPackagingFee(items)
         const voucherDiscount = voucher && groupIndex === 0 ? voucher.amount : 0
-        const totalPrice = Math.round((subtotalPrice - voucherDiscount + serviceFee) * 100) / 100
+        const totalPrice = Math.round((subtotalPrice - voucherDiscount + serviceFee + packagingFee) * 100) / 100
         const totalSavings = calculateOrderSavings(items)
         const order = new Order({
           customer: customerId,
@@ -312,6 +367,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
           totalPrice,
           subtotalPrice,
           serviceFee,
+          packagingFee,
           voucherDiscount,
           ...(voucherDiscount > 0 && { voucher: voucher._id }),
           totalSavings,
@@ -346,6 +402,7 @@ function orderResponse(order) {
     totalPrice: order.totalPrice,
     subtotalPrice: order.subtotalPrice ?? order.totalPrice,
     serviceFee: order.serviceFee ?? 0,
+    packagingFee: order.packagingFee ?? 0,
     voucherDiscount: order.voucherDiscount ?? 0,
     totalSavings: order.totalSavings ?? 0,
     pickupAt: order.pickupAt,
@@ -364,6 +421,7 @@ export async function createReservation(req, res) {
     listingId: req.params.id,
     pickupAt: req.body.pickupAt,
     quantity: req.body.quantity,
+    packagingType: req.body.packagingType,
   }])
   res.status(201).json({ order: orderResponse(orders[0]) })
 }

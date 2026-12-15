@@ -16,6 +16,7 @@
 
 **client/** (Vite + React)
 - `react`, `react-dom`, `react-router-dom`
+- `maplibre-gl` (customer, partner and admin map display)
 - `tailwindcss`, `@tailwindcss/vite` (Tailwind v4, wired through the Vite plugin)
 
 **server/** (Node.js + Express)
@@ -71,6 +72,7 @@ npm run setup
 npm run seed:admin    # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run seed:demo     # optional: demo accounts for every user type (see "Demo accounts")
 npm run seed:reviews-demo # optional: extra Analytics Demo Bakery items and unrated picked-up orders
+npm run seed:marketplace-demo # optional: more shops/listings and completed unrated orders
 
 # backend (http://localhost:5000, health check at /api/health)
 npm run dev
@@ -118,11 +120,17 @@ are kept and new demo accounts reuse the existing approved partner login.
 | `restaurant@savebite.test` | Food Partner | Approved (City Table Restaurant) |
 | `catering@savebite.test` | Food Partner | Approved (Gather & Serve Catering) |
 | `analytics@savebite.test` | Food Partner | Approved (Analytics Demo Bakery, sample completed orders) |
+| `harvest@savebite.test` | Food Partner | Approved (Harvest Table Restaurant, packaging and listing demos) |
+| `noodlebowl@savebite.test` | Food Partner | Approved (Noodle Bowl Kitchen, packaging and listing demos) |
+| `dailybasket@savebite.test` | Food Partner | Approved (Daily Basket Supershop, packaging and listing demos) |
+| `freshcorner@savebite.test` | Food Partner | Approved (Fresh Corner Supershop, packaging and listing demos) |
 | `pending@savebite.test` | Food Partner | Waiting for review (Pending Cafe) |
 | `rejected@savebite.test` | Food Partner | Rejected with a reason, can edit and resubmit (Rejected Restaurant) |
 
 `.test` is a reserved domain, so these addresses can never receive real mail.
-All seeded accounts use the `DEMO_PASSWORD` value in `server/.env`. The Plus demo account is
+Accounts created by `seed:demo` use the `DEMO_PASSWORD` value in `server/.env`. Accounts first
+created by `seed:marketplace-demo` reuse the password hash of `partner@savebite.test`; the script
+preserves existing passwords and reviews. The Plus demo account is
 created by `npm run seed:demo`, so it is available after cloning and setting up the local database.
 Use it only with a local/test database; the demo seeder resets its plan and reward balance.
 
@@ -144,6 +152,15 @@ voucher redemption or reward awards.
 Run `npm run seed:reviews-demo` after `npm run seed:demo` to add reviewable picked-up orders for
 the Demo Customer. The command preserves existing demo reviews and account passwords.
 
+Run `npm run seed:marketplace-demo` after `npm run seed:demo` to add four approved demo partners,
+16 active listings with expiration dates at least three days ahead, and four completed but unrated
+orders for `customer@savebite.test`. New partner accounts use the same password as
+`partner@savebite.test`. Plus customers can access new listings immediately; Free customers see
+them after the 15-minute early-access window. This seeder is repeat-safe and preserves existing
+passwords and reviews. Demo partners use illustrative map points for their generated Dhaka
+addresses; existing manually selected points are preserved. Real partners must choose their exact
+map point during signup or from their profile.
+
 ## Environment variables
 
 | Where | Variable | Purpose |
@@ -155,6 +172,11 @@ the Demo Customer. The command preserves existing demo reviews and account passw
 | server | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Admin account created by `npm run seed:admin` |
 | server | `DEMO_PASSWORD` | Shared password for the demo accounts from `npm run seed:demo` (local / test only) |
 | client | `VITE_API_URL` | Base URL of the backend API |
+
+All maps use OpenFreeMap's OpenStreetMap-based Positron style through MapLibre, with
+English/Latin-script labels and no API key or billing account. Partners save their map point by
+selecting it directly; customer/admin maps use those saved coordinates. OpenFreeMap is a public
+service without a production SLA; use an appropriate provider for sustained production traffic.
 
 ## Deployment notes
 

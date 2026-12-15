@@ -39,11 +39,16 @@ export function priceRangeError({ minPrice, maxPrice }) {
 }
 
 // Query string for GET /api/listings. Blank filters are left out.
-export function buildSearchQuery(filters) {
+export function buildSearchQuery(filters, nearby = null) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
     const text = String(value).trim()
     if (text !== '') params.set(key, text)
+  }
+  if (nearby?.enabled && nearby.location) {
+    params.set('nearLat', String(nearby.location.lat))
+    params.set('nearLng', String(nearby.location.lng))
+    params.set('radiusKm', String(nearby.radiusKm))
   }
   const query = params.toString()
   return query ? `?${query}` : ''

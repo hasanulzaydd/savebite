@@ -29,6 +29,7 @@
   --color-olive-deep: #7d8c45;
   --color-blue: #b5c7ec;
   --color-blue-deep: #8ea5da;
+  --color-location-red: #c8322e;
 
   /* The only shadow: glass surfaces (design-system/README.md, SaveBite additions). */
   --shadow-glass: 0 8px 24px #12121214;
@@ -37,6 +38,7 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-xl: 28px;
+  --radius-pill: 999px;
 
   --text-display: 40px;
   --text-display--line-height: 44px;
@@ -64,6 +66,234 @@
 
 body {
   @apply bg-canvas text-body text-ink antialiased;
+}
+
+.savebite-maplibre-pin {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 48px));
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.maplibregl-marker.savebite-maplibre-pin--user {
+  z-index: 9999 !important;
+}
+
+.savebite-maplibre-pin--user {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: default;
+}
+
+.savebite-maplibre-pin--user .savebite-maplibre-pin__icon {
+  width: 28px;
+  height: 34px;
+  flex-basis: 28px;
+  background: transparent;
+  color: var(--color-location-red);
+}
+
+.savebite-maplibre-pin--user .savebite-maplibre-pin__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.savebite-maplibre-pin--user .savebite-maplibre-pin__name {
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 18px;
+  -webkit-text-stroke: 2px var(--color-surface);
+  paint-order: stroke fill;
+}
+
+.savebite-maplibre-pin:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.savebite-maplibre-pin--partner {
+  display: flex;
+  justify-items: initial;
+  align-items: center;
+  max-width: min(210px, calc(100vw - 48px));
+  padding: 4px;
+}
+
+.savebite-maplibre-pin--partner .savebite-maplibre-pin__body {
+  max-width: inherit;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.savebite-maplibre-pin__body {
+  display: flex;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 48px));
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-yellow);
+  padding: 4px 8px 4px 4px;
+  color: var(--color-ink);
+}
+
+.savebite-maplibre-pin__tail {
+  width: 10px;
+  height: 10px;
+  margin-top: -6px;
+  border-right: 1.5px solid var(--color-ink);
+  border-bottom: 1.5px solid var(--color-ink);
+  background: var(--color-yellow);
+  transform: rotate(45deg);
+}
+
+.savebite-maplibre-pin--partner .savebite-maplibre-pin__tail {
+  display: none;
+}
+
+.savebite-maplibre-pin--location .savebite-maplibre-pin__body {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.savebite-maplibre-pin--location .savebite-maplibre-pin__tail {
+  background: var(--color-ink);
+}
+
+.savebite-maplibre-pin--admin .savebite-maplibre-pin__body,
+.savebite-maplibre-pin--admin .savebite-maplibre-pin__tail {
+  background: var(--color-olive);
+}
+
+.savebite-maplibre-pin__icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-yellow-deep);
+}
+
+.savebite-maplibre-pin--partner .savebite-maplibre-pin__icon {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+  border: 2px solid var(--color-surface);
+  background: var(--color-yellow-deep);
+}
+
+.savebite-maplibre-pin--location .savebite-maplibre-pin__icon {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.savebite-maplibre-pin--admin .savebite-maplibre-pin__icon {
+  background: var(--color-olive-deep);
+}
+
+.savebite-maplibre-pin--location .savebite-maplibre-pin__meta {
+  color: var(--color-on-ink-muted);
+}
+
+.savebite-maplibre-pin__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.savebite-maplibre-pin--partner .savebite-maplibre-pin__icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.savebite-maplibre-pin__details {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.savebite-maplibre-pin--partner .savebite-maplibre-pin__details {
+  display: block;
+  max-width: 160px;
+  background: transparent;
+  padding: 0;
+}
+
+.savebite-maplibre-pin__name {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.savebite-maplibre-pin--partner .savebite-maplibre-pin__name {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 16px;
+  -webkit-text-stroke: 2px var(--color-surface);
+  paint-order: stroke fill;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.savebite-maplibre-pin__meta {
+  color: var(--color-ink-soft);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1.5px solid var(--color-frame) !important;
+  border-radius: var(--radius-sm) !important;
+  background: var(--color-surface) !important;
+  box-shadow: none !important;
+}
+
+.maplibregl-ctrl-group button {
+  background-color: var(--color-surface) !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: var(--color-surface-sunken) !important;
+}
+
+.maplibregl-ctrl-attrib {
+  max-width: calc(100% - 16px);
+  background: var(--color-surface) !important;
+  color: var(--color-muted) !important;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.maplibregl-ctrl-attrib a,
+.maplibregl-popup-close-button {
+  color: var(--color-ink) !important;
+}
+
+.maplibregl-popup-content {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+
+.maplibregl-popup-tip {
+  border-top-color: var(--color-surface);
+  border-bottom-color: var(--color-surface);
 }
 
 /* Glass surfaces, only where content passes underneath. Text on them is ink (on-ink on dark glass).

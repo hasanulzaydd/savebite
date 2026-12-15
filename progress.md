@@ -19,7 +19,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | Restyle 2: guest pages (home, login, both sign-ups) | ✅ | Design system type and colours, `Stepper` + `Checkbox` on partner sign-up |
 | Restyle 3: customer and partner pages | ✅ | Design system type, `EmptyState` for "coming soon" panels |
 | Restyle 4: admin pages (panel, applications, detail) | ✅ | Pastel `StatCard`s, `Chip` tabs, `ListRow`s, neutral confirm boxes |
-| Restyle 5: lock-in (remove old palette, no non-token classes, full walk-through) | ✅ | Tailwind's default palette switched off; only the 19 design system colours exist. Row hover contrast fixed |
+| Restyle 5: lock-in (remove old palette, no non-token classes, full walk-through) | ✅ | Tailwind's default palette switched off; only the 20 design system colours exist. Row hover contrast fixed |
 
 ## Decisions (see plan.md §2)
 | # | Topic | Recommended | Chosen |
@@ -39,37 +39,44 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M | M1.4 settings change record | `updatedBy` + `updatedAt` only | ✅ (default, not discussed) |
 | N | M1.4 "users" total | All accounts, split by role + blocked | ✅ (default, not discussed) |
 | O | Restyle: page frame | Sidebar when signed in, top bar for guests | ✅ Sidebar when signed in |
-| P | Restyle: errors / destructive actions | Add a danger red token | ✅ **No new colour**: icon + wording, pink-tint error alert, outlined button + confirm |
+| P | Restyle: errors / destructive actions | Add a danger red token | ✅ No error colour; `location-red` is reserved for the customer map pin and never used for errors or status |
 | Q | Restyle: status badges | Yellow / olive / danger | ✅ Order states use the olive status token with visible labels; other status badges remain neutral |
 | R | Restyle: rollout | Foundation first, then pages | ✅ Foundation first, then pages |
 | S–V | Restyle: wordmark, stat card colours, other alert tones, palette lock-in | plan.md §8 | ✅ (defaults, not discussed) |
 | W | Pickup schedule change scope | Partner-managed opening hours; migrate unreserved listings | ✅ Open/close times and closed weekdays; regenerate active unreserved listings; preserve reserved schedules |
 | X | M3.3 20-point bonus frequency | Repeat per group of three | ✅ At most once per rolling 7-day period, with at least three completed pickups in that period |
+| Y | Packaging fee and shop detail behavior | One partner-set fee per selected cart line; shop page filters to its active listings | ✅ Confirmed 2026-12-15 |
+| Z | M3.1 map scope, locations, roles and data source | Customer map on home; every approved partner even with zero listings; English-first Liberty labels; compact name-only pins open shop previews; partner selects own point; admin sees all statuses | ✅ Updated 2026-12-16 |
+| AA | M1.2 nearby search radius and origin | Radius presets with customer-selected location | ✅ Confirmed 2026-12-16: 1, 5, 10, 20 km; browser location or a map-picked point |
+| AB | Partner address and map point | Required address and manually selected map point at registration; legacy approved partners complete profile; demo pins are illustrative | ✅ Confirmed 2026-12-16: use manual map selection, not address geocoding |
+| AC | Customer partner pin appearance | Compact icon plus partner name; no listing or pickup details | ✅ Confirmed 2026-12-16 |
+| AD | Customer location marker | Red map pin with adjacent "You" label, above partner pins | ✅ Confirmed 2026-12-16; `location-red` token is map-only |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
 |---|-----------|--------|-------|
 | 1 | Backend auth core (models, register/login/me) | ✅ | `User`, `Partner` models; zod validation; rate-limited auth routes |
-| 2 | Partner registration + access middleware + admin seed | ✅ | `requireAuth`, `requireRole`, `requireApprovedPartner`; `npm run seed:admin` |
+| 2 | Partner registration + access middleware + admin seed | 🔄 | Required business address and map point at signup; legacy approved partners complete missing profile data before partner tools |
 | 3 | Admin approval API (list/detail/approve/reject, resubmit) | ✅ | Reject needs a reason; only pending apps can be decided |
 | 4 | Frontend auth (context, login, customer register, protected routes) | ✅ | Token in localStorage, session restored via `/me` |
 | 5 | Frontend partner multi-step form + status dashboard | ✅ | 3 steps; pending / rejected (edit + resubmit) / approved views |
 | 6 | Frontend admin applications panel | ✅ | Tabs with counts, detail page, approve / reject with reason |
 | 7 | End-to-end check of every flow | ✅ | 46 API checks + browser walk-through on a local throwaway MongoDB |
+| 8 | Shop pages, packaging fees & marketplace test fixtures | 🔄 | Shop-specific listing view, per-line bag/food-box choice and partner fees, added demo partners/listings and eligible unrated orders; transaction-level reservation verification pending |
 
 ## Modules
 | Module | Feature | Status | Notes |
 |--------|---------|--------|-------|
-| M1.1 | Partner Dashboard & Analytics | 🔄 | Partner-configured hours drive 30-minute pickup slots; reserved legacy listings remain unchanged |
-| M1.2 | Search & Filter | ⏳ | |
+| M1.1 | Partner Dashboard & Analytics | 🔄 | Partner-configured hours drive 30-minute pickup slots; optional bag/food-box fees are snapshotted per cart line; UI/profile persistence checked, reservation transaction still pending |
+| M1.2 | Search & Filter | 🔄 | Existing filters plus optional 1/5/10/20 km nearby-only filter using browser location or a map-picked point; server filters partner coordinates |
 | M1.3 | Order Management & Pickup Verification | 🔄 | Confirm/reject/picked-up workflow, inventory and slot release on rejection, savings snapshot; No-Show action appears after the listing pickup window ends |
 | M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals are counted, orders split by all six statuses |
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
 | M2.2 | Subscription & Payment | ⏳ | |
 | M2.3 | Order History & Cancellation | 🔄 | Status tabs, transactional cancel (active or confirmed, up to 1 h before pickup, restores stock and slot place once, stores `cancelledAt`) and same-shop Reorder are coded; needs a run against a MongoDB replica set before ✅ |
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
-| M3.1 | Nearby Partner Map | ⏳ | |
-| M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; added unrated Analytics Demo Bakery pickups for testing |
+| M3.1 | Nearby Partner Map | 🔄 | Customer map includes every approved partner with a saved point and compact name-only pins; customer location uses the red pin and adjacent "You" label; new partners must choose one at signup, legacy approved partners are prompted to complete profile; all 9 approved demo partners now have saved test pins |
+| M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; demo seeder adds eligible completed-but-unrated pickups across additional partners; review form visibility checked |
 | M3.3 | Reward Points | 🔄 | Plus pickup points and rolling-window bonus, points ledger, admin-rate vouchers, customer rewards page, cart redemption, voucher restoration, and seeded Plus demo account; awaiting live DB/browser verification |
 | M3.4 | Fraud Detection & Account Blocking | ⏳ | |
 | M3.5 | Notifications & Email Reminders | ⏳ | |
@@ -78,6 +85,23 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-16 — Customer map location marker: replaced the black user pill with a token-based red
+  map pin and separate adjacent "You" label; added `location-red` for this marker only and updated
+  the NearbyMap preview, design guidance, and plan decision. Verification: client lint and
+  production build pass (Vite reports its existing non-blocking MapLibre chunk-size advisory);
+  browser DOM checks of the actual marker factory confirm the red pin (`rgb(200, 50, 46)`), ink
+  label, 4px gap, and label outside the pin; partner markers remain 24px with name-only labels.
+  The authenticated map, GPS positioning, overlap rendering, and shop-preview click were not
+  rechecked in this pass; M3.1 remains 🔄.
+- 2026-12-16 — Map-data follow-up: the customer page reported 9 approved partners without map points. A read-only check confirmed all nine were `@savebite.test` demo accounts with addresses. Added illustrative fixture coordinates to only those nine missing locations, preserving any existing pins and leaving real partner accounts unchanged. Verification: database query now reports 9 approved partners, 9 with map points, and 0 without. The authenticated customer page has not been refreshed here, so pin rendering and marker-to-shop-preview clicks after the update remain unverified; reload `/customer` to fetch the updated data. These are area-level simulation pins, not verified street addresses.
+- 2026-12-16 — In progress: partner signup now requires the existing written business address plus an exact map point selected on the map; the review step displays both. Changing the address or area clears the selected pin. Approved legacy partners without an address or pin are directed to Business profile, and the server blocks new listing creation until both are present. Demo seed scripts add illustrative Dhaka map points only for synthetic demo partners with no saved point, preserve manually selected points, and backfill missing synthetic addresses. Verification: 59 server tests pass, including partner signup schema and listing guard; both seed scripts pass syntax checks; client lint and production build pass; browser walkthrough reached the map step, confirmed submission is blocked without a pin, clicked the map and saw coordinates saved in the form, confirmed the review shows address and coordinates, and confirmed an address change requires selecting a new pin. No application was submitted and no database/seeder was run. Existing non-demo partner locations still require the business owner to select their exact point; the browser logged an aborted OpenFreeMap style request during navigation, so full tile rendering remains unverified. Common workflow 2 and M3.1 remain 🔄.
+- 2026-12-15 — In progress: extended the English-only OpenFreeMap/MapLibre basemap to the partner shop-location picker and admin partner map; removed the remaining Leaflet map code and dependency. Preserved click-to-select, GPS centering, save controls, admin partner statuses, selection popups, and fit-all-locations behavior; updated map guidance and stack docs. Verification: client lint passes; focused map tests pass 3/3; production build passes with a non-blocking MapLibre chunk-size advisory; mocked partner browser flow confirmed the map loads, clicking selects coordinates and shows the shop marker/save action, and OpenFreeMap attribution is visible. Admin browser role-flow and live API/database persistence remain unverified. M3.1 remains 🔄.
+- 2026-12-15 — In progress: changed the customer home map to free, keyless OpenFreeMap/MapLibre with English/Latin basemap labels only, named restaurant/supershop markers, and the customer-location marker. The map includes every located approved partner returned with reservable food (no radius cutoff) and fits all pins; removed the radius selector. Updated design-system guidance and map tests. Verification: client lint passes; focused map tests pass 3/3; production build passes with a non-blocking MapLibre chunk-size advisory; mocked browser flow confirms customer and partner markers, partner names/listing counts, map attribution, and no radius control. Live API/database and partner/admin map flows remain unverified; those maps still use the existing Leaflet implementation. M3.1 remains 🔄.
+- 2026-12-15 — Switched M3.1 from Google Maps to Leaflet/OpenStreetMap for the no-billing demo: partner map points are stored as validated latitude/longitude, customer and admin maps use those points, partners can select their own point, and directions open OpenStreetMap. Removed Google dependencies, key variables, geocoding/backfill code, and the standalone Google setup guide. Verification: client lint passes; production build passes (Vite reports a non-blocking large-chunk advisory); nearby client tests pass 2/2; server tests pass 54/54. A customer browser walkthrough with mocked API data confirmed visible OSM attribution, loaded tiles, partner marker/popup, expanded search controls, and OpenStreetMap directions. Admin/partner browser flows and live database persistence remain unverified; existing partners must set their map point. M3.1 remains 🔄.
+- 2026-12-15 — In progress: moved the customer map to the home page with collapsed search details and a current-location marker; removed the standalone map navigation (the old URL redirects home). Added a partner-only location picker and validated `PUT /api/partner/location`, which geocodes and updates only the signed-in partner's saved address/Place ID without changing approval status; added an admin-only map/API covering approved, pending, and rejected partners; expanded backfill to every status and updated setup/design docs. Verification: client lint and production build pass; all 56 server tests pass, including partner location input validation; changed backend files pass syntax checks. Browser role-flow checks could not complete: the shared 5173 tab has an expired auth token and the temporary 5175 origin is rejected by the backend's configured CORS origin. No real Google key is configured; live map interactions and database updates remain unverified. M3.1 stays 🔄.
+- 2026-12-15 — In progress: implemented M3.1 Nearby Partner Map, Place ID geocoding/backfill, `/api/listings/nearby` aggregation without the standard 100-listing cap, and the Google Maps setup guide; recorded the approved location/radius/data-source decision in `plan.md`. Verification: client lint/build pass, 2 client map-helper tests pass, all 55 server tests pass; browser check with mocked customer/API responses and Google hosts blocked confirms the map route, 10 km default, area filters, and missing-key setup guidance with no page errors. Live Google Maps/Places interactions, real geocoding, backfill, and Atlas behavior remain unverified because no API keys are configured; M3.1 remains 🔄.
+- 2026-12-15 — Changed the customer packaging choice from “No packaging” to “Bring your own”; client lint and production build pass. The Google Maps implementation is paused because Pastel Clinic has no Map component; waiting for approval of a token-based design-system addition and choices for customer and partner locations.
+- 2026-12-15 — In progress: added partner-set carry-bag/food-box fees, customer packaging selection and pricing display, server-side fee calculation per cart line, shop-specific pages, and dated pickup-slot labels. Added a repeat-safe demo seeder for four additional approved shops, 16 listings expiring at least three days ahead, and four eligible completed-but-unrated orders; updated setup docs. Verification: 51 server tests pass; client lint/build pass; Atlas contains the expected partners, 16 active listings and four review-eligible orders; browser checks confirmed the directory, shop-only listings, customer packaging totals (fees charged once per line), partner fee persistence, and review forms. Temporary browser-test data was removed. No reservation was submitted, so the transaction-level final charge remains unverified; milestones stay 🔄.
 - 2026-12-10 — Reverted the No-Show pickup-slot timing change at the user's request. Restored the prior behavior: the partner can mark an active or confirmed order No-Show after the listing's pickup window ends. Reward Points and other earlier changes remain in place. Verification: 50 server tests pass; client lint and production build pass after the revert.
 - 2026-12-09 — M3.3 Reward Points implemented on branch `Reward-points`:
   - `User` stores a point balance; `RewardTransaction` records pickup awards, weekly bonuses and conversions; `Voucher` stores its points cost and value at the admin rate in effect when created.

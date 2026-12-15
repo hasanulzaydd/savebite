@@ -29,7 +29,14 @@ export const business = {
 
 export const registerCustomerSchema = z.object(account)
 
-export const registerPartnerSchema = z.object({ ...account, ...business })
+export const registerPartnerSchema = z.object({
+  ...account,
+  ...business,
+  location: z.object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+  }),
+})
 
 export const resubmitPartnerSchema = z.object(business)
 

@@ -22,7 +22,7 @@ Keep this file up to date when a decision or design changes.
 | M2.2 | 2 | Subscription & Payment (bKash) | Common 1 |
 | M2.3 | 3 | Order History & Cancellation | Orders |
 | M2.4 | 4 | Customer Profile & Dietary Preferences | Common 1 |
-| M3.1 | 1 | Nearby Partner Map (Google Maps) | Partner profile with location |
+| M3.1 | 1 | Nearby Partner Map (OpenFreeMap + MapLibre) | Partner profile with location |
 | M3.2 | 1 | Review & Rating | Orders |
 | M3.3 | 2 | Reward Points | Orders, Subscription |
 | M3.4 | 2 | Fraud Detection & Account Blocking | `status` field on User |
@@ -56,7 +56,7 @@ with a unique code, and see the impact of the meals they rescued. Advanced featu
 food-safety AI assistant, a reward scheme, secure payment and email notifications.
 
 External APIs: OpenAI (FoodBot), Gmail API (notifications and reminders), bKash
-(subscription payments), Google Maps (nearby locations).
+(subscription payments), OpenStreetMap data through OpenFreeMap and MapLibre (nearby locations).
 
 ### Roles
 
@@ -75,7 +75,11 @@ External APIs: OpenAI (FoodBot), Gmail API (notifications and reminders), bKash
 > reach their own dashboards.
 
 Rules: customer sign-up = name, email, phone, password · partner sign-up = multi-step form with
-business name, address, trade licence number · both roles log in to their own dashboard. (✅ built)
+business name, required written address, manually selected map point, and trade licence number ·
+both roles log in to their own dashboard. The partner address and saved map point appear in the
+partner profile. Existing approved partners missing either must complete their profile before
+partner tools are available. (🔄 browser selection verified; server registration submission remains
+unverified)
 
 ### Common 2 — Admin Role and Access Management
 
@@ -112,6 +116,10 @@ Rules:
 - Customers may select several items and quantities in one cart. The per-item quantity limit
   applies separately to each item. Cart lines are grouped into separate orders per shop and
   pickup time; one customer uses one shared shop-slot place even when buying multiple items there.
+- Each partner sets separate optional carry-bag and food-box fees. Customers select packaging per
+  cart line; the server snapshots and charges the selected fee once per line, not per unit.
+- The Shops directory links to a shop-specific page that shows only that approved partner's active
+  listings.
 - Analytics: meals sold, revenue, peak pickup hours, average rating; by month or year; date
   filter; **only Completed orders count**.
 
@@ -127,6 +135,11 @@ expiration date's closing time. Saving a schedule regenerates active unreserved 
 reserved listings keep their stored slots so existing pickup bookings are not moved. Partners
 without configured hours must set them before listings become available.
 
+Decision confirmed 2026-12-15: partners set separate carry-bag and food-box fees; customers choose
+one optional package per cart line and pay that fee once regardless of line quantity. The server
+calculates the fee from the partner profile and stores the package choice and price on the order.
+Selecting a shop opens its own page with only that shop's active listings.
+
 ### M1.2 — Search and Filter (Member 2)
 
 > Customers find food through a search page with filters for area, price range, food category,
@@ -138,11 +151,20 @@ without configured hours must set them before listings become available.
 
 Rules:
 - Filters: area, price range, food category, veg/non-veg, pickup time; combinable.
+- Optional nearby filter: radius presets of 1, 5, 10, or 20 km, centered on the customer's current
+  location or a point they choose on the map. Only partners with saved map points can match.
+- Nearby search combines with the other filters and returns only listings whose partner is inside
+  the exact radius; no location is sent until the customer enables Nearby and chooses a point.
 - Results update as each filter is applied (no separate "Search" button needed).
 - Sort: nearest pickup deadline first.
 - Each result: item name, price, category, veg/non-veg, area, pickup deadline.
 - Empty state: "No results found" + clear-filters action.
 - Only approved partners' active listings (Common 2, M2.1).
+- If browser location is unavailable, explain the issue and keep map-point selection available.
+
+Decision confirmed 2026-12-16: Nearby uses 1, 5, 10, and 20 km radius choices. Customers can use
+their browser location or pick any starting point on the map; the filter stays inactive until a
+location has been chosen.
 
 Open question: listings need `category` and `veg/non-veg` fields that M1.1's field list does
 not name, so add them to the listing form.
@@ -275,19 +297,59 @@ Decisions confirmed 2026-12-09:
 
 ### M3.1 — Nearby Partner Map (Member 1)
 
-> Customers can open a map view that shows partners with active listings near their area, using
-> the Google Maps API. Each map pin shows the partner name, number of available listings and
-> nearest pickup deadline. Tapping a pin opens the partner's listings, and a "Get Directions"
-> button helps the customer reach the pickup location. Only approved partners with active
-> listings appear on the map.
+> The customer home map shows every approved partner with a saved map point, including partners
+> without currently reservable listings, using OpenFreeMap Liberty and MapLibre. Each compact map
+> pin shows a small business-type icon and partner name only. Tapping a pin opens that partner's shop
+> preview. A "Search food" link opens the existing filtered search page.
 
 Rules:
-- Map (Google Maps API) of partners near the customer's area.
-- Pin: partner name, number of available listings, nearest pickup deadline.
-- Tap a pin → that partner's listings; "Get Directions" button.
-- Only approved partners with active listings.
+- Show every approved partner regardless of listing availability or distance; only the listing count
+  and nearest deadline depend on listings the customer can currently reserve.
+- Pin: small business-type icon and partner name only. Do not show listing counts or pickup deadlines.
+- Tap a pin → that partner's shop preview, which shows only its currently available listings.
+- "Search food" links to `/customer/search`; do not open a second set of map search controls.
+- The shop preview offers OpenStreetMap directions when the customer's location is known, or opens
+  the partner's map point when it is not.
+- Fit all saved partner map points and the customer's location when available.
+- Prefer English and Latin-script map labels, falling back to the local-script name when needed.
+- Warn about approved partners with no saved map point.
+- Use the same English-first OpenFreeMap Liberty basemap on the customer, partner, and admin maps.
 
-Needs partner coordinates (`location {lat, lng}` on `Partner`).
+Partners store a manually selected latitude/longitude point in `Partner.location`; no external
+geocoder receives partner addresses. New and existing partners set their map point from their own
+profile. Partner registration requires a map point; changing a partner's written address clears
+the old map point until it is selected again. Existing approved partners without an address or map
+point are directed to complete their profile before using partner tools. Demo seed locations are
+illustrative points for generated demo addresses and preserve any point already selected by a
+partner; real partners must choose their exact location themselves.
+The map uses `GET /api/listings/nearby` to return all approved partners and summarize listings.
+Nearby search uses `GET /api/listings` with validated coordinates and a radius, filtering partners
+before the standard 100-listing cap is applied.
+
+Decision confirmed 2026-12-15: because the user does not want a billing account, use OpenFreeMap
+with MapLibre and OpenStreetMap data instead of Google Maps. No API key, account, or geocoding
+service is required. Customers can use browser GPS; show every approved partner regardless of
+distance, including partners with no currently reservable food, and fit the map to all saved partner
+locations. The location is used for directions and stays in client navigation state. Search filters
+remain on the existing Search Food page. Prefer English/Latin labels with a local-script fallback,
+and keep visible OpenFreeMap, OpenMapTiles, and OSM attribution.
+
+Decision confirmed 2026-12-15: show named map markers with a utensils icon for restaurants, a bag
+icon for supershops, and the store icon for other partner types. Use only Pastel Clinic tokens for
+marker surfaces, text, and controls.
+
+Decision confirmed 2026-12-16: show the customer's own location with a red map pin and adjacent
+"You" label when browser location is available. The `location-red` token is reserved for the
+customer pin and does not change error/status colours.
+
+Decision confirmed 2026-12-15: show the map on customer home with search details hidden until
+customers open Search food. Partners can view and choose only their own map point from their
+dashboard or Business profile; saving it changes the map pin, not the written address or approval
+status. `PUT /api/partner/location` is restricted to the authenticated partner's own application.
+Admins can view every partner application and saved map point across approved, pending, and
+rejected statuses. The admin map API is admin-protected. No address backfill is performed; partners
+without a point choose it from their profile. All customer, partner, and admin maps use the
+English/Latin-label OpenFreeMap style.
 
 ### M3.2 — Review and Rating System (Member 1)
 
@@ -506,6 +568,8 @@ shape much.
   area: String,            // used by search filter (M1.2)
   tradeLicenseNumber: String,  // unique
   approvalStatus: 'pending' | 'approved' | 'rejected',
+  bagFee: Number,             // optional packaging fee charged once per cart line
+  foodBoxFee: Number,
   rejectionReason: String,
   reviewedBy: ObjectId → User,
   reviewedAt: Date,
@@ -722,7 +786,7 @@ Planned 2026-12-02. O–R chosen by the user; S–V are recommended defaults.
 | # | Question | Chosen |
 |---|----------|--------|
 | O | Page frame | Signed-in pages: the ink sidebar (`NavItem`s per role, log out at the bottom); on phones a top bar with a menu button that opens it. Guest pages (home, login, sign-up): a simple cream top bar. |
-| P | Errors and destructive actions | **No new colour.** An error is ink text with a warning icon; an error alert is a `pink` tint + warning icon; an invalid field gets a 2px `ink` border + icon + message, plus `aria-invalid`. Reject / destructive buttons are the secondary (outlined) button followed by a confirm step whose wording says what happens. |
+| P | Errors and destructive actions | **No new error colour.** An error is ink text with a warning icon; an error alert is a `pink` tint + warning icon; an invalid field gets a 2px `ink` border + icon + message, plus `aria-invalid`. Reject / destructive buttons are the secondary (outlined) button followed by a confirm step whose wording says what happens. The separate `location-red` token is reserved for the customer map pin. |
 | Q | Status badges (pending / approved / rejected, later order statuses) | **Order states use olive**, the existing status token; labels remain visible so meaning never relies on colour alone. Other status badges remain neutral. |
 | R | Rollout | Foundation first, then pages in groups, each checked in the browser (milestones below). |
 | S | Wordmark | Plain type: "SaveBite" in `title` weight, no logo mark (the design system has none). The green "S" square goes. |

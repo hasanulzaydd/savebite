@@ -34,6 +34,7 @@ const NAV = {
   admin: [
     { to: '/admin', label: 'Control panel', icon: 'grid', end: true },
     { to: '/admin/applications', label: 'Applications', icon: 'doc' },
+    { to: '/admin/map', label: 'Partner map', icon: 'store' },
   ],
 }
 

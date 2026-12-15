@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { validate, validateQuery } from '../middleware/validate.js'
 import { requireAuth, requireRole, requireApprovedPartner } from '../middleware/auth.js'
 import { resubmitPartnerSchema } from '../validation/auth.schemas.js'
-import { listingSchema, listingStatusSchema, partnerProfileSchema, analyticsQuerySchema } from '../validation/listing.schemas.js'
+import { listingSchema, listingStatusSchema, partnerProfileSchema, partnerLocationSchema, analyticsQuerySchema } from '../validation/listing.schemas.js'
 import { partnerOrderStatusSchema } from '../validation/order.schemas.js'
 import {
   createListing,
@@ -17,6 +17,7 @@ import {
   updateListingStatus,
   updatePartnerOrderStatus,
   updatePartnerProfile,
+  updatePartnerLocation,
 } from '../controllers/partner.controller.js'
 
 const router = Router()
@@ -25,6 +26,7 @@ router.use(requireAuth, requireRole('partner'))
 
 router.get('/application', getApplication)
 router.put('/application', validate(resubmitPartnerSchema), resubmitApplication)
+router.put('/location', validate(partnerLocationSchema), updatePartnerLocation)
 
 router.get('/profile', requireApprovedPartner, getPartnerProfile)
 router.put('/profile', requireApprovedPartner, validate(partnerProfileSchema), updatePartnerProfile)

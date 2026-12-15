@@ -2,8 +2,8 @@ import { Button, Chip, Field, SearchField } from './ui'
 import { DIET_TYPES, LISTING_CATEGORIES, PICKUP_TIMES, activeFilterCount, priceRangeError } from '../lib/listingOptions'
 
 // Controlled filter bar for the customer search page. The parent owns `filters` and refetches when they change.
-export default function ListingFilters({ filters, areas = [], onChange, onClear }) {
-  const activeCount = activeFilterCount(filters)
+export default function ListingFilters({ filters, areas = [], onChange, onClear, nearbyActive = false }) {
+  const activeCount = activeFilterCount(filters) + Number(nearbyActive)
   const priceError = priceRangeError(filters)
   const set = (name) => (event) => onChange({ [name]: event.target.value })
 

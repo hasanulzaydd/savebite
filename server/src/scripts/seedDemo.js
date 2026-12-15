@@ -18,6 +18,16 @@ const dailyHours = (openTime, closeTime) => ({ openTime, closeTime, closedDays: 
 
 const PASSWORD = process.env.DEMO_PASSWORD
 
+const DEMO_PARTNER_LOCATIONS = {
+  'partner@savebite.test': { lat: 23.7465, lng: 90.3760 },
+  'supershop@savebite.test': { lat: 23.7925, lng: 90.4078 },
+  'restaurant@savebite.test': { lat: 23.7937, lng: 90.4066 },
+  'catering@savebite.test': { lat: 23.8759, lng: 90.3795 },
+  'analytics@savebite.test': { lat: 23.7480, lng: 90.3800 },
+  'pending@savebite.test': { lat: 23.7950, lng: 90.4130 },
+  'rejected@savebite.test': { lat: 23.8223, lng: 90.3654 },
+}
+
 const ACCOUNTS = [
   { email: 'admin@savebite.test', name: 'Demo Admin', phone: '01700000001', role: 'admin' },
   { email: 'customer@savebite.test', name: 'Demo Customer', phone: '01700000002', role: 'customer' },
@@ -193,11 +203,17 @@ for (const a of ACCOUNTS) {
 
   if (a.business) {
     const decided = a.business.approvalStatus !== 'pending'
+    const existingPartner = await Partner.findOne({ user: user._id }).select('location')
+    const location = Number.isFinite(existingPartner?.location?.lat) && Number.isFinite(existingPartner?.location?.lng)
+      ? existingPartner.location
+      : DEMO_PARTNER_LOCATIONS[a.email]
+    if (!location) throw new Error(`Missing demo map point for ${a.email}`)
     const partner = await Partner.findOneAndUpdate(
       { user: user._id },
       {
         user: user._id,
         address: `House 1, Road 1, ${a.business.area}, Dhaka`,
+        location,
         rejectionReason: '',
         submittedAt: new Date(),
         reviewedBy: decided ? admin._id : null,

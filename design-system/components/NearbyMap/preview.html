@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NearbyMap · Pastel Clinic</title>
+    <link rel="stylesheet" href="../../bundle.css">
+    <style>
+      :root {
+        --canvas: #f8f3e6;
+        --surface: #fdfaf2;
+        --surface-sunken: #ece6d6;
+        --line: #d9d1bf;
+        --frame: #5c5a55;
+        --ink: #121212;
+        --on-ink: #f6f1e6;
+        --muted: #605c55;
+        --yellow: #f5d565;
+        --yellow-deep: #e8bf3a;
+        --pink: #f3b8d4;
+        --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+        --location-red: #c8322e;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-6: 32px;
+        --radius-md: 14px;
+        --radius-sm: 8px;
+        --radius-lg: 20px;
+        --radius-pill: 999px;
+      }
+      body { margin: 0; padding: var(--space-6); background: var(--canvas); color: var(--ink); font-family: var(--font-sans); }
+      .example { max-width: 1080px; margin: auto; }
+      .controls { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-3); margin: var(--space-4) 0; }
+      .map-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--space-3); }
+      .nearby-filter { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); padding: var(--space-4); border: 1.5px solid var(--frame); border-radius: var(--radius-lg); background: var(--surface); }
+      .nearby-filter button { border: 1.5px solid var(--frame); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); padding: var(--space-2) var(--space-4); font: inherit; }
+      .nearby-filter button.active { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+      .map-surface { position: relative; min-height: 390px; overflow: hidden; border: 1.5px solid var(--frame); border-radius: var(--radius-lg); background: var(--surface-sunken); }
+      .search-button { position: absolute; top: var(--space-3); right: var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); padding: var(--space-2) var(--space-4); font: inherit; text-decoration: none; }
+      .road { position: absolute; height: var(--space-3); background: var(--surface); transform-origin: left center; }
+      .road.one { top: 45%; left: -4%; width: 110%; transform: rotate(-12deg); }
+      .road.two { top: 4%; left: 48%; width: 96%; transform: rotate(77deg); }
+      .marker { position: absolute; display: grid; justify-items: center; color: var(--ink); }
+      .marker.one { top: 34%; left: 35%; }
+      .marker.two { top: 64%; left: 68%; }
+      .marker.you { top: 18%; left: 70%; z-index: 2; display: flex; align-items: center; gap: 4px; }
+      .marker-body { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; }
+      .marker-icon { display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; border: 2px solid var(--surface); border-radius: var(--radius-pill); background: var(--yellow-deep); }
+      .marker-tail { display: none; }
+      .marker-name { display: block; max-width: 160px; overflow: hidden; color: var(--ink); font-size: 13px; line-height: 16px; -webkit-text-stroke: 2px var(--surface); paint-order: stroke fill; text-overflow: ellipsis; white-space: nowrap; }
+      .marker-icon svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      .marker.you .marker-body { gap: 4px; padding: 0; border: 0; background: transparent; color: var(--ink); }
+      .marker.you .marker-icon { width: 28px; height: 34px; flex: 0 0 28px; border: 0; border-radius: 0; background: transparent; color: var(--location-red); }
+      .marker.you .marker-name { color: var(--ink); -webkit-text-stroke: 2px var(--surface); paint-order: stroke fill; }
+      .marker.you .marker-tail { display: none; }
+      .marker.you svg { width: 100%; height: 100%; fill: currentColor; }
+      .partner-list { display: grid; align-content: start; gap: var(--space-2); }
+      .partner { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); }
+      .partner.selected { background: var(--pink); }
+      input, select { width: 100%; box-sizing: border-box; border: 1.5px solid var(--frame); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); padding: var(--space-2) var(--space-3); font: inherit; }
+      @media (max-width: 720px) {
+        body { padding: var(--space-4); }
+        .controls, .map-layout { grid-template-columns: 1fr; }
+        .map-surface { min-height: 300px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="example">
+      <div class="map-layout">
+        <section class="nearby-filter" aria-label="Nearby food filter">
+          <strong>Distance:</strong>
+          <button type="button" class="active" aria-pressed="true">Nearby only</button>
+          <label for="radius">Within radius</label>
+          <select id="radius"><option>1 km</option><option selected>5 km</option><option>10 km</option><option>20 km</option></select>
+          <button type="button">Use my location</button>
+          <button type="button">Choose on map</button>
+        </section>
+      </div>
+      <div class="map-layout">
+        <div class="map-surface" role="img" aria-label="Map showing your location and approved food partners">
+          <a href="/customer/search" class="search-button">Search food</a>
+          <div class="road one"></div>
+          <div class="road two"></div>
+          <div class="marker one">
+            <div class="marker-body">
+              <span class="marker-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 9v12M16 3v18M16 3c2 2 3 4 3 7h-3"/></svg></span>
+              <strong class="marker-name">Olive Table</strong>
+            </div>
+            <span class="marker-tail" aria-hidden="true"></span>
+          </div>
+          <div class="marker two">
+            <div class="marker-body">
+              <span class="marker-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5L6 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+              <strong class="marker-name">Green Basket</strong>
+            </div>
+            <span class="marker-tail" aria-hidden="true"></span>
+          </div>
+          <div class="marker you">
+            <div class="marker-body">
+              <span class="marker-icon"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 29s9-7.5 9-17a9 9 0 1 0-18 0c0 9.5 9 17 9 17Z" stroke="var(--surface)" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="var(--surface)" stroke="none"/></svg></span>
+              <strong class="marker-name">You</strong>
+            </div>
+            <span class="marker-tail" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

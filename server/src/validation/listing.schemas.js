@@ -47,6 +47,13 @@ export const partnerProfileSchema = z.object({
   area: z.string().trim().min(2, 'Area is required').max(80),
   openingSchedule: openingScheduleSchema,
   pickupInstructions: z.string().trim().max(500),
+  bagFee: z.coerce.number().min(0).max(1000),
+  foodBoxFee: z.coerce.number().min(0).max(1000),
+})
+
+export const partnerLocationSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
 })
 
 export const listingSchema = z.object({
@@ -70,12 +77,14 @@ export const listingStatusSchema = z.object({
 export const reservationSchema = z.object({
   pickupAt: dateTime,
   quantity: z.number().int().min(1).max(20),
+  packagingType: z.enum(['none', 'bag', 'foodBox']).default('none'),
 })
 
 const cartReservationItemSchema = z.object({
   listingId: z.string().regex(/^[a-f\d]{24}$/i, 'Choose a valid listing'),
   pickupAt: dateTime,
   quantity: z.number().int().min(1).max(20),
+  packagingType: z.enum(['none', 'bag', 'foodBox']).default('none'),
 })
 
 export const cartReservationSchema = z.object({
@@ -104,6 +113,14 @@ export const analyticsQuerySchema = z.object({
 const blankToUndefined = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
 const optionalText = (max) => z.preprocess(blankToUndefined, z.string().trim().max(max).optional())
 const optionalPrice = z.preprocess(blankToUndefined, z.coerce.number({ message: 'Enter a number' }).min(0, 'Price cannot be negative').max(1000000).optional())
+const optionalCoordinate = (min, max) => z.preprocess(
+  blankToUndefined,
+  z.coerce.number({ message: 'Enter valid coordinates' }).min(min).max(max).optional(),
+)
+const optionalRadius = z.preprocess(
+  blankToUndefined,
+  z.coerce.number().refine((value) => [1, 5, 10, 20].includes(value), 'Choose a radius of 1, 5, 10, or 20 km').optional(),
+)
 
 export const listingSearchSchema = z.object({
   q: optionalText(80),
@@ -113,8 +130,19 @@ export const listingSearchSchema = z.object({
   pickupTime: z.preprocess(blankToUndefined, z.enum(Object.keys(PICKUP_TIME_RANGES)).optional()),
   minPrice: optionalPrice,
   maxPrice: optionalPrice,
-}).superRefine(({ minPrice, maxPrice }, context) => {
+  nearLat: optionalCoordinate(-90, 90),
+  nearLng: optionalCoordinate(-180, 180),
+  radiusKm: optionalRadius,
+}).superRefine(({ minPrice, maxPrice, nearLat, nearLng, radiusKm }, context) => {
   if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
     context.addIssue({ code: 'custom', path: ['maxPrice'], message: 'Maximum price must be at least the minimum price' })
+  }
+  const nearbyParams = [nearLat, nearLng, radiusKm]
+  if (nearbyParams.some((value) => value !== undefined) && nearbyParams.some((value) => value === undefined)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['nearLat'],
+      message: 'A location and radius are required for nearby search',
+    })
   }
 })

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Icon from '../../components/Icon'
 import { Alert, Button, Card, Checkbox, EmptyState, Field, StatCard, StatusBadge } from '../../components/ui'
 import ListingFilters from '../../components/ListingFilters'
+import NearbySearchFilter from '../../components/NearbySearchFilter'
 import { CategoryTag, DietMark, HalalTag, MatchTag } from '../../components/FoodTags'
 import { api } from '../../lib/api'
 import {
@@ -16,14 +17,49 @@ import {
   priceRangeError,
 } from '../../lib/listingOptions'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
+import CustomerNearbyMap from './NearbyMap'
 import { BUSINESS_TYPES } from '../../lib/validators'
+import { buttonClass, linkClass } from '../../components/buttonClass'
 
 function formatMoney(value) {
   return new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 }).format(value)
 }
 
+function hasMapPoint(location) {
+  return Number.isFinite(location?.lat) && Number.isFinite(location?.lng)
+}
+
+function partnerLocationUrl(destination, origin) {
+  if (hasMapPoint(origin)) {
+    const params = new URLSearchParams({
+      engine: 'fossgis_osrm_car',
+      route: `${origin.lat},${origin.lng};${destination.lat},${destination.lng}`,
+    })
+    return `https://www.openstreetmap.org/directions?${params}`
+  }
+  const params = new URLSearchParams({
+    mlat: String(destination.lat),
+    mlon: String(destination.lng),
+  })
+  return `https://www.openstreetmap.org/?${params}#map=16/${destination.lat}/${destination.lng}`
+}
+
 function formatPickupTime(value) {
-  return new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return new Date(value).toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function formatPickupStart(value) {
+  const date = new Date(value)
+  const dateLabel = date.toLocaleDateString('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    day: 'numeric',
+    month: 'short',
+  })
+  return `${dateLabel}, ${formatPickupTime(date)}`
 }
 
 function formatDhakaDate(value) {
@@ -130,8 +166,8 @@ function ReviewForm({ order, partnerName, onSubmitted }) {
 function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false, onReorder, onCancel, cancelPending = false, cancelling, cancelError, onCancelConfirm, onCancelDismiss }) {
   const partnerName = order.partner?.businessName || 'SaveBite partner'
   const items = order.items?.length
-    ? order.items.map((item) => `${item.listing?.itemName || 'Food item'} × ${item.quantity}`)
-    : [`${order.quantity} item${order.quantity === 1 ? '' : 's'}`]
+    ? order.items
+    : [{ listing: order.listing, quantity: order.quantity, packagingType: 'none' }]
 
   return (
     <Card className="space-y-3">
@@ -143,8 +179,16 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
         <StatusBadge status={order.status} tone="olive" />
       </div>
       <ul className="list-inside list-disc text-body">
-        {items.map((item) => <li key={item}>{item}</li>)}
+        {items.map((item, index) => (
+          <li key={`${item.listing?._id || item.listing}-${index}`}>
+            {item.listing?.itemName || 'Food item'} × {item.quantity}
+            {item.packagingType && item.packagingType !== 'none'
+              ? ` · ${item.packagingType === 'bag' ? 'Carry bag' : 'Food box'} (${formatMoney(item.packagingFee || 0)})`
+              : ''}
+          </li>
+        ))}
       </ul>
+      {(order.packagingFee || 0) > 0 && <p className="text-small text-muted">Packaging {formatMoney(order.packagingFee)}</p>}
       <p className="text-small text-muted">
         Service fee {formatMoney(order.serviceFee ?? 0)}
       </p>
@@ -211,6 +255,7 @@ function ListingCard({ listing, prefs, maxQuantity, cartItem, onAdd, onRemove })
     cartItem?.pickupAt || (firstAvailable ? new Date(firstAvailable.startsAt).toISOString() : '')
   ))
   const [quantity, setQuantity] = useState(() => String(cartItem?.quantity || 1))
+  const [packagingType, setPackagingType] = useState(() => cartItem?.packagingType || 'none')
   const [error, setError] = useState('')
   const maxAvailable = Math.min(maxQuantity, listing.quantity)
   const selectedSlotAvailable = listing.slots.some(
@@ -233,6 +278,11 @@ function ListingCard({ listing, prefs, maxQuantity, cartItem, onAdd, onRemove })
       setError('Confirm the allergen warning first')
       return
     }
+    const packagingFee = packagingType === 'bag'
+      ? listing.partner.bagFee ?? 0
+      : packagingType === 'foodBox'
+        ? listing.partner.foodBoxFee ?? 0
+        : 0
     onAdd({
       listingId: String(listing.id),
       itemName: listing.itemName,
@@ -240,6 +290,8 @@ function ListingCard({ listing, prefs, maxQuantity, cartItem, onAdd, onRemove })
       quantity: itemQuantity,
       pickupAt,
       unitPrice: listing.salePrice,
+      packagingType,
+      packagingFee,
       partner: listing.partner,
       partnerId: String(listing.partner._id || listing.partner.id),
     })
@@ -287,7 +339,7 @@ function ListingCard({ listing, prefs, maxQuantity, cartItem, onAdd, onRemove })
             const startsAt = new Date(slot.startsAt).toISOString()
             return (
               <option key={startsAt} value={startsAt} disabled={slot.isFull}>
-                {formatPickupTime(startsAt)}–{formatPickupTime(new Date(Math.min(
+                {formatPickupStart(startsAt)}–{formatPickupTime(new Date(Math.min(
                   new Date(startsAt).getTime() + (listing.pickupSlotMinutes ?? 15) * 60 * 1000,
                   new Date(listing.pickupEnd).getTime(),
                 )))}
@@ -307,6 +359,17 @@ function ListingCard({ listing, prefs, maxQuantity, cartItem, onAdd, onRemove })
           onChange={(event) => setQuantity(event.target.value)}
           required
         />
+        <Field
+          id={`packaging-${listing.id}`}
+          label="Food carrying option"
+          as="select"
+          value={packagingType}
+          onChange={(event) => setPackagingType(event.target.value)}
+        >
+          <option value="none">Bring your own</option>
+          <option value="bag">Carry bag · {formatMoney(listing.partner.bagFee ?? 0)}</option>
+          <option value="foodBox">Food box · {formatMoney(listing.partner.foodBoxFee ?? 0)}</option>
+        </Field>
         {conflicts.length > 0 && (
           <div className="space-y-3">
             <Alert tone="warning">
@@ -358,13 +421,20 @@ function groupCartByShopAndSlot(items) {
 export default function CustomerDashboard() {
   const { user } = useAuth()
   const location = useLocation()
+  const { partnerId } = useParams()
   const isReviewsView = location.pathname.endsWith('/reviews')
   const isShopsView = location.pathname.endsWith('/shops')
+  const isShopDetailView = Boolean(partnerId)
   const isOrdersView = location.pathname.endsWith('/orders')
   const isSearchView = location.pathname.endsWith('/search')
+  const isHomeView = location.pathname === '/customer'
   const [listings, setListings] = useState([])
   const [areas, setAreas] = useState([])
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [nearbyEnabled, setNearbyEnabled] = useState(false)
+  const [nearbyRadiusKm, setNearbyRadiusKm] = useState('5')
+  const [nearbyLocation, setNearbyLocation] = useState(null)
+  const [nearbyLocationSource, setNearbyLocationSource] = useState('')
   const [maxQuantity, setMaxQuantity] = useState(3)
   const [serviceFee, setServiceFee] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -390,13 +460,29 @@ export default function CustomerDashboard() {
   // Waiting 300 ms after the last change keeps typing from firing one request per key.
   const debouncedFilters = useDebouncedValue(filters, 300)
   const priceError = priceRangeError(debouncedFilters)
-  // null = impossible price range: keep the current results instead of searching
-  const searchQuery = !isSearchView ? '' : priceError ? null : buildSearchQuery(debouncedFilters)
+  const nearbyNeedsLocation = isSearchView && nearbyEnabled && !nearbyLocation
+  // null = invalid price range or a nearby search without a selected location
+  const searchQuery = !isSearchView
+    ? ''
+    : priceError || nearbyNeedsLocation
+      ? null
+      : buildSearchQuery(debouncedFilters, {
+        enabled: nearbyEnabled,
+        radiusKm: nearbyRadiusKm,
+        location: nearbyLocation,
+      })
   const latestRequest = useRef(0)
 
   const loadListings = useCallback(async () => {
-    if (searchQuery === null) return
+    if (searchQuery === null) {
+      latestRequest.current += 1
+      setListings([])
+      setLoadError('')
+      setLoading(false)
+      return
+    }
     const requestId = ++latestRequest.current
+    setLoading(true)
     try {
       const result = await api(`/api/listings${searchQuery}`)
       if (requestId !== latestRequest.current) return // a newer search is already on its way
@@ -537,7 +623,16 @@ export default function CustomerDashboard() {
 
   function clearFilters() {
     setFilters(EMPTY_FILTERS)
+    setNearbyEnabled(false)
+    setNearbyRadiusKm('5')
+    setNearbyLocation(null)
+    setNearbyLocationSource('')
   }
+
+  const updateNearbyLocation = useCallback((nextLocation, source) => {
+    setNearbyLocation(nextLocation)
+    setNearbyLocationSource(source)
+  }, [])
 
   function updateCart(item) {
     setCart((current) => ({ ...current, [item.listingId]: item }))
@@ -564,7 +659,7 @@ export default function CustomerDashboard() {
       const result = await api('/api/listings/reservations', {
         method: 'POST',
         body: {
-          items: items.map(({ listingId, pickupAt, quantity }) => ({ listingId, pickupAt, quantity })),
+          items: items.map(({ listingId, pickupAt, quantity, packagingType }) => ({ listingId, pickupAt, quantity, packagingType })),
           ...(selectedVoucherId && { voucherId: selectedVoucherId }),
         },
       })
@@ -596,11 +691,15 @@ const cartVoucherDiscount = cartGroups.length === 1
   : 0
 
 const cartServiceFee = (serviceFee ?? 0) * cartGroups.length
+const cartPackagingFee = cartItems.reduce((sum, item) => sum + (item.packagingFee || 0), 0)
 
 const cartGrandTotal = Math.round(
-  (cartSubtotal - cartVoucherDiscount + cartServiceFee) * 100,
+  (cartSubtotal - cartVoucherDiscount + cartServiceFee + cartPackagingFee) * 100,
 ) / 100
-  const businesses = groupListingsByPartner(listings)
+  const visibleListings = isShopDetailView
+    ? listings.filter((listing) => String(listing.partner._id || listing.partner.id) === partnerId)
+    : listings
+  const businesses = groupListingsByPartner(visibleListings)
   const reviewOrders = isReviewsView
     ? customerOrders.filter(
       (order) => order.status === 'completed' && (order.rating != null || order.canReview),
@@ -616,26 +715,35 @@ const cartGrandTotal = Math.round(
   const visibleOrders = isOrdersView
     ? reviewOrders.filter((order) => orderTabStatuses[orderTab].includes(order.status))
     : reviewOrders
-  const showOrders = !isShopsView && !isSearchView
+  const showOrders = !isShopsView && !isShopDetailView && !isSearchView
   const showListings = !isReviewsView && !isOrdersView
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 pb-24">
       <h1 className="text-display">
-        {isReviewsView ? 'Reviews' : isShopsView ? 'Shops & Restaurants' : isOrdersView ? 'Your orders' : isSearchView ? 'Search food' : `Hi, ${user.name.split(' ')[0]}`}
+        {isReviewsView ? 'Reviews' : isShopsView ? 'Shops & Restaurants' : isShopDetailView ? businesses[0]?.partner.businessName || 'Shop not found' : isOrdersView ? 'Your orders' : isSearchView ? 'Search food' : `Hi, ${user.name.split(' ')[0]}`}
       </h1>
       <p className="mt-1 text-body text-muted">
         {isReviewsView
           ? 'Review eligible picked-up orders and see the reviews you have submitted.'
           : isSearchView
-            ? 'Filter surplus food by area, price, category, diet and pickup time. Soonest pickup deadline first.'
+            ? 'Filter surplus food by area, price, category, diet, pickup time and distance. Soonest pickup deadline first.'
+          : isShopDetailView
+            ? businesses.length
+              ? 'Browse this shop’s currently available food.'
+              : 'This shop has no active food listings right now.'
           : isShopsView
               ? 'Browse available food from local shops and restaurants.'
             : isOrdersView
               ? 'Track your reservations, pickup codes, and order updates.'
             : 'Find surplus meals near you and pick them up at a discount.'}
       </p>
-      {isShopsView && (
+      {isHomeView && (
+        <section className="mt-6" aria-label="Nearby food map">
+          <CustomerNearbyMap embedded />
+        </section>
+      )}
+      {(isShopsView || isShopDetailView) && (
         <p className="mt-2 text-small text-muted">
           After pickup, rate a shop or restaurant from{' '}
           <Link to="/customer/reviews" className="text-ink underline underline-offset-2">Reviews</Link>.
@@ -654,7 +762,7 @@ const cartGrandTotal = Math.round(
         </StatCard>
       </div>}
 
-      {!isReviewsView && !isShopsView && !isOrdersView && orders.length > 0 && (
+      {!isReviewsView && !isShopsView && !isShopDetailView && !isOrdersView && orders.length > 0 && (
         <section className="mt-8 space-y-3" aria-label="Confirmed orders">
           <Alert tone="success">
             <p className="text-label">Reservation confirmed. Each shop and pickup time has its own order.</p>
@@ -662,6 +770,7 @@ const cartGrandTotal = Math.round(
               <p key={order.id} className="mt-1">
                 Pickup code: <strong>{order.pickupCode}</strong> · {order.quantity} units · {formatMoney(order.totalPrice)}
                 {' · '}Service fee: {formatMoney(order.serviceFee ?? 0)}
+                {' · '}Packaging: {formatMoney(order.packagingFee ?? 0)}
               </p>
             ))}
           </Alert>
@@ -734,12 +843,29 @@ const cartGrandTotal = Math.round(
 
       {showListings && <section className="mt-8 space-y-4">
         {isSearchView && (
-          <ListingFilters filters={filters} areas={areas} onChange={changeFilters} onClear={clearFilters} />
+          <>
+            <ListingFilters
+              filters={filters}
+              areas={areas}
+              onChange={changeFilters}
+              onClear={clearFilters}
+              nearbyActive={nearbyEnabled}
+            />
+            <NearbySearchFilter
+              enabled={nearbyEnabled}
+              onEnabledChange={setNearbyEnabled}
+              radiusKm={nearbyRadiusKm}
+              onRadiusChange={setNearbyRadiusKm}
+              location={nearbyLocation}
+              locationSource={nearbyLocationSource}
+              onLocationChange={updateNearbyLocation}
+            />
+          </>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-heading" aria-live="polite">
             {isSearchView
-              ? (loading ? 'Results' : `${listings.length} result${listings.length === 1 ? '' : 's'}`)
+              ? (loading ? 'Results' : `${visibleListings.length} result${visibleListings.length === 1 ? '' : 's'}`)
               : isShopsView ? 'Available shops and restaurants' : 'Available food'}
           </h2>
           <Button variant="secondary" onClick={loadListings}>Refresh listings</Button>
@@ -748,11 +874,13 @@ const cartGrandTotal = Math.round(
           {!isShopsView && <p className="mt-1 text-body text-muted">Choose quantities per item. Pickup places are shared across each shop’s items.</p>}
         </div>
         <Alert>{loadError}</Alert>
-        {loading ? (
+        {nearbyNeedsLocation ? (
+          <EmptyState>Choose your location to see food within the selected radius.</EmptyState>
+        ) : loading ? (
           <p className="text-body text-muted">Loading available food…</p>
-        ) : listings.length === 0 ? (
+        ) : visibleListings.length === 0 ? (
           <EmptyState>
-            {isSearchView && activeFilterCount(filters) > 0 ? (
+            {isSearchView && activeFilterCount(filters) + Number(nearbyEnabled) > 0 ? (
               <div className="space-y-3">
                 <p className="text-title text-ink">No results found</p>
                 <p>Nothing matches the selected filters. Try widening them.</p>
@@ -762,6 +890,79 @@ const cartGrandTotal = Math.round(
               'No active listings are available right now.'
             )}
           </EmptyState>
+        ) : isShopsView ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {businesses.map(({ partner }) => {
+              const id = String(partner._id || partner.id)
+              return (
+                <Card key={id} className="space-y-4">
+                  {partner.photoUrl && (
+                    <img src={partner.photoUrl} alt={`${partner.businessName} shop`} loading="lazy" className="h-40 w-full rounded-md object-cover" />
+                  )}
+                  <div>
+                    <h3 className="text-title"><Link className={linkClass} to={`/customer/shops/${id}`}>{partner.businessName}</Link></h3>
+                    <p className="text-body text-muted">
+                      {BUSINESS_TYPES.find((type) => type.value === partner.businessType)?.label || partner.businessType}
+                      {' · '}
+                      {partner.area}
+                    </p>
+                    <p className="mt-1 text-small text-ink">
+                      {partner.ratingSummary.reviewCount
+                        ? `${partner.ratingSummary.averageRating.toFixed(1)} / 5 · ${partner.ratingSummary.reviewCount} review${partner.ratingSummary.reviewCount === 1 ? '' : 's'}`
+                        : 'No reviews yet'}
+                    </p>
+                  </div>
+                  <Link className={buttonClass('secondary')} to={`/customer/shops/${id}`}>View shop</Link>
+                </Card>
+              )
+            })}
+          </div>
+        ) : isShopDetailView ? (
+          <div className="space-y-6">
+            {businesses.map(({ partner }) => (
+              <section key={String(partner._id || partner.id)} className="space-y-3">
+                <div className="flex items-center gap-4">
+                  {partner.photoUrl && <img src={partner.photoUrl} alt={`${partner.businessName} shop`} className="h-20 w-20 rounded-lg object-cover" />}
+                  <div>
+                    <p className="text-body text-muted">
+                      {BUSINESS_TYPES.find((type) => type.value === partner.businessType)?.label || partner.businessType}
+                      {' · '}
+                      {partner.area}
+                    </p>
+                    <p className="mt-1 text-small text-ink">
+                      {partner.ratingSummary.reviewCount
+                        ? `${partner.ratingSummary.averageRating.toFixed(1)} / 5 · ${partner.ratingSummary.reviewCount} review${partner.ratingSummary.reviewCount === 1 ? '' : 's'}`
+                        : 'No reviews yet'}
+                    </p>
+                    {hasMapPoint(partner.location) && (
+                      <a
+                        href={partnerLocationUrl(partner.location, location.state?.origin)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${buttonClass('secondary')} mt-2`}
+                      >
+                        {hasMapPoint(location.state?.origin) ? 'Get directions' : 'View location'}
+                      </a>
+                    )}
+                  </div>
+                </div>
+                {partner.ratingSummary.reviews.length > 0 && <ReviewList reviews={partner.ratingSummary.reviews} />}
+              </section>
+            ))}
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleListings.map((listing) => (
+                <ListingCard
+                  key={listing.id}
+                  listing={listing}
+                  prefs={user.dietaryPreferences}
+                  maxQuantity={maxQuantity}
+                  cartItem={cart[String(listing.id)]}
+                  onAdd={updateCart}
+                  onRemove={removeFromCart}
+                />
+              ))}
+            </div>
+          </div>
         ) : isSearchView ? (
           // One flat list so the soonest pickup deadline stays first across all shops.
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -791,7 +992,9 @@ const cartGrandTotal = Math.round(
                     />
                   )}
                   <div>
-                    <h3 className="text-title">{partner.businessName}</h3>
+                    <h3 className="text-title">
+                      <Link className={linkClass} to={`/customer/shops/${String(partner._id || partner.id)}`}>{partner.businessName}</Link>
+                    </h3>
                     <p className="text-body text-muted">
                       {BUSINESS_TYPES.find((type) => type.value === partner.businessType)?.label || partner.businessType}
                       {' · '}
@@ -802,6 +1005,7 @@ const cartGrandTotal = Math.round(
                         ? `${partner.ratingSummary.averageRating.toFixed(1)} / 5 · ${partner.ratingSummary.reviewCount} review${partner.ratingSummary.reviewCount === 1 ? '' : 's'}`
                         : 'No reviews yet'}
                     </p>
+                    <Link className={`${buttonClass('secondary')} mt-2`} to={`/customer/shops/${String(partner._id || partner.id)}`}>View shop</Link>
                   </div>
                 </div>
                 {partner.ratingSummary.reviews.length > 0 && (
@@ -861,7 +1065,7 @@ const cartGrandTotal = Math.round(
                       )}
                       <div>
                         <h3 className="text-label">{group.partner.businessName}</h3>
-                        <p className="text-small text-muted">Pickup {new Date(group.pickupAt).toLocaleString('en-GB')}</p>
+                        <p className="text-small text-muted">Pickup {formatDhakaDateTime(group.pickupAt)}</p>
                       </div>
                     </div>
                     <ul className="mt-3 space-y-2">
@@ -869,7 +1073,14 @@ const cartGrandTotal = Math.round(
                         <li key={item.listingId} className="flex items-center justify-between gap-3 text-small">
                           <span className="flex min-w-0 items-center gap-2">
                             {item.photoUrl && <img src={item.photoUrl} alt="" className="h-9 w-9 rounded-sm object-cover" />}
-                            <span className="min-w-0">{item.itemName} × {item.quantity}</span>
+                            <span className="min-w-0">
+                              {item.itemName} × {item.quantity}
+                              {item.packagingType !== 'none' && (
+                                <span className="block text-muted">
+                                  {item.packagingType === 'bag' ? 'Carry bag' : 'Food box'} · {formatMoney(item.packagingFee || 0)}
+                                </span>
+                              )}
+                            </span>
                           </span>
                           <span className="shrink-0">{formatMoney(item.unitPrice * item.quantity)}</span>
                         </li>
@@ -914,6 +1125,11 @@ const cartGrandTotal = Math.round(
         ? 'Unavailable'
         : formatMoney(cartServiceFee)}
     </span>
+  </div>
+
+  <div className="flex justify-between">
+    <span>Packaging fee</span>
+    <span>{formatMoney(cartPackagingFee)}</span>
   </div>
 
   {serviceFee === 0 && user.plan === 'plus' && (

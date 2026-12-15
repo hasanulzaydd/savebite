@@ -2,6 +2,7 @@ import { User } from '../models/User.js'
 import { Partner } from '../models/Partner.js'
 import { signToken } from '../utils/token.js'
 import { HttpError } from '../utils/httpError.js'
+import { normalizePartnerLocation } from '../utils/partnerLocation.js'
 
 async function assertEmailFree(email) {
   if (await User.exists({ email })) {
@@ -18,8 +19,9 @@ async function createUser({ name, email, phone, password }, role) {
 
 export function partnerSummary(partner) {
   if (!partner) return null
-  const { _id, businessName, businessType, photoUrl, address, area, openingHours, openingSchedule, pickupInstructions, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt } = partner
-  return { id: _id, businessName, businessType, photoUrl, address, area, openingHours, openingSchedule, pickupInstructions, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt }
+  const { _id, businessName, businessType, photoUrl, address, area, openingHours, openingSchedule, pickupInstructions, bagFee, foodBoxFee, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt } = partner
+  const location = normalizePartnerLocation(partner.location)
+  return { id: _id, businessName, businessType, photoUrl, address, area, location, openingHours, openingSchedule, pickupInstructions, bagFee, foodBoxFee, tradeLicenseNumber, approvalStatus, rejectionReason, submittedAt, reviewedAt }
 }
 
 export async function registerCustomer(req, res) {
@@ -29,7 +31,7 @@ export async function registerCustomer(req, res) {
 }
 
 export async function registerPartner(req, res) {
-  const { businessName, businessType, address, area, tradeLicenseNumber } = req.body
+  const { businessName, businessType, address, area, location, tradeLicenseNumber } = req.body
   await assertEmailFree(req.body.email)
   if (await Partner.exists({ tradeLicenseNumber })) {
     throw new HttpError(409, 'This trade licence number is already registered', {
@@ -40,7 +42,7 @@ export async function registerPartner(req, res) {
   const user = await createUser(req.body, 'partner')
   let partner
   try {
-    partner = await Partner.create({ user: user._id, businessName, businessType, address, area, tradeLicenseNumber })
+    partner = await Partner.create({ user: user._id, businessName, businessType, address, area, location, tradeLicenseNumber })
   } catch (err) {
     // Don't leave a partner account without its application
     await User.deleteOne({ _id: user._id })
