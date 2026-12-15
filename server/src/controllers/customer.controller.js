@@ -10,6 +10,7 @@ import { getSettings } from '../models/Settings.js'
 import { hasActivePlus } from '../services/subscription.js'
 import { voucherValueForPoints } from '../utils/rewardRules.js'
 import { HttpError } from '../utils/httpError.js'
+import { createNotification } from '../services/notifications.js'
 import { REVIEW_WINDOW_MS, getReviewEligibility } from '../utils/orderReviews.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
 import {
@@ -135,6 +136,7 @@ export async function cancelCustomerOrder(req, res) {
     await session.endSession()
   }
 
+  await createNotification({ userId: req.user._id, title: 'Reservation cancelled', message: 'Your reservation was cancelled successfully.' }).catch((error) => console.error('Could not create cancellation notification', error))
   res.json({ order: { id: cancelled._id, status: cancelled.status, cancelledAt: cancelled.cancelledAt } })
 }
 

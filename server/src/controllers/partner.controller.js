@@ -5,6 +5,7 @@ import { Order } from '../models/Order.js'
 import { Voucher } from '../models/Voucher.js'
 import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
+import { createNotification } from '../services/notifications.js'
 import { calculateSalePrice, expiryEnd, reportDateRange } from '../utils/listingRules.js'
 import { getPickupSlotsForListings, saveListingPickupSlots } from '../services/pickupSlots.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
@@ -338,6 +339,7 @@ export async function updatePartnerOrderStatus(req, res) {
       { new: true },
     )
     if (!updated) throw new HttpError(409, 'This order is no longer awaiting confirmation')
+    await createNotification({ userId: updated.customer, title: 'Order confirmed', message: 'The shop confirmed your reservation. Check your order for pickup details.' }).catch((error) => console.error('Could not create confirmation notification', error))
     return res.json({ order: { id: updated._id, status: updated.status } })
   }
 
@@ -403,6 +405,7 @@ export async function updatePartnerOrderStatus(req, res) {
       await session.endSession()
     }
 
+    await createNotification({ userId: updated.customer, title: 'Order picked up', message: 'Your SaveBite reservation has been marked as picked up.' }).catch((error) => console.error('Could not create pickup notification', error))
     return res.json({
       order: {
         id: updated._id,
@@ -511,6 +514,7 @@ export async function updatePartnerOrderStatus(req, res) {
     await session.endSession()
   }
 
+  await createNotification({ userId: updated.customer, title: 'Order update', message: 'The shop could not fulfill your reservation. Your payment voucher, if used, has been returned.' }).catch((error) => console.error('Could not create rejection notification', error))
   res.json({ order: { id: updated._id, status: updated.status, completedAt: updated.completedAt } })
 }
 

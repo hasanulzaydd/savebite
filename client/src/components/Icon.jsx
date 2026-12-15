@@ -15,6 +15,7 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   store: 'M4 9l1.5-5h13L20 9zM4 9a2.7 2.7 0 0 0 5.3 0a2.7 2.7 0 0 0 5.4 0a2.7 2.7 0 0 0 5.3 0M5 11v9h14v-9M10 20v-5h4v5',
   cart: 'M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.4L21 8H6M10 20h.01M17 20h.01',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
 }
 
 export default function Icon({ name, size = 20, label, className = '' }) {

@@ -31,6 +31,7 @@ const userSchema = new mongoose.Schema(
       },
     },
     rewardPoints: { type: Number, min: 0, default: 0 },
+    emailRemindersEnabled: { type: Boolean, default: true },
     // M2.4 customer profile
     area: { type: String, default: '', trim: true },
     dietaryPreferences: {
@@ -51,7 +52,7 @@ userSchema.methods.checkPassword = function (password) {
 }
 
 userSchema.methods.toJSON = function () {
-  const { _id, name, email, phone, role, status, subscription, area, createdAt } = this
+  const { _id, name, email, phone, role, status, subscription, area, createdAt, emailRemindersEnabled } = this
   const { vegetarian = false, halal = false, allergens = [] } = this.dietaryPreferences ?? {}
 
   const plan = hasActivePlus(this) ? 'plus' : 'free'
@@ -66,6 +67,7 @@ userSchema.methods.toJSON = function () {
     plan,
     subscription,
     area,
+    emailRemindersEnabled: emailRemindersEnabled ?? true,
     createdAt,
     dietaryPreferences: { vegetarian, halal, allergens: [...allergens] },
   }
