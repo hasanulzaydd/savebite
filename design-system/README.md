@@ -64,9 +64,10 @@ Added for SaveBite (2026-12-02), built only from the tokens and rules above. Gui
 
 - `Field` (text input, select, textarea), `Checkbox`, `Alert`, `Stepper`, `Spinner`,
   `EmptyState`, `AppShell` (sidebar frame and guest top bar).
-- **Errors use no extra colour.** There is no red: an error is marked by the `alert` icon and
-  wording, a 2px `ink` border on the field, and a `pink` error alert. Destructive actions use
-  the `secondary` button followed by a confirm step that says what will happen.
+- **Errors use no extra colour.** An error is marked by the `alert` icon and wording, a 2px
+  `ink` border on the field, and a `pink` error alert. Destructive actions use the `secondary`
+  button followed by a confirm step that says what will happen. The `location-red` token is
+  reserved for the customer's current-location map pin and is not an error or status colour.
 - **Order status badges use olive:** show the status word on an olive pastel with ink text;
   labels carry the meaning as well as colour. Other status badges remain neutral, with a 1px
   `line` hairline so they stay visible on `surface-sunken` rows.
@@ -91,10 +92,18 @@ Added for SaveBite (2026-12-02), built only from the tokens and rules above. Gui
   `muted` to `ink-soft` (`muted` on `line` is only 4.38:1; `ink-soft` is 7.4:1), as a
   selected row already does.
 - **Icons added** to the `Icon` set, same 24px grid and 1.6px stroke: `alert`, `check`,
-  `info`, `menu`, `close`, `store`, `bag`.
+  `info`, `menu`, `close`, `store`, `bag`, `utensils`.
+- `NearbyMap` (design-system/components/NearbyMap): the customer-facing OpenFreeMap map of every
+  approved partner, named restaurant/supershop pins, and a link to the existing Search Food page.
+  Partner pins open their shop previews; the customer's red pin has an adjacent "You" label and
+  stays above partner pins. The partner location picker and admin partner map use the same
+  English-first Liberty basemap.
+  Map tiles and required OpenFreeMap/OpenMapTiles/OpenStreetMap attribution remain provider-owned;
+  surrounding controls, markers, cards, and selected rows use tokens.
 
 ## Accessibility notes
 
 - `ink` / `ink-soft` text passes 4.5:1 on every pastel; `muted` passes on `canvas` and `surface-sunken`.
 - Pastels are told apart by meaning and label, never by colour alone: every card has a title.
 - `pink-accent` on `ink` is for the active nav item and the search button only.
+- `location-red` on `surface` has 5.09:1 contrast and is reserved for the customer location pin.

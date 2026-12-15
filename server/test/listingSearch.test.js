@@ -104,3 +104,16 @@ test('search query validation accepts blanks, coerces prices and rejects bad inp
   assert.equal(reversed.success, false)
   assert.equal(reversed.error.issues[0].path[0], 'maxPrice')
 })
+
+test('nearby search requires valid coordinates and a supported radius', () => {
+  const parsed = listingSearchSchema.safeParse({
+    nearLat: '23.8',
+    nearLng: '90.4',
+    radiusKm: '5',
+  })
+  assert.equal(parsed.success, true)
+  assert.deepEqual(parsed.data, { nearLat: 23.8, nearLng: 90.4, radiusKm: 5 })
+  assert.equal(listingSearchSchema.safeParse({ nearLat: '23.8' }).success, false)
+  assert.equal(listingSearchSchema.safeParse({ nearLat: '91', nearLng: '90.4', radiusKm: '5' }).success, false)
+  assert.equal(listingSearchSchema.safeParse({ nearLat: '23.8', nearLng: '90.4', radiusKm: '2' }).success, false)
+})

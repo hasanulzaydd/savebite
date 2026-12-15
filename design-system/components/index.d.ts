@@ -1,10 +1,11 @@
-import type { ReactNode, ButtonHTMLAttributes, AnchorHTMLAttributes, ChangeEvent } from 'react';
+import type { ReactNode, ButtonHTMLAttributes, AnchorHTMLAttributes, ChangeEvent, Ref } from 'react';
 
 export type Tone = 'yellow' | 'pink' | 'olive' | 'blue';
 export type IconName =
   | 'search' | 'bell' | 'user' | 'settings' | 'grid' | 'calendar' | 'users' | 'chart' | 'book'
   | 'bookmark' | 'chat' | 'dollar' | 'doc' | 'logout' | 'stethoscope' | 'video' | 'heart' | 'plus'
-  | 'chevron-down' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'refresh' | 'download';
+  | 'chevron-down' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'refresh' | 'download'
+  | 'store' | 'bag' | 'utensils';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** primary = ink fill; secondary = frame outline; pink = pastel fill. Default primary. */
@@ -107,6 +108,33 @@ export interface SearchFieldProps {
   className?: string;
 }
 
+export interface NearbyMapPartner {
+  id: string;
+  name: string;
+  businessType: string;
+  location: { lat: number; lng: number };
+  availableListingsCount: number;
+  nearestPickupEnd: string;
+  distanceKm: number;
+  listingsUrl: string;
+  directionsUrl: string;
+}
+
+export interface NearbyMapProps {
+  partners: NearbyMapPartner[];
+  mapRef: Ref<HTMLDivElement>;
+  destinationControl: ReactNode;
+  loadingPartners?: boolean;
+  loadingLocations?: boolean;
+  partnerError?: boolean;
+  selectedPartnerId?: string;
+  mapStatus?: 'loading' | 'ready' | 'error';
+  locationStatus?: ReactNode;
+  unlocatedPartnerCount?: number;
+  onSelectPartner: (partner: NearbyMapPartner) => void;
+  className?: string;
+}
+
 export declare const Button: (props: ButtonProps) => JSX.Element;
 export declare const IconButton: (props: IconButtonProps) => JSX.Element;
 export declare const Icon: (props: IconProps) => JSX.Element;
@@ -118,3 +146,4 @@ export declare const StatCard: (props: StatCardProps) => JSX.Element;
 export declare const ListRow: (props: ListRowProps) => JSX.Element;
 export declare const NavItem: (props: NavItemProps) => JSX.Element;
 export declare const SearchField: (props: SearchFieldProps) => JSX.Element;
+export declare const NearbyMap: (props: NearbyMapProps) => JSX.Element;

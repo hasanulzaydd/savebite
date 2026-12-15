@@ -12,6 +12,7 @@ import { partnerSummary } from './auth.controller.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
 import { awardCompletedPickup } from '../services/rewards.js'
 import { hasConfiguredOpeningSchedule, openingHoursLabel } from '../utils/openingSchedule.js'
+import { normalizePartnerLocation } from '../utils/partnerLocation.js'
 
 async function ownApplication(userId) {
   const partner = await Partner.findOne({ user: userId })
@@ -25,6 +26,13 @@ export async function getApplication(req, res) {
 
 export function getPartnerProfile(req, res) {
   res.json({ partner: partnerSummary(req.partner) })
+}
+
+export async function updatePartnerLocation(req, res) {
+  const partner = await ownApplication(req.user._id)
+  partner.location = { lat: req.body.lat, lng: req.body.lng }
+  await partner.save()
+  res.json({ partner: partnerSummary(partner) })
 }
 
 async function rebuildUnreservedListings(partner) {
@@ -44,6 +52,8 @@ async function rebuildUnreservedListings(partner) {
 
 export async function updatePartnerProfile(req, res) {
   const { openingSchedule, ...profile } = req.body
+  const addressChanged = req.partner.address !== profile.address || req.partner.area !== profile.area
+  if (addressChanged) req.partner.location = undefined
   Object.assign(req.partner, profile, {
     openingSchedule,
     openingHours: openingHoursLabel(openingSchedule),
@@ -102,6 +112,9 @@ function listingValues(input, partnerId, minimumDiscount, pickupStart = new Date
 }
 
 export async function createListing(req, res) {
+  if (!req.partner.address?.trim() || !normalizePartnerLocation(req.partner.location)) {
+    throw new HttpError(409, 'Add your business address and choose its exact map point in your profile before posting listings')
+  }
   if (!hasConfiguredOpeningSchedule(req.partner.openingSchedule)) {
     throw new HttpError(409, 'Set valid opening and closing times in your business profile before posting listings')
   }
@@ -527,6 +540,9 @@ export async function resubmitApplication(req, res) {
       tradeLicenseNumber: 'This trade licence number is already registered',
     })
   }
+
+  const addressChanged = partner.address !== req.body.address || partner.area !== req.body.area
+  if (addressChanged) partner.location = undefined
 
   Object.assign(partner, req.body, {
     approvalStatus: 'pending',

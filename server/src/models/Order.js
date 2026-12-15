@@ -8,6 +8,8 @@ const orderItemSchema = new mongoose.Schema(
     quantity: { type: Number, required: true, min: 1 },
     unitPrice: { type: Number, required: true, min: 0.01 },
     originalUnitPrice: { type: Number, min: 0 },
+    packagingType: { type: String, enum: ['none', 'bag', 'foodBox'], default: 'none' },
+    packagingFee: { type: Number, min: 0, default: 0 },
   },
   { _id: false },
 )
@@ -23,6 +25,7 @@ const orderSchema = new mongoose.Schema(
     totalPrice: { type: Number, min: 0 },
     subtotalPrice: { type: Number, min: 0 },
     serviceFee: { type: Number, min: 0, default: 0 },
+    packagingFee: { type: Number, min: 0, default: 0 },
     voucherDiscount: { type: Number, min: 0, default: 0 },
     voucher: { type: mongoose.Schema.Types.ObjectId, ref: 'Voucher' },
     totalSavings: { type: Number, min: 0, default: 0 },

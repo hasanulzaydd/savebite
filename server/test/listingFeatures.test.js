@@ -8,14 +8,16 @@ import {
   scheduledPickupSlotStarts,
   reportDateRange,
 } from '../src/utils/listingRules.js'
-import { analyticsQuerySchema, listingSchema, partnerProfileSchema } from '../src/validation/listing.schemas.js'
+import { analyticsQuerySchema, listingSchema, partnerProfileSchema, partnerLocationSchema } from '../src/validation/listing.schemas.js'
 import { errorHandler } from '../src/middleware/error.js'
 import { groupReservationsByShopAndSlot } from '../src/controllers/listing.controller.js'
+import { createListing } from '../src/controllers/partner.controller.js'
 import { cartReservationSchema } from '../src/validation/listing.schemas.js'
 import { reviewSchema } from '../src/validation/order.schemas.js'
 import { partnerOrderStatusSchema } from '../src/validation/order.schemas.js'
 import { getReviewEligibility, REVIEW_WINDOW_MS } from '../src/utils/orderReviews.js'
 import { calculateOrderSavings } from '../src/utils/orderSavings.js'
+import { packagingFeeFor, totalPackagingFee } from '../src/utils/packagingFees.js'
 
 test('calculates sale prices to two decimal places', () => {
   assert.equal(calculateSalePrice(100, 20), 80)
@@ -75,8 +77,14 @@ test('validates structured partner hours and rejects invalid time ranges', () =>
     area: 'Dhanmondi',
     openingSchedule: { openTime: '09:00', closeTime: '20:00', closedDays: ['friday'] },
     pickupInstructions: '',
+    bagFee: '10',
+    foodBoxFee: '20',
   }
-  assert.equal(partnerProfileSchema.safeParse(profile).success, true)
+  const parsed = partnerProfileSchema.safeParse(profile)
+  assert.equal(parsed.success, true)
+  assert.equal(parsed.data.bagFee, 10)
+  assert.equal(parsed.data.foodBoxFee, 20)
+  assert.equal(partnerProfileSchema.safeParse({ ...profile, bagFee: -1 }).success, false)
   assert.equal(
     partnerProfileSchema.safeParse({
       ...profile,
@@ -91,6 +99,27 @@ test('validates structured partner hours and rejects invalid time ranges', () =>
     }).success,
     false,
   )
+})
+
+test('validates coordinates for a partner map location', () => {
+  assert.deepEqual(partnerLocationSchema.parse({ lat: 23.8103, lng: 90.4125 }), {
+    lat: 23.8103,
+    lng: 90.4125,
+  })
+  assert.equal(partnerLocationSchema.safeParse({ lat: 91, lng: 90 }).success, false)
+  assert.equal(partnerLocationSchema.safeParse({ lat: 23, lng: '90' }).success, false)
+})
+
+test('requires a business address and map point before partners can post listings', async () => {
+  for (const partner of [
+    { address: '12 Market Road', location: null },
+    { address: '', location: { lat: 23.8103, lng: 90.4125 } },
+  ]) {
+    await assert.rejects(
+      createListing({ partner, body: {} }, {}),
+      (error) => error.status === 409 && error.message.includes('business address'),
+    )
+  }
 })
 
 test('builds Dhaka-local month and year report ranges and rejects invalid periods', () => {
@@ -129,9 +158,24 @@ test('validates a unique multi-item cart with a quantity and pickup time per ite
   const firstId = '507f1f77bcf86cd799439011'
   const secondId = '507f1f77bcf86cd799439012'
   const item = { listingId: firstId, pickupAt: '2026-12-08T10:00:00+06:00', quantity: 2 }
-  assert.equal(cartReservationSchema.safeParse({ items: [item, { ...item, listingId: secondId }] }).success, true)
+  const parsed = cartReservationSchema.safeParse({ items: [item, { ...item, listingId: secondId, packagingType: 'foodBox' }] })
+  assert.equal(parsed.success, true)
+  assert.equal(parsed.data.items[0].packagingType, 'none')
+  assert.equal(parsed.data.items[1].packagingType, 'foodBox')
   assert.equal(cartReservationSchema.safeParse({ items: [item, item] }).success, false)
   assert.equal(cartReservationSchema.safeParse({ items: [{ ...item, quantity: 21 }] }).success, false)
+  assert.equal(cartReservationSchema.safeParse({ items: [{ ...item, packagingType: 'free' }] }).success, false)
+})
+
+test('uses the partner fee once for the selected package type', () => {
+  const partner = { bagFee: 12, foodBoxFee: 22 }
+  assert.equal(packagingFeeFor(partner, 'none'), 0)
+  assert.equal(packagingFeeFor(partner, 'bag'), 12)
+  assert.equal(packagingFeeFor(partner, 'foodBox'), 22)
+  assert.equal(totalPackagingFee([
+    { quantity: 4, packagingFee: packagingFeeFor(partner, 'bag') },
+    { quantity: 2, packagingFee: packagingFeeFor(partner, 'foodBox') },
+  ]), 34)
 })
 
 test('groups cart lines into one order per shop and pickup time', () => {

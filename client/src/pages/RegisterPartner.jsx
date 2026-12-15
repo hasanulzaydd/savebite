@@ -4,17 +4,19 @@ import { useAuth } from '../context/AuthContext'
 import { Alert, Button, Card, Checkbox, Field, Stepper } from '../components/ui'
 import { linkClass } from '../components/buttonClass'
 import { BusinessInfoFields, LicenceField } from '../components/BusinessFields'
+import PartnerLocationPicker from '../components/PartnerLocationPicker'
 import { check, BUSINESS_TYPES } from '../lib/validators'
 
 const STEPS = [
   { label: 'Account', title: 'Your account', fields: ['name', 'email', 'phone', 'password'] },
   { label: 'Business', title: 'Business details', fields: ['businessName', 'businessType', 'address', 'area'] },
+  { label: 'Location', title: 'Shop location', fields: ['location'] },
   { label: 'Licence', title: 'Licence & review', fields: ['tradeLicenseNumber'] },
 ]
 
 const EMPTY = {
   name: '', email: '', phone: '', password: '', confirm: '',
-  businessName: '', businessType: '', address: '', area: '', tradeLicenseNumber: '',
+  businessName: '', businessType: '', address: '', area: '', location: null, tradeLicenseNumber: '',
 }
 
 export default function RegisterPartner() {
@@ -27,11 +29,19 @@ export default function RegisterPartner() {
   const [confirmed, setConfirmed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const onChange = (e) => setValues((v) => ({ ...v, [e.target.name]: e.target.value }))
+  const onChange = (e) => {
+    const { name, value } = e.target
+    setValues((current) => ({
+      ...current,
+      [name]: value,
+      ...(['address', 'area'].includes(name) ? { location: null } : {}),
+    }))
+  }
 
   function validateStep(i) {
     const errs = check(values, STEPS[i].fields)
     if (i === 0 && !errs.password && values.confirm !== values.password) errs.confirm = 'Passwords do not match'
+    if (i === 2 && !values.location) errs.location = 'Choose your shop location on the map'
     return errs
   }
 
@@ -98,6 +108,22 @@ export default function RegisterPartner() {
           {step === 1 && <BusinessInfoFields values={values} errors={errors} onChange={onChange} />}
 
           {step === 2 && (
+            <div className="space-y-3">
+              <p className="text-body text-muted">
+                Your business address and map point are required so customers can find your shop.
+              </p>
+              <Alert>{errors.location}</Alert>
+              <PartnerLocationPicker
+                location={values.location}
+                onLocationChange={(location) => {
+                  setValues((current) => ({ ...current, location }))
+                  setErrors((current) => ({ ...current, location: undefined }))
+                }}
+              />
+            </div>
+          )}
+
+          {step === 3 && (
             <>
               <LicenceField values={values} errors={errors} onChange={onChange} />
               <div className="rounded-md bg-surface-sunken p-4 text-body">
@@ -111,6 +137,8 @@ export default function RegisterPartner() {
                   <dd>{values.businessName} ({typeLabel})</dd>
                   <dt className="text-muted">Address</dt>
                   <dd>{values.address}, {values.area}</dd>
+                  <dt className="text-muted">Map point</dt>
+                  <dd>{values.location?.lat.toFixed(5)}, {values.location?.lng.toFixed(5)}</dd>
                 </dl>
               </div>
               <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)}>

@@ -3,6 +3,7 @@ import { Alert, Button, Card, Chip, EmptyState, Field, StatCard, StatusBadge, Ti
 import { api } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import ListingForm from './ListingForm'
+import PartnerLocationPicker from '../../components/PartnerLocationPicker'
 
 function localMonth() {
   const date = new Date()
@@ -26,6 +27,8 @@ function toProfileValues(partner) {
       closedDays: openingSchedule.closedDays || [],
     },
     pickupInstructions: partner.pickupInstructions || '',
+    bagFee: String(partner.bagFee ?? 0),
+    foodBoxFee: String(partner.foodBoxFee ?? 0),
   }
 }
 
@@ -41,6 +44,7 @@ const WEEKDAYS = [
 
 function ProfileForm({ partner, onSaved }) {
   const [values, setValues] = useState(() => toProfileValues(partner))
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -54,6 +58,15 @@ function ProfileForm({ partner, onSaved }) {
       ...current,
       openingSchedule: { ...current.openingSchedule, [field]: value },
     }))
+  }
+
+  function onLocationSaved(updatedPartner) {
+    setValues((current) => ({
+      ...current,
+      address: updatedPartner.address,
+      area: updatedPartner.area,
+    }))
+    onSaved(updatedPartner)
   }
 
   function toggleClosedDay(day) {
@@ -84,11 +97,32 @@ function ProfileForm({ partner, onSaved }) {
       <h2 className="mb-4 text-title">Business profile:</h2>
       <form onSubmit={onSubmit} className="space-y-4">
         <Alert>{formError}</Alert>
+        {(!partner.location || partner.location.lat == null || partner.location.lng == null) && (
+          <Alert tone="warning">
+            Your shop is not on the nearby map yet. Choose and save its point on the map below.
+          </Alert>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="businessName" label="Business name" value={values.businessName} onChange={onChange} error={errors.businessName} required />
           <Field id="photoUrl" label="Shop photo URL" type="url" value={values.photoUrl} onChange={onChange} error={errors.photoUrl} hint="Use a direct HTTP or HTTPS image URL." />
           <Field id="area" label="Area" value={values.area} onChange={onChange} error={errors.area} required />
           <Field id="address" label="Address" value={values.address} onChange={onChange} error={errors.address} required />
+          <div className="space-y-3 sm:col-span-2">
+            <Button
+              type="button"
+              variant="secondary"
+              aria-expanded={locationPickerOpen}
+              onClick={() => setLocationPickerOpen((open) => !open)}
+            >
+              {locationPickerOpen ? 'Close location map' : 'Choose location on map'}
+            </Button>
+            {locationPickerOpen && (
+              <PartnerLocationPicker
+                partner={partner}
+                onSaved={onLocationSaved}
+              />
+            )}
+          </div>
           <Field
             id="openTime"
             label="Opens at"
@@ -132,6 +166,9 @@ function ProfileForm({ partner, onSaved }) {
           <div className="sm:col-span-2">
             <Field id="pickupInstructions" label="Pickup instructions" as="textarea" rows="3" value={values.pickupInstructions} onChange={onChange} error={errors.pickupInstructions} />
           </div>
+          <Field id="bagFee" label="Carry bag fee (BDT)" type="number" min="0" max="1000" step="0.01" value={values.bagFee} onChange={onChange} error={errors.bagFee} required />
+          <Field id="foodBoxFee" label="Food box fee (BDT)" type="number" min="0" max="1000" step="0.01" value={values.foodBoxFee} onChange={onChange} error={errors.foodBoxFee} required />
+          <p className="text-small text-muted sm:col-span-2">Packaging is optional for customers. Each selected package is charged once per cart line.</p>
         </div>
         <Button type="submit" loading={saving}>Save profile</Button>
       </form>
@@ -201,8 +238,8 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
   const [confirmReject, setConfirmReject] = useState(false)
   const [pickupCode, setPickupCode] = useState('')
   const items = order.items?.length
-    ? order.items.map((item) => `${item.listing?.itemName || 'Food item'} × ${item.quantity}`)
-    : [`${order.quantity} item${order.quantity === 1 ? '' : 's'}`]
+    ? order.items
+    : [{ listing: order.listing, quantity: order.quantity, packagingType: 'none' }]
 
   return (
     <div className="space-y-3 rounded-md bg-surface-sunken p-4">
@@ -216,8 +253,16 @@ function PartnerOrderCard({ order, onStatusChange, busy }) {
         <StatusBadge status={order.status} tone="olive" />
       </div>
       <ul className="list-inside list-disc text-body">
-        {items.map((item) => <li key={item}>{item}</li>)}
+        {items.map((item, index) => (
+          <li key={`${item.listing?._id || item.listing}-${index}`}>
+            {item.listing?.itemName || 'Food item'} × {item.quantity}
+            {item.packagingType && item.packagingType !== 'none'
+              ? ` · ${item.packagingType === 'bag' ? 'Carry bag' : 'Food box'} (${formatMoney(item.packagingFee || 0)})`
+              : ''}
+          </li>
+        ))}
       </ul>
+      {(order.packagingFee || 0) > 0 && <p className="text-small text-muted">Packaging {formatMoney(order.packagingFee)}</p>}
       <p className="text-small text-muted">Total {formatMoney(order.totalPrice ?? order.unitPrice * order.quantity)}</p>
       {order.status === 'active' && <div className="flex flex-wrap gap-3">
         <Button

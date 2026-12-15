@@ -1,4 +1,4 @@
-import { Routes, Route, Link } from 'react-router-dom'
+import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute, GuestRoute, DashboardRedirect } from './components/ProtectedRoute'
 import AppShell, { GuestLayout } from './components/AppShell'
@@ -15,6 +15,7 @@ import PartnerDashboard from './pages/partner/Dashboard'
 import AdminDashboard from './pages/admin/Dashboard'
 import Applications from './pages/admin/Applications'
 import ApplicationDetail from './pages/admin/ApplicationDetail'
+import AdminPartnerMap from './pages/admin/PartnerMap'
 
 function NotFound() {
   return (
@@ -49,7 +50,9 @@ export default function App() {
             <Route element={<ProtectedRoute roles={['customer']} />}>
               <Route path="/customer" element={<CustomerDashboard />} />
               <Route path="/customer/search" element={<CustomerDashboard />} />
+              <Route path="/customer/map" element={<Navigate to="/customer" replace />} />
               <Route path="/customer/shops" element={<CustomerDashboard />} />
+              <Route path="/customer/shops/:partnerId" element={<CustomerDashboard />} />
               <Route path="/customer/orders" element={<CustomerDashboard />} />
               <Route path="/customer/reviews" element={<CustomerDashboard />} />
               <Route path="/customer/rewards" element={<CustomerRewards />} />
@@ -71,6 +74,7 @@ export default function App() {
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/applications" element={<Applications />} />
               <Route path="/admin/applications/:id" element={<ApplicationDetail />} />
+              <Route path="/admin/map" element={<AdminPartnerMap />} />
             </Route>
           </Route>
         </Route>

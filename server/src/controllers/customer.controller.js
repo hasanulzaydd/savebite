@@ -35,6 +35,7 @@ function customerOrderResponse(order, now) {
     totalPrice: order.totalPrice ?? order.unitPrice * order.quantity,
     subtotalPrice: order.subtotalPrice ?? order.totalPrice ?? order.unitPrice * order.quantity,
     serviceFee: order.serviceFee ?? 0,
+    packagingFee: order.packagingFee ?? 0,
     voucherDiscount: order.voucherDiscount ?? 0,
     totalSavings: order.totalSavings ?? calculateOrderSavings(items),
     pickupAt: order.pickupAt,

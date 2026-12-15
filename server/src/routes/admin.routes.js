@@ -11,6 +11,7 @@ import {
   getSettingsHandler,
   updateSettings,
   getStats,
+  listPartnerLocations,
 } from '../controllers/admin.controller.js'
 
 const router = Router()
@@ -18,6 +19,7 @@ const router = Router()
 router.use(requireAuth, requireRole('admin'))
 
 router.get('/partners', listApplications)
+router.get('/partner-locations', listPartnerLocations)
 router.get('/partners/:id', getApplication)
 router.patch('/partners/:id/approve', approveApplication)
 router.patch('/partners/:id/reject', validate(rejectSchema), rejectApplication)

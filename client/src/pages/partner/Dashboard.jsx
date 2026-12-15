@@ -7,9 +7,14 @@ import { Alert, Button, Card, StatusBadge } from '../../components/ui'
 import { formatDate } from '../../lib/format'
 import { BusinessInfoFields, LicenceField } from '../../components/BusinessFields'
 import Spinner from '../../components/Spinner'
+import PartnerLocationPicker from '../../components/PartnerLocationPicker'
 import ApprovedDashboard from './ApprovedDashboard'
 
 const BUSINESS_FIELDS = ['businessName', 'businessType', 'address', 'area', 'tradeLicenseNumber']
+
+function hasMapPoint(location) {
+  return Number.isFinite(location?.lat) && Number.isFinite(location?.lng)
+}
 
 export default function PartnerDashboard() {
   const { user, partner, setPartner } = useAuth()
@@ -27,6 +32,9 @@ export default function PartnerDashboard() {
 
   if (loading && !partner) return <Spinner full />
 
+  const needsProfileCompletion = partner?.approvalStatus === 'approved'
+    && (!partner.address?.trim() || !hasMapPoint(partner.location))
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <div className="flex flex-wrap items-center gap-3">
@@ -37,14 +45,21 @@ export default function PartnerDashboard() {
 
       <div className="mt-6 space-y-6">
         <Alert>{error}</Alert>
-        {partner?.approvalStatus === 'pending' && <Pending partner={partner} />}
-        {partner?.approvalStatus === 'rejected' && <Rejected partner={partner} onResubmitted={setPartner} />}
+        {partner?.approvalStatus === 'pending' && <Pending partner={partner} onUpdated={setPartner} />}
+        {partner?.approvalStatus === 'rejected' && <Rejected partner={partner} onUpdated={setPartner} />}
         {partner?.approvalStatus === 'approved' && (
-          <Approved
-            partner={partner}
-            setPartner={setPartner}
-            view={location.pathname.split('/')[2] || 'dashboard'}
-          />
+          <>
+            {needsProfileCompletion && (
+              <Alert tone="warning">
+                Add your business address and select its exact map point in Business profile. Your partner tools will be available once the profile is complete.
+              </Alert>
+            )}
+            <Approved
+              partner={partner}
+              setPartner={setPartner}
+              view={needsProfileCompletion ? 'profile' : location.pathname.split('/')[2] || 'dashboard'}
+            />
+          </>
         )}
       </div>
     </div>
@@ -73,7 +88,7 @@ function Item({ label, value, wide }) {
   )
 }
 
-function Pending({ partner }) {
+function Pending({ partner, onUpdated }) {
   return (
     <>
       <Alert tone="info">
@@ -83,6 +98,10 @@ function Pending({ partner }) {
       <Card>
         <h2 className="mb-4 text-title">Submitted details:</h2>
         <BusinessSummary partner={partner} />
+        <div className="mt-4">
+          <h3 className="mb-3 text-title">Shop location:</h3>
+          <PartnerLocationPicker partner={partner} onSaved={onUpdated} />
+        </div>
       </Card>
     </>
   )
@@ -100,9 +119,10 @@ function Approved({ partner, setPartner, view }) {
   )
 }
 
-function Rejected({ partner, onResubmitted }) {
+function Rejected({ partner, onUpdated }) {
   const [editing, setEditing] = useState(false)
   const [values, setValues] = useState(() => Object.fromEntries(BUSINESS_FIELDS.map((f) => [f, partner[f] || ''])))
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -118,7 +138,7 @@ function Rejected({ partner, onResubmitted }) {
     setSaving(true)
     try {
       const d = await api('/api/partner/application', { method: 'PUT', body: values })
-      onResubmitted(d.partner)
+      onUpdated(d.partner)
     } catch (err) {
       setFormError(err.message)
       setErrors(err.fields || {})
@@ -143,6 +163,29 @@ function Rejected({ partner, onResubmitted }) {
             <h2 className="text-title">Update your application:</h2>
             <Alert>{formError}</Alert>
             <BusinessInfoFields values={values} errors={errors} onChange={onChange} />
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="secondary"
+                aria-expanded={locationPickerOpen}
+                onClick={() => setLocationPickerOpen((open) => !open)}
+              >
+                {locationPickerOpen ? 'Close location map' : 'Choose location on map'}
+              </Button>
+              {locationPickerOpen && (
+                <PartnerLocationPicker
+                  partner={partner}
+                  onSaved={(updatedPartner) => {
+                    setValues((current) => ({
+                      ...current,
+                      address: updatedPartner.address,
+                      area: updatedPartner.area,
+                    }))
+                    onUpdated(updatedPartner)
+                  }}
+                />
+              )}
+            </div>
             <LicenceField values={values} errors={errors} onChange={onChange} />
             <div className="flex gap-3">
               <Button type="button" variant="secondary" onClick={() => setEditing(false)}>

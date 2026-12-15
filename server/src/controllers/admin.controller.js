@@ -4,6 +4,7 @@ import { Listing } from '../models/Listing.js'
 import { Order, ORDER_STATUSES } from '../models/Order.js'
 import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
+import { normalizePartnerLocation } from '../utils/partnerLocation.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
 
 const OWNER_FIELDS = 'name email phone status createdAt'
@@ -42,6 +43,25 @@ export async function listApplications(req, res) {
   for (const c of counts) totals[c._id] = c.n
 
   res.json({ applications: partners.map(toApplication), counts: totals })
+}
+
+export async function listPartnerLocations(req, res) {
+  const partners = await Partner.find()
+    .select('businessName businessType address area approvalStatus location')
+    .sort({ businessName: 1 })
+    .lean()
+
+  res.json({
+    partners: partners.map((partner) => ({
+      id: String(partner._id),
+      businessName: partner.businessName,
+      businessType: partner.businessType,
+      address: partner.address,
+      area: partner.area,
+      approvalStatus: partner.approvalStatus,
+      location: normalizePartnerLocation(partner.location),
+    })),
+  })
 }
 
 async function findApplication(id) {
