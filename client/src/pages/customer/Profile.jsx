@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert, Button, Card, Chip, Field, StatCard } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -208,6 +208,22 @@ function ProfileSummary({ user }) {
 
 export default function CustomerProfile() {
   const { user } = useAuth()
+  const [emailReminders, setEmailReminders] = useState(true)
+  const [reminderError, setReminderError] = useState('')
+  const [reminderSaved, setReminderSaved] = useState(false)
+  useEffect(() => {
+    api('/api/customer/notifications/preferences').then((data) => setEmailReminders(data.emailRemindersEnabled)).catch((error) => setReminderError(error.message))
+  }, [])
+  async function saveReminderPreference(event) {
+    event.preventDefault()
+    setReminderError('')
+    setReminderSaved(false)
+    try {
+      const data = await api('/api/customer/notifications/preferences', { method: 'PATCH', body: { enabled: emailReminders } })
+      setEmailReminders(data.emailRemindersEnabled)
+      setReminderSaved(true)
+    } catch (error) { setReminderError(error.message) }
+  }
   const prefs = user.dietaryPreferences
   const needCount = DIET_NEEDS.filter(({ key }) => prefs[key]).length
   const saved = [
@@ -225,6 +241,15 @@ export default function CustomerProfile() {
       </p>
       <div className="mt-8 space-y-3">
         <ProfileSummary user={user} />
+        <Card>
+          <form onSubmit={saveReminderPreference} className="space-y-3">
+            <div><h2 className="text-title">Pickup email reminders</h2><p className="mt-1 text-small text-muted">Get an email about one hour before each upcoming pickup. Reminders appear in your notification inbox too.</p></div>
+            <label className="flex items-center gap-3 text-body"><input type="checkbox" checked={emailReminders} onChange={(event) => { setEmailReminders(event.target.checked); setReminderSaved(false) }} className="size-4 accent-ink" />Send pickup reminders to {user.email}</label>
+            <Alert>{reminderError}</Alert>
+            {reminderSaved && <Alert tone="success">Reminder preference saved.</Alert>}
+            <Button type="submit">Save reminder preference</Button>
+          </form>
+        </Card>
         <ProfileForm />
         <PasswordForm />
       </div>
