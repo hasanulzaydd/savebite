@@ -18,6 +18,7 @@ const NAV = {
     { to: '/customer/search', label: 'Search food', icon: 'search' },
     { to: '/customer/shops', label: 'Shops & Restaurants', icon: 'store' },
     { to: '/customer/orders', label: 'Your orders', icon: 'doc' },
+    { to: '/customer/email', label: 'Email inbox', icon: 'mail' },
     { to: '/customer/rewards', label: 'Reward points', icon: 'bookmark' },
     { to: '/customer/subscription', label: 'Subscription', icon: 'bookmark' },
     { to: '/customer/reviews', label: 'Reviews', icon: 'doc' },
@@ -150,7 +151,7 @@ export default function AppShell() {
               <div className="flex items-center justify-between gap-3"><h2 className="text-label">Notifications</h2>{unreadCount > 0 && <button className="text-small underline" onClick={async () => { await api('/api/customer/notifications/read-all', { method: 'PATCH' }); await refreshNotifications() }}>Mark all read</button>}</div>
               {notificationError && <p role="alert" className="mt-2 text-small text-pink-accent">{notificationError}</p>}
               <ul className="mt-3 max-h-80 space-y-2 overflow-auto">{notifications.length ? notifications.map((item) => <li key={item.id} className={`rounded-md p-3 ${item.readAt ? 'bg-surface-sunken' : 'bg-blue'}`}><Link to={item.href} onClick={() => { markRead(item); setNoticeOpen(false) }} className="block"><p className="text-label">{item.title}</p><p className="mt-1 text-small">{item.message}</p><time className="mt-1 block text-xs text-muted">{new Date(item.createdAt).toLocaleString()}</time></Link></li>) : <li className="py-4 text-small text-muted">You’re all caught up.</li>}</ul>
-              <p className="mt-3 border-t border-border pt-3 text-small text-muted">Pickup email reminders are managed in <Link to="/customer/profile" onClick={() => setNoticeOpen(false)} className="underline">Profile</Link>.</p>
+              <p className="mt-3 border-t border-border pt-3 text-small text-muted">Pickup reminders are managed in <Link to="/customer/profile" onClick={() => setNoticeOpen(false)} className="underline">Profile</Link>. View email previews in your <Link to="/customer/email" onClick={() => setNoticeOpen(false)} className="underline">Email inbox</Link>.</p>
             </section>}
           </div>}
           <button

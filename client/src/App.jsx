@@ -9,6 +9,7 @@ import RegisterCustomer from './pages/RegisterCustomer'
 import RegisterPartner from './pages/RegisterPartner'
 import CustomerDashboard from './pages/customer/Dashboard'
 import CustomerProfile from './pages/customer/Profile'
+import EmailInbox from './pages/customer/EmailInbox'
 import CustomerRewards from './pages/customer/Rewards'
 import CustomerSubscription from './pages/customer/Subscription'
 import PartnerDashboard from './pages/partner/Dashboard'
@@ -58,6 +59,7 @@ export default function App() {
               <Route path="/customer/rewards" element={<CustomerRewards />} />
               <Route path="/customer/subscription" element={<CustomerSubscription />} />
               <Route path="/customer/profile" element={<CustomerProfile />} />
+              <Route path="/customer/email" element={<EmailInbox />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={['partner']} />}>
