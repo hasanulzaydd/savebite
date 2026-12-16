@@ -5,6 +5,7 @@ import express from 'express'
 import mongoose from 'mongoose'
 import authRoutes from '../src/routes/auth.routes.js'
 import customerRoutes from '../src/routes/customer.routes.js'
+import listingRoutes from '../src/routes/listing.routes.js'
 import partnerRoutes from '../src/routes/partner.routes.js'
 import adminRoutes from '../src/routes/admin.routes.js'
 import notificationRoutes from '../src/routes/notification.routes.js'
@@ -33,6 +34,7 @@ test('no-shows and cancellations raise a flag; admin blocks, dismisses and unblo
   app.use('/api/partner', partnerRoutes)
   app.use('/api/admin', adminRoutes)
   app.use('/api/customer', customerRoutes)
+  app.use('/api/listings', listingRoutes)
   app.use('/api/notifications', notificationRoutes)
   app.use(errorHandler)
 
@@ -161,5 +163,11 @@ test('no-shows and cancellations raise a flag; admin blocks, dismisses and unblo
 
   assert.equal((await call(`/api/admin/users/${owner._id}/block`, admin, { method: 'PATCH', body: { note: 'Fake listings' } })).status, 200)
   assert.equal((await call('/api/partner/listings', owner)).status, 403)
+  // Customers can't reserve a blocked partner's food: the shop couldn't confirm or hand it over.
+  const fromBlockedShop = await call('/api/listings/reservations', canceller, {
+    method: 'POST', body: { items: [{ listingId: String(futureListing), pickupAt: futurePickup.toISOString(), quantity: 1 }] },
+  })
+  assert.equal(fromBlockedShop.status, 409)
+  assert.equal(fromBlockedShop.body.message, 'A partner in this cart is not currently approved')
   assert.equal((await call(`/api/admin/users/${admin._id}/block`, admin, { method: 'PATCH', body: { note: 'x' } })).status, 403)
 })

@@ -40,6 +40,13 @@ export function groupReservationsByShopAndSlot(items) {
   return [...groups.values()]
 }
 
+// Approved partners whose account isn't blocked (M3.4): a blocked partner can't confirm or hand
+// over orders, so their food must not be shown or reserved.
+async function openPartnerFilter(extra = {}, session = null) {
+  const blockedUsers = await User.distinct('_id', { role: 'partner', status: 'blocked' }).session(session)
+  return { ...extra, approvalStatus: 'approved', user: { $nin: blockedUsers } }
+}
+
 // Areas of approved partners that currently have something to reserve; feeds the Area dropdown.
 async function listSearchableAreas(now) {
   const partnerIds = await Listing.distinct('partner', {
@@ -47,7 +54,7 @@ async function listSearchableAreas(now) {
     quantity: { $gt: 0 },
     pickupEnd: { $gt: now },
   })
-  const areas = await Partner.distinct('area', { _id: { $in: partnerIds }, approvalStatus: 'approved' })
+  const areas = await Partner.distinct('area', await openPartnerFilter({ _id: { $in: partnerIds } }))
   return [...new Set(areas.map((area) => area.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 }
 
@@ -57,7 +64,7 @@ export async function listAvailableListings(req, res) {
   await closeUnavailableListings()
   const now = new Date()
   const filters = req.validatedQuery || {}
-  const partnerFilter = { approvalStatus: 'approved' }
+  const partnerFilter = await openPartnerFilter()
   if (filters.area) partnerFilter.area = buildAreaFilter(filters.area)
   if (filters.nearLat !== undefined) {
     Object.assign(partnerFilter, partnerLocationQueryForRadius(
@@ -180,7 +187,7 @@ export async function listNearbyPartners(req, res) {
   await closeUnavailableListings()
   const now = new Date()
   const filters = req.validatedQuery || {}
-  const partnerFilter = { approvalStatus: 'approved' }
+  const partnerFilter = await openPartnerFilter()
   const [partners, areas] = await Promise.all([
     Partner.find(partnerFilter)
       .select('_id businessName businessType photoUrl area address location')
@@ -244,10 +251,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
       }
 
       const partnerIds = [...new Set(listings.map((listing) => idString(listing.partner)))]
-      const partners = await Partner.find({
-        _id: { $in: partnerIds },
-        approvalStatus: 'approved',
-      }).session(session)
+      const partners = await Partner.find(await openPartnerFilter({ _id: { $in: partnerIds } }, session)).session(session)
       const partnerById = new Map(partners.map((partner) => [idString(partner._id), partner]))
       const normalizedItems = []
 

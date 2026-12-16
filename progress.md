@@ -87,6 +87,22 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-16 — Whole-project audit. Read the server (auth, reservations, payments and bKash verification, rewards and
+  vouchers, quality reports, analytics and expenses, admin, notifications) and ran the main flows on the live app:
+  reserve, confirm, cancel, pickup with wrong and right code, reward points, voucher apply / reuse / return on cancel,
+  review once, quantity and slot limits, role access checks; opened every page for every role in the browser (no app
+  errors; only outside images and map tiles fail, blocked by the cloud network). `npm audit`: 0 vulnerabilities in
+  server and client.
+  - Major bug fixed: a blocked partner's food was still listed, shown on the map and reservable, though the partner
+    can't log in to confirm or hand it over. `listing.controller.js` now leaves out partners whose account is blocked
+    in search, the map, area list and reservations. Verified: new assertion in `test/fraudApi.test.js` fails before
+    the fix and passes after; live check blocked Demo Bakery (gone from search and map, reserve refused 409) and
+    unblocked it (back). Full server suite 107/107 with all database tests on.
+  - Minor issues reported to the user, not changed: unused CommonJS files in `server/controllers`, `server/models`,
+    `server/routes`; Mongoose `new: true` deprecation warnings; password change doesn't end other sessions (JWT lasts
+    7 days); a blocked customer's open reservations keep their stock and slot; non-token classes (`shadow-xl`,
+    `text-xs`, `border-border`, `text-white`, `bg-white`) in a few components; rate limiting only on login/sign-up
+    and FoodBot.
 - 2026-12-16 — M3.7 FoodBot checked with the real OpenAI API (✅). Fixes from that run: the safety reminder is now
   decided by the question only (it was also firing when an answer mentioned rice or cheese as an example, including on
   an off-topic question), and chat bubbles keep indentation (`pre-wrap`) so nested steps read as a list
@@ -115,8 +131,8 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     the customer log in; a blocked partner gets 403 on listing routes; admins can't be blocked. Browser walk-through
     with seeded demo data: 3 no-shows made via the partner API, admin bell → fraud list → detail → block with reason →
     Blocked accounts tab; the blocked customer's login shows "This account has been blocked". Full server suite: 101 pass, 1 skipped.
-  - Not done: a blocked partner's existing listings still show to customers, and a blocked customer's open
-    reservations are left as they are; neither is in the requirement.
+  - Not done: a blocked customer's open reservations are left as they are (not in the requirement). A blocked
+    partner's listings were also left visible at first; fixed in the 2026-12-16 audit (see Log).
 - 2026-12-16 — M3.7 FoodBot implemented, real OpenAI call not verified (🔄):
   - Server: `openai` package; `services/foodbot.js` (system prompt for storage / reheating / leftover recipes in
     numbered steps, off-topic questions declined), `POST /api/customer/foodbot` (zod: 1–20 messages, 1,000 chars each,
