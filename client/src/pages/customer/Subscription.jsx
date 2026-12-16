@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card, EmptyState } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
@@ -31,51 +31,87 @@ export default function CustomerSubscription() {
   const [history, setHistory] = useState([])
   const [paymentMode, setPaymentMode] = useState('')
   const [billingCycle, setBillingCycle] = useState('monthly')
-  const [payment, setPayment] = useState(null)
+  const initialized = useRef(false)
+  const [checking, setChecking] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    return ['success', 'failure', 'cancel'].includes(params.get('status'))
+      ? params.get('paymentId') || ''
+      : ''
+  })
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadSubscription = useCallback(async () => {
-    try {
-      const [planData, membershipData, historyData] =
-        await Promise.all([
-          api('/api/subscriptions/plans'),
-          api('/api/subscriptions/me'),
-          api('/api/subscriptions/history'),
-        ])
-
-      setPlans(planData.plans)
-      setPaymentMode(planData.paymentMode)
-      setMembership(membershipData)
-      setHistory(historyData.payments)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
+  const loadSubscription = useCallback(() => {
+    return Promise.all([
+      api('/api/subscriptions/plans'),
+      api('/api/subscriptions/me'),
+      api('/api/subscriptions/history'),
+    ])
+      .then(([planData, membershipData, historyData]) => {
+        setPlans(planData.plans)
+        setPaymentMode(planData.paymentMode)
+        setMembership(membershipData)
+        setHistory(historyData.payments)
+      })
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false))
   }, [])
 
+  const verifyPayment = useCallback((paymentId, status) => {
+    return api('/api/subscriptions/execute', {
+      method: 'POST',
+      body: { paymentId, status },
+    })
+      .then(result => {
+        if (result.status !== 'successful') {
+          setError(result.message)
+          return
+        }
+        setNotice(result.message)
+        return refresh().catch(() => setError('Payment verified. Reload to refresh your membership.'))
+      })
+      .catch(err => setError(err.message))
+      .finally(loadSubscription)
+      .finally(() => setChecking(''))
+  }, [loadSubscription, refresh])
+
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    loadSubscription()
-  }, [loadSubscription])
+    // React Strict Mode can run this effect twice for the same return.
+    if (initialized.current) return
+    initialized.current = true
+    const url = new URL(window.location.href)
+    const paymentId = url.searchParams.get('paymentId')
+    const status = url.searchParams.get('status')
+    if (paymentId && ['success', 'failure', 'cancel'].includes(status)) {
+      url.searchParams.delete('paymentId')
+      url.searchParams.delete('status')
+      window.history.replaceState(window.history.state, '', url)
+      void verifyPayment(paymentId, status)
+    } else {
+      void loadSubscription()
+    }
+  }, [loadSubscription, verifyPayment])
+
+  function checkPayment(paymentId) {
+    setChecking(paymentId)
+    setError('')
+    setNotice('')
+    void verifyPayment(paymentId, 'check')
+  }
 
   async function startPayment() {
     setSaving(true)
     setError('')
     setNotice('')
-
     try {
       const result = await api('/api/subscriptions/create', {
         method: 'POST',
         body: { billingCycle },
       })
-
-      setPayment(result.payment)
-      await loadSubscription()
+      window.location.assign(result.checkoutUrl)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -83,56 +119,7 @@ export default function CustomerSubscription() {
     }
   }
 
-  async function confirmPayment() {
-    if (!payment) return
-
-    setSaving(true)
-    setError('')
-    setNotice('')
-
-    try {
-      const result = await api('/api/subscriptions/execute', {
-        method: 'POST',
-        body: { paymentId: payment.paymentId },
-      })
-
-      setNotice(result.message)
-      setPayment(null)
-
-      await Promise.all([
-        refresh(),
-        loadSubscription(),
-      ])
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function cancelPayment() {
-    if (!payment) return
-
-    setSaving(true)
-    setError('')
-    setNotice('')
-
-    try {
-      const result = await api('/api/subscriptions/cancel', {
-        method: 'POST',
-        body: { paymentId: payment.paymentId },
-      })
-
-      setNotice(result.message)
-      setPayment(null)
-      await loadSubscription()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
+  const busy = saving || Boolean(checking)
   const selectedPrice = plans
     ? billingCycle === 'monthly'
       ? plans.plus.monthlyPrice
@@ -153,7 +140,7 @@ export default function CustomerSubscription() {
 
       {loading ? (
         <p className="text-body text-muted">
-          Loading subscription details…
+          {checking ? 'Checking your bKash payment…' : 'Loading subscription details…'}
         </p>
       ) : plans && membership && (
         <>
@@ -248,7 +235,7 @@ export default function CustomerSubscription() {
                     value="monthly"
                     checked={billingCycle === 'monthly'}
                     onChange={() => setBillingCycle('monthly')}
-                    disabled={saving || Boolean(payment)}
+                    disabled={busy}
                   />
                   <span>
                     Monthly — {formatMoney(plans.plus.monthlyPrice)}
@@ -262,7 +249,7 @@ export default function CustomerSubscription() {
                     value="yearly"
                     checked={billingCycle === 'yearly'}
                     onChange={() => setBillingCycle('yearly')}
-                    disabled={saving || Boolean(payment)}
+                    disabled={busy}
                   />
                   <span>
                     Yearly — {formatMoney(plans.plus.yearlyPrice)}
@@ -273,60 +260,18 @@ export default function CustomerSubscription() {
               <Button
                 onClick={startPayment}
                 loading={saving}
-                disabled={Boolean(payment) || paymentMode !== 'simulation'}
+                disabled={busy || paymentMode !== 'sandbox'}
               >
                 {membership.activePlus ? 'Renew Plus' : 'Upgrade to Plus'}
               </Button>
 
               <p className="text-small text-muted">
-                Payment method: bKash (simulation)
+                {paymentMode === 'sandbox'
+                  ? 'Continue to bKash Sandbox. Use test details only. No real money will be charged.'
+                  : 'bKash Sandbox checkout is currently unavailable.'}
               </p>
             </Card>
           </div>
-
-          {payment && (
-            <Card className="space-y-4">
-              <h2 className="text-heading">
-                bKash payment simulation
-              </h2>
-
-              <Alert tone="info">
-                This is a demonstration payment. No real money
-                will be charged. Do not enter a bKash PIN or OTP.
-              </Alert>
-
-              <p className="text-body capitalize">
-                Billing cycle: {payment.billingCycle}
-              </p>
-
-              <p className="text-title">
-                Amount: {formatMoney(payment.amount)}
-              </p>
-
-              <p className="break-all text-small text-muted">
-                Payment ID: {payment.paymentId}
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  onClick={confirmPayment}
-                  loading={saving}
-                  disabled={saving}
-                >
-                  Confirm simulated payment
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={cancelPayment}
-                  disabled={saving}
-                  className="rounded-xl border border-line px-5 py-3 text-label disabled:opacity-50"
-                >
-                  Cancel payment
-                </button>
-              </div>
-            </Card>
-          )}
 
           <section className="space-y-3">
             <h2 className="text-heading">Payment history</h2>
@@ -359,6 +304,17 @@ export default function CustomerSubscription() {
                     <p className="text-small text-muted">
                       bKash · {formatDate(entry.paidAt || entry.createdAt)}
                     </p>
+
+                    {entry.status !== 'successful' && entry.paymentId &&
+                      !entry.paymentId.startsWith('SIM-PAY-') && (
+                        <Button
+                          disabled={busy}
+                          loading={checking === entry.paymentId}
+                          onClick={() => checkPayment(entry.paymentId)}
+                        >
+                          Check payment status
+                        </Button>
+                      )}
 
                     {entry.transactionId && (
                       <p className="break-all text-small text-muted">
