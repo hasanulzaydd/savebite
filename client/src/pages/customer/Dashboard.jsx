@@ -765,7 +765,7 @@ const cartGrandTotal = Math.round(
       {!isReviewsView && !isShopsView && !isShopDetailView && !isOrdersView && orders.length > 0 && (
         <section className="mt-8 space-y-3" aria-label="Confirmed orders">
           <Alert tone="success">
-            <p className="text-label">Reservation confirmed. Each shop and pickup time has its own order.</p>
+            <p className="text-label">Reservation placed. The shop must confirm it. Each shop and pickup time has its own order.</p>
             {orders.map((order) => (
               <p key={order.id} className="mt-1">
                 Pickup code: <strong>{order.pickupCode}</strong> · {order.quantity} units · {formatMoney(order.totalPrice)}

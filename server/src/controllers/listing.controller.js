@@ -415,8 +415,8 @@ function orderResponse(order) {
 export async function createCartReservation(req, res) {
   const orders = await reserveItems(req.user._id, req.body.items, req.body.voucherId)
   await Promise.all(orders.map((order) => createNotification({
-    userId: req.user._id, title: 'Reservation confirmed',
-    message: `Your pickup is scheduled for ${new Date(order.pickupAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}. Pickup code: ${order.pickupCode}.`,
+    userId: req.user._id, title: 'Reservation placed',
+    message: `Your request was sent to the shop. Pickup at ${new Date(order.pickupAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })} is awaiting partner confirmation. Pickup code: ${order.pickupCode}.`,
   }).catch((error) => console.error('Could not create reservation notification', error))))
   res.status(201).json({ orders: orders.map(orderResponse) })
 }
@@ -428,6 +428,6 @@ export async function createReservation(req, res) {
     quantity: req.body.quantity,
     packagingType: req.body.packagingType,
   }])
-  await createNotification({ userId: req.user._id, title: 'Reservation confirmed', message: `Your pickup is scheduled for ${new Date(orders[0].pickupAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}. Pickup code: ${orders[0].pickupCode}.` }).catch((error) => console.error('Could not create reservation notification', error))
+  await createNotification({ userId: req.user._id, title: 'Reservation placed', message: `Your request was sent to the shop. Pickup at ${new Date(orders[0].pickupAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })} is awaiting partner confirmation. Pickup code: ${orders[0].pickupCode}.` }).catch((error) => console.error('Could not create reservation notification', error))
   res.status(201).json({ order: orderResponse(orders[0]) })
 }

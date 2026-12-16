@@ -299,8 +299,7 @@ export async function listPartnerOrders(req, res) {
     .populate('items.listing', 'itemName pickupEnd')
     .lean()
 
-  res.json({
-    orders: orders.map((order) => {
+  const partnerOrders = orders.map((order) => {
       const pickupEnd = order.listing?.pickupEnd
       const expired = pickupEnd
         ? new Date(pickupEnd) <= now
@@ -325,8 +324,16 @@ export async function listPartnerOrders(req, res) {
           ['active', 'confirmed'].includes(order.status) &&
           expired,
       }
-    }),
-  })
+    })
+    .sort((a, b) => {
+      const statusPriority = { active: 0, confirmed: 1, completed: 2, rejected: 3, noShow: 4, cancelled: 5 }
+      const priorityDifference = statusPriority[a.status] - statusPriority[b.status]
+      if (priorityDifference !== 0) return priorityDifference
+      if (['active', 'confirmed'].includes(a.status)) return new Date(a.pickupAt) - new Date(b.pickupAt)
+      return new Date(b.createdAt) - new Date(a.createdAt)
+    })
+
+  res.json({ orders: partnerOrders })
 }
 
 export async function updatePartnerOrderStatus(req, res) {

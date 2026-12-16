@@ -382,6 +382,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
   const [showNewListing, setShowNewListing] = useState(false)
   const [busyListingId, setBusyListingId] = useState('')
   const [busyOrderId, setBusyOrderId] = useState('')
+  const [refreshingOrders, setRefreshingOrders] = useState(false)
   const [period, setPeriod] = useState('month')
   const [date, setDate] = useState(localMonth)
   const [analytics, setAnalytics] = useState(null)
@@ -408,6 +409,19 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
     }
   }, [setPartner])
 
+  const refreshOrders = useCallback(async () => {
+    setRefreshingOrders(true)
+    try {
+      const result = await api('/api/partner/orders')
+      setOrders(result.orders)
+      setLoadError('')
+    } catch (error) {
+      setLoadError(error.message)
+    } finally {
+      setRefreshingOrders(false)
+    }
+  }, [])
+
   const loadReviews = useCallback(async (showLoading = true) => {
     if (showLoading) setReviewLoading(true)
     setReviewError('')
@@ -425,6 +439,17 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
     // oxlint-disable-next-line react/set-state-in-effect
     loadWorkspace()
   }, [loadWorkspace])
+
+  useEffect(() => {
+    if (!['dashboard', 'orders'].includes(view)) return undefined
+    const refresh = () => refreshOrders()
+    const intervalId = window.setInterval(refresh, 15000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [view, refreshOrders])
 
   useEffect(() => {
     if (view !== 'reviews') return undefined
@@ -558,7 +583,17 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
       {(showDashboard || view === 'orders') && (
         <section id="orders" className="scroll-mt-24">
           <Card>
-            <h2 className="text-title">Pickup orders:</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-title">Pickup orders:</h2>
+                <p className="mt-1 text-small text-muted" aria-live="polite">
+                  {orders.filter((order) => order.status === 'active').length} awaiting confirmation
+                </p>
+              </div>
+              <Button variant="secondary" loading={refreshingOrders} onClick={refreshOrders}>
+                Refresh orders
+              </Button>
+            </div>
             <p className="mt-1 text-small text-muted">Confirm reservations, reject unavailable orders, and mark confirmed orders picked up.</p>
             {orders.length === 0 ? (
               <p className="mt-4 text-body text-muted">Orders will appear here after customers reserve your listings.</p>
