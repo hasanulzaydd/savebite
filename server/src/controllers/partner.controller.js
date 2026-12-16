@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { guardListingCreation } from '../services/qualityReports.js'
 import { Partner } from '../models/Partner.js'
 import { Listing } from '../models/Listing.js'
 import { Order } from '../models/Order.js'
@@ -26,7 +27,10 @@ export async function getApplication(req, res) {
 }
 
 export function getPartnerProfile(req, res) {
-  res.json({ partner: partnerSummary(req.partner) })
+  const { listingSuspended, listingSuspendedAt, listingSuspensionReason } = req.partner
+  res.json({ partner: {
+    ...partnerSummary(req.partner), listingSuspended, listingSuspendedAt, listingSuspensionReason,
+  } })
 }
 
 export async function updatePartnerLocation(req, res) {
@@ -127,6 +131,7 @@ export async function createListing(req, res) {
 
   try {
     await session.withTransaction(async () => {
+      await guardListingCreation(req.partner._id, session)
       listing = new Listing(values)
       await listing.save({ session })
       await saveListingPickupSlots(listing, session, false, req.partner.openingSchedule)

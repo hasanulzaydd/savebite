@@ -20,6 +20,9 @@ import {
   updatePartnerLocation,
 } from '../controllers/partner.controller.js'
 
+import { getQualityReport, listQualityReports, replyToReport } from '../controllers/qualityReport.controller.js'
+import { partnerReplySchema } from '../validation/qualityReport.schemas.js'
+
 const router = Router()
 
 router.use(requireAuth, requireRole('partner'))
@@ -38,5 +41,9 @@ router.post('/listings', requireApprovedPartner, validate(listingSchema), create
 router.put('/listings/:id', requireApprovedPartner, validate(listingSchema), updateListing)
 router.patch('/listings/:id/status', requireApprovedPartner, validate(listingStatusSchema), updateListingStatus)
 router.get('/analytics', requireApprovedPartner, validateQuery(analyticsQuerySchema), getPartnerAnalytics)
+
+router.get('/quality-reports', listQualityReports)
+router.get('/quality-reports/:id', getQualityReport)
+router.post('/quality-reports/:id/reply', validate(partnerReplySchema), replyToReport)
 
 export default router

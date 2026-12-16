@@ -21,6 +21,7 @@ const NAV = {
     { to: '/customer/email', label: 'Email inbox', icon: 'mail' },
     { to: '/customer/rewards', label: 'Reward points', icon: 'bookmark' },
     { to: '/customer/subscription', label: 'Subscription', icon: 'bookmark' },
+    { to: '/customer/quality-reports', label: 'Quality reports', icon: 'doc' },
     { to: '/customer/reviews', label: 'Reviews', icon: 'doc' },
     { to: '/customer/profile', label: 'Profile', icon: 'user' },
   ],
@@ -28,6 +29,7 @@ const NAV = {
     { to: '/partner', label: 'Dashboard', icon: 'grid', end: true },
     { to: '/partner/orders', label: 'Orders', icon: 'doc', end: true },
     { to: '/partner/listings', label: 'Food listings', icon: 'store', end: true },
+    { to: '/partner/quality-reports', label: 'Quality reports', icon: 'doc', end: true },
     { to: '/partner/reviews', label: 'Reviews', icon: 'doc', end: true },
     { to: '/partner/analytics', label: 'Analytics', icon: 'grid', end: true },
     { to: '/partner/profile', label: 'Business profile', icon: 'store', end: true },
@@ -36,6 +38,8 @@ const NAV = {
   admin: [
     { to: '/admin', label: 'Control panel', icon: 'grid', end: true },
     { to: '/admin/applications', label: 'Applications', icon: 'doc' },
+    { to: '/admin/quality-reports', label: 'Disputes', icon: 'doc' },
+    { to: '/admin/suspended-partners', label: 'Suspended businesses', icon: 'store' },
     { to: '/admin/map', label: 'Partner map', icon: 'store' },
   ],
 }

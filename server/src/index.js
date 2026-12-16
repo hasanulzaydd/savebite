@@ -6,7 +6,8 @@ import authRoutes from './routes/auth.routes.js'
 import partnerRoutes from './routes/partner.routes.js'
 import adminRoutes from './routes/admin.routes.js'
 import listingRoutes from './routes/listing.routes.js'
-import customerRoutes from './routes/customer.routes.js'
+import customerRoutes, { reportUploads } from './routes/customer.routes.js'
+import qualityReportRoutes from './routes/qualityReport.routes.js'
 import subscriptionRoutes from './routes/subscription.routes.js'
 import notificationRoutes from './routes/notification.routes.js'
 import { EmailMessage } from './models/EmailMessage.js'
@@ -35,7 +36,10 @@ app.use(cors({
     return callback(new Error('Origin is not allowed by CORS'))
   },
 }))
+// The authenticated photo route needs a larger JSON limit for base64.
+app.use('/api/customer', reportUploads)
 app.use(express.json())
+app.use('/api/quality-reports', qualityReportRoutes)
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' })

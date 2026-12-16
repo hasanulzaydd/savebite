@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import QualityReportForm from '../../components/QualityReportForm'
 import Icon from '../../components/Icon'
 import { Alert, Button, Card, Checkbox, EmptyState, Field, StatCard, StatusBadge } from '../../components/ui'
 import ListingFilters from '../../components/ListingFilters'
@@ -163,7 +164,7 @@ function ReviewForm({ order, partnerName, onSubmitted }) {
   )
 }
 
-function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false, onReorder, onCancel, cancelPending = false, cancelling, cancelError, onCancelConfirm, onCancelDismiss }) {
+function CustomerOrderCard({ order, onReportSubmitted, onReviewSubmitted, showReviewDetails = false, onReorder, onCancel, cancelPending = false, cancelling, cancelError, onCancelConfirm, onCancelDismiss }) {
   const partnerName = order.partner?.businessName || 'SaveBite partner'
   const items = order.items?.length
     ? order.items
@@ -229,6 +230,9 @@ function CustomerOrderCard({ order, onReviewSubmitted, showReviewDetails = false
       )}
       {onReorder && ['completed', 'noShow', 'cancelled', 'rejected'].includes(order.status) && (
         <Button variant="secondary" onClick={() => onReorder(order)}>Reorder</Button>
+      )}
+      {onReportSubmitted && order.status === 'completed' && (
+        <QualityReportForm order={order} onSubmitted={onReportSubmitted} />
       )}
       {showReviewDetails && order.status === 'completed' && order.rating == null && order.canReview && (
         <ReviewForm order={order} partnerName={partnerName} onSubmitted={onReviewSubmitted} />
@@ -826,6 +830,7 @@ const cartGrandTotal = Math.round(
               <CustomerOrderCard
                 key={order.id}
                 order={order}
+                onReportSubmitted={isOrdersView ? loadOrders : undefined}
                 onReviewSubmitted={loadOrders}
                 showReviewDetails={isReviewsView}
                 onReorder={isOrdersView ? reorder : undefined}

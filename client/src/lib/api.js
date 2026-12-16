@@ -32,7 +32,7 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, responseType = 'json' } = {}) {
   const token = getToken()
   let res
   try {
@@ -48,6 +48,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
   }
 
+  if (res.ok && responseType === 'blob') return res.blob()
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     if ((res.status === 401 || (res.status === 403 && /blocked/i.test(data.message))) && token) {
