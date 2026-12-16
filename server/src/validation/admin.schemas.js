@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { hasPaisaPrecision } from '../utils/financialRules.js'
 
 function number(label, min, max, { integer = false } = {}) {
   // The form sends null for an empty field; a missing key arrives as undefined.
@@ -9,12 +10,16 @@ function number(label, min, max, { integer = false } = {}) {
   return n.min(min, `${label} must be at least ${min}`).max(max, `${label} must be at most ${max}`)
 }
 
+function money(label, min, max) {
+  return number(label, min, max).refine(hasPaisaPrecision, label + ' must have at most two decimal places')
+}
+
 export const settingsSchema = z.object({
   minDiscountPercent: number('Minimum discount', 0, 90, { integer: true }),
   maxQuantityPerOrder: number('Quantity limit', 1, 20, { integer: true }),
-  serviceFeeFree: number('Service fee', 0, 500),
-  plusPriceMonthly: number('Monthly price', 1, 10000),
-  plusPriceYearly: number('Yearly price', 1, 100000),
+  serviceFeeFree: money('Service fee', 0, 500),
+  plusPriceMonthly: money('Monthly price', 1, 10000),
+  plusPriceYearly: money('Yearly price', 1, 100000),
   co2PerMealKg: number('CO₂ factor', 0, 100),
-  rewardTakaPer100Points: number('Reward rate', 0, 1000),
+  rewardTakaPer100Points: money('Reward rate', 0, 1000),
 })

@@ -1,4 +1,5 @@
 import { Router, json } from 'express'
+import { getMyAnalytics } from '../controllers/analytics.controller.js'
 import { createQualityReport, getQualityReport, listQualityReports } from '../controllers/qualityReport.controller.js'
 import { createQualityReportSchema } from '../validation/qualityReport.schemas.js'
 import { HttpError } from '../utils/httpError.js'
@@ -33,6 +34,7 @@ router.use(requireAuth, requireRole('customer'))
 
 router.put('/profile', validate(customerProfileSchema), updateCustomerProfile)
 router.put('/password', validate(changePasswordSchema), changeCustomerPassword)
+router.get('/analytics', getMyAnalytics)
 router.get('/orders', listCustomerOrders)
 router.patch('/orders/:id/cancel', validate(cancelOrderSchema), cancelCustomerOrder)
 router.post('/orders/:id/review', validate(reviewSchema), submitOrderReview)

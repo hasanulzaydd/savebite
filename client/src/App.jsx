@@ -11,12 +11,14 @@ import CustomerDashboard from './pages/customer/Dashboard'
 import CustomerProfile from './pages/customer/Profile'
 import EmailInbox from './pages/customer/EmailInbox'
 import CustomerQualityReports from './pages/customer/QualityReports'
+import MyImpact from './pages/customer/MyImpact'
 import CustomerRewards from './pages/customer/Rewards'
 import CustomerSubscription from './pages/customer/Subscription'
 import PartnerQualityReports from './pages/partner/QualityReports'
 import AdminQualityReports from './pages/admin/QualityReports'
 import SuspendedPartners from './pages/admin/SuspendedPartners'
 import PartnerDashboard from './pages/partner/Dashboard'
+import BusinessAnalytics from './pages/admin/BusinessAnalytics'
 import AdminDashboard from './pages/admin/Dashboard'
 import Applications from './pages/admin/Applications'
 import ApplicationDetail from './pages/admin/ApplicationDetail'
@@ -61,6 +63,7 @@ export default function App() {
               <Route path="/customer/orders" element={<CustomerDashboard />} />
               <Route path="/customer/reviews" element={<CustomerDashboard />} />
               <Route path="/customer/quality-reports" element={<CustomerQualityReports />} />
+              <Route path="/customer/impact" element={<MyImpact />} />
               <Route path="/customer/rewards" element={<CustomerRewards />} />
               <Route path="/customer/subscription" element={<CustomerSubscription />} />
               <Route path="/customer/profile" element={<CustomerProfile />} />
@@ -84,6 +87,7 @@ export default function App() {
               <Route path="/admin/applications/:id" element={<ApplicationDetail />} />
               <Route path="/admin/quality-reports" element={<AdminQualityReports />} />
               <Route path="/admin/suspended-partners" element={<SuspendedPartners />} />
+              <Route path="/admin/analytics" element={<BusinessAnalytics />} />
               <Route path="/admin/map" element={<AdminPartnerMap />} />
             </Route>
           </Route>

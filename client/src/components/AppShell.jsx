@@ -19,6 +19,7 @@ const NAV = {
     { to: '/customer/shops', label: 'Shops & Restaurants', icon: 'store' },
     { to: '/customer/orders', label: 'Your orders', icon: 'doc' },
     { to: '/customer/email', label: 'Email inbox', icon: 'mail' },
+    { to: '/customer/impact', label: 'My Impact', icon: 'utensils' },
     { to: '/customer/rewards', label: 'Reward points', icon: 'bookmark' },
     { to: '/customer/subscription', label: 'Subscription', icon: 'bookmark' },
     { to: '/customer/quality-reports', label: 'Quality reports', icon: 'doc' },
@@ -40,6 +41,7 @@ const NAV = {
     { to: '/admin/applications', label: 'Applications', icon: 'doc' },
     { to: '/admin/quality-reports', label: 'Disputes', icon: 'doc' },
     { to: '/admin/suspended-partners', label: 'Suspended businesses', icon: 'store' },
+    { to: '/admin/analytics', label: 'Business Analytics', icon: 'grid' },
     { to: '/admin/map', label: 'Partner map', icon: 'store' },
   ],
 }
@@ -59,7 +61,7 @@ function Sidebar({ onClose }) {
     : NAV[user.role]
 
   return (
-    <nav aria-label="Main" className={`flex h-full flex-col rounded-lg p-3 ${onClose ? 'glass-dark' : 'bg-ink'}`}>
+    <nav aria-label="Main" className={`flex h-full flex-col overflow-y-auto rounded-lg p-3 ${onClose ? 'glass-dark' : 'bg-ink'}`}>
       <div className="flex items-center justify-between gap-2 py-2 pr-1 pl-4">
         <Link to={homePathFor(user)} onClick={onClose} className="text-title text-on-ink outline-none focus-visible:outline-2 focus-visible:outline-pink-accent">
           SaveBite

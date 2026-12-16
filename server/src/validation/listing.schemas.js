@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { hasPaisaPrecision } from '../utils/financialRules.js'
 import { reportDateRange } from '../utils/listingRules.js'
 import { ALLERGENS, DIET_TYPES, LISTING_CATEGORIES } from '../models/Listing.js'
 import { PICKUP_TIME_RANGES } from '../utils/listingSearch.js'
@@ -40,6 +41,9 @@ const openingScheduleSchema = z.object({
   }
 })
 
+const packagingFee = z.coerce.number().min(0).max(1000)
+  .refine(hasPaisaPrecision, 'Packaging fees must have at most two decimal places')
+
 export const partnerProfileSchema = z.object({
   businessName: z.string().trim().min(2, 'Business name is required').max(100),
   photoUrl: z.union([imageUrl, z.literal('')]).optional(),
@@ -47,8 +51,8 @@ export const partnerProfileSchema = z.object({
   area: z.string().trim().min(2, 'Area is required').max(80),
   openingSchedule: openingScheduleSchema,
   pickupInstructions: z.string().trim().max(500),
-  bagFee: z.coerce.number().min(0).max(1000),
-  foodBoxFee: z.coerce.number().min(0).max(1000),
+  bagFee: packagingFee,
+  foodBoxFee: packagingFee,
 })
 
 export const partnerLocationSchema = z.object({
@@ -64,7 +68,8 @@ export const listingSchema = z.object({
   allergens: allergenList,
   halal: z.boolean().default(false),
   quantity: z.number().int().min(1).max(1000),
-  originalPrice: z.number().min(0.01).max(100000),
+  originalPrice: z.number().min(0.01).max(100000)
+    .refine(hasPaisaPrecision, 'Price must have at most two decimal places'),
   discountPercent: z.number().int().min(1).max(99),
   expiryDate: calendarDate,
   maxCustomersPerSlot: z.number().int().min(1).max(100),

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { partnerAnalytics } from '../services/analytics.js'
 import { guardListingCreation } from '../services/qualityReports.js'
 import { Partner } from '../models/Partner.js'
 import { Listing } from '../models/Listing.js'
@@ -196,6 +197,8 @@ export async function updateListingStatus(req, res) {
 export async function getPartnerAnalytics(req, res) {
   const { period, date } = req.validatedQuery
   const range = reportDateRange(period, date)
+  // The tracker accounts for fees and repayments. Keep pickup and rating statistics here.
+  const financials = await partnerAnalytics(req.user, req.validatedQuery)
   const completed = await Order.aggregate([
     {
       $match: {
@@ -210,8 +213,6 @@ export async function getPartnerAnalytics(req, res) {
           $group: {
             _id: null,
             mealsSold: { $sum: '$quantity' },
-            revenue: { $sum: { $ifNull: ['$totalPrice', { $multiply: ['$unitPrice', '$quantity'] }] } },
-            completedOrders: { $sum: 1 },
             averageRating: { $avg: '$rating' },
             ratingCount: { $sum: { $cond: [{ $gte: ['$rating', 1] }, 1, 0] } },
           },
@@ -234,11 +235,8 @@ export async function getPartnerAnalytics(req, res) {
 
   res.json({
     analytics: {
-      period,
-      date,
+      ...financials,
       mealsSold: totals?.mealsSold || 0,
-      revenue: totals?.revenue || 0,
-      completedOrders: totals?.completedOrders || 0,
       peakPickupHour: peakHour ? `${String(peakHour._id).padStart(2, '0')}:00` : null,
       peakPickupReservations: peakHour?.reservations || 0,
       averageRating: totals?.averageRating ?? null,
