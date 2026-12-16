@@ -24,7 +24,7 @@ const skip = process.env.RUN_FOODBOT_API_TESTS === '1' ? false : 'Requires local
 
 test('FoodBot: Plus only, validated, perishable reminder added by the server', { skip }, async (t) => {
   const database = 'savebite_foodbot_test_' + randomUUID().replaceAll('-', '')
-  const saved = { JWT_SECRET: process.env.JWT_SECRET, OPENAI_API_KEY: process.env.OPENAI_API_KEY, OPENAI_BASE_URL: process.env.OPENAI_BASE_URL }
+  const saved = { JWT_SECRET: process.env.JWT_SECRET, OPENAI_API_KEY: process.env.OPENAI_API_KEY, OPENAI_BASE_URL: process.env.OPENAI_BASE_URL, OPENAI_MODEL: process.env.OPENAI_MODEL }
   process.env.JWT_SECRET = randomUUID()
 
   // Stub OpenAI: records each request and answers with the text queued in `nextReply`.
@@ -41,6 +41,7 @@ test('FoodBot: Plus only, validated, perishable reminder added by the server', {
   }).listen(0)
   process.env.OPENAI_BASE_URL = 'http://127.0.0.1:' + stub.address().port + '/v1'
   process.env.OPENAI_API_KEY = 'test-key'
+  delete process.env.OPENAI_MODEL
 
   const app = express()
   app.use(express.json())
@@ -98,6 +99,9 @@ test('FoodBot: Plus only, validated, perishable reminder added by the server', {
   assert.equal(rice.body.safetyReminder, SAFETY_REMINDER)
   assert.equal(requests[0].url, '/v1/chat/completions')
   assert.equal(requests[0].auth, 'Bearer test-key')
+  assert.equal(requests[0].body.model, 'gpt-5.4')
+  assert.equal(requests[0].body.reasoning_effort, 'low')
+  assert.equal(requests[0].body.max_completion_tokens, 2000)
   assert.equal(requests[0].body.messages[0].role, 'system')
   assert.match(requests[0].body.messages[0].content, /step-by-step/)
   assert.equal(requests[0].body.messages[1].content, 'How long can I keep leftover biryani?')

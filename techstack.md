@@ -172,7 +172,7 @@ map point during signup or from their profile.
 | server | `CLIENT_URL` | Allowed CORS origin (the Vercel URL in production) |
 | server | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Admin account created by `npm run seed:admin` |
 | server | `OPENAI_API_KEY` | FoodBot (M3.7). Server only, never in the client or git. Without it FoodBot answers "not set up yet" |
-| server | `OPENAI_MODEL` | Optional FoodBot model, default `gpt-4o-mini` |
+| server | `OPENAI_MODEL` | Optional FoodBot model, default `gpt-5.4` |
 | server | `DEMO_PASSWORD` | Shared password for the demo accounts from `npm run seed:demo` (local / test only) |
 | client | `VITE_API_URL` | Base URL of the backend API |
 
