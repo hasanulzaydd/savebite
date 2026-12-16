@@ -5,6 +5,7 @@ import { Alert, Button, Card, Field, StatusBadge } from '../../components/ui'
 import { formatDate } from '../../lib/format'
 import { linkClass } from '../../components/buttonClass'
 import Spinner from '../../components/Spinner'
+import { BlockAccount } from '../../components/AccountReview'
 
 export default function ApplicationDetail() {
   const { id } = useParams()
@@ -156,6 +157,14 @@ export default function ApplicationDetail() {
                 </div>
               </div>
             )}
+          </Card>
+        )}
+
+        {app.approvalStatus === 'approved' && app.owner && (
+          <Card className="space-y-3">
+            <h2 className="text-title">Account:</h2>
+            <p className="text-body text-muted">Block this partner if fraud is confirmed. They won’t be able to log in or post listings.</p>
+            <BlockAccount user={app.owner} onChange={(owner) => setApp({ ...app, owner })} />
           </Card>
         )}
       </div>

@@ -401,7 +401,11 @@ Rules:
 - Blocked: cannot log in, reserve or post listings (`User.status = 'blocked'`, already enforced
   at login).
 
-Open question: the thresholds ("repeated", "frequent") are not given, so we need to pick numbers.
+Decided (2026-12-16, progress.md decision AE): a customer is flagged at **3 no-shows or 5 cancellations in
+30 days**; both limits are admin settings. The check runs after each No-show and cancellation; events before
+the last admin review don't count again. The admin is notified in the bell, reviews the flag at `/admin/fraud`
+and blocks (reason required) or dismisses it; blocked accounts can be unblocked. Admins can also block a
+partner from its application page.
 
 ### M3.5 — Notifications and Email Reminders (Member 3)
 
@@ -451,6 +455,10 @@ Rules:
 - Clear step-by-step answers.
 - Perishables (cooked rice, dairy, meat) → add a reminder: eat the same day or discard if unsure.
 - OpenAI API key stays on the server.
+
+Built (2026-12-16, decision AF): `POST /api/customer/foodbot` with the OpenAI Chat Completions API
+(`OPENAI_API_KEY`, optional `OPENAI_MODEL`), conversation kept in the page and sent with each question
+(max 20 messages), 20 questions per 10 minutes per customer. The server adds the perishable reminder itself.
 
 ### M3.8 — Business Value Tracker (Member 4)
 

@@ -93,6 +93,9 @@ Added for SaveBite (2026-12-02), built only from the tokens and rules above. Gui
   selected row already does.
 - **Icons added** to the `Icon` set, same 24px grid and 1.6px stroke: `alert`, `check`,
   `info`, `menu`, `close`, `store`, `bag`, `utensils`.
+- `ChatMessage` (design-system/components/ChatMessage, added 2026-12-17 for FoodBot): the
+  person's message on `ink`, the assistant's on `blue` (sessions and channels), safety notes as a
+  `warning` Alert under the answer. Icon `chat` (from the original set) added to the app's icons.
 - `NearbyMap` (design-system/components/NearbyMap): the customer-facing OpenFreeMap map of every
   approved partner, named restaurant/supershop pins, and a link to the existing Search Food page.
   Partner pins open their shop previews; the customer's red pin has an adjacent "You" label and

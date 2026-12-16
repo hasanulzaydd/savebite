@@ -7,7 +7,7 @@ import { HttpError } from '../utils/httpError.js'
 import { normalizePartnerLocation } from '../utils/partnerLocation.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
 
-const OWNER_FIELDS = 'name email phone status createdAt'
+const OWNER_FIELDS = 'name email phone status createdAt blockReason'
 
 function toApplication(partner) {
   const p = partner.toObject()
@@ -23,7 +23,7 @@ function toApplication(partner) {
     submittedAt: p.submittedAt,
     reviewedAt: p.reviewedAt,
     reviewedBy: p.reviewedBy ? { id: p.reviewedBy._id, name: p.reviewedBy.name } : null,
-    owner: p.user ? { id: p.user._id, name: p.user.name, email: p.user.email, phone: p.user.phone, status: p.user.status } : null,
+    owner: p.user ? { id: p.user._id, name: p.user.name, email: p.user.email, phone: p.user.phone, status: p.user.status, blockReason: p.user.blockReason ?? null } : null,
   }
 }
 
@@ -144,6 +144,8 @@ function toSettings(settings) {
     plusPriceYearly: s.plusPriceYearly,
     co2PerMealKg: s.co2PerMealKg,
     rewardTakaPer100Points: s.rewardTakaPer100Points,
+    fraudNoShowLimit: s.fraudNoShowLimit,
+    fraudCancellationLimit: s.fraudCancellationLimit,
     updatedBy: s.updatedBy ? { id: s.updatedBy._id, name: s.updatedBy.name } : null,
     updatedAt: s.updatedAt ?? null,
   }

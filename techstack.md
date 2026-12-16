@@ -26,7 +26,8 @@
 - `bcryptjs`: bcrypt password hashing (pure JS, no native build needed)
 - `cors`, `dotenv`
 - `zod`: request validation
-- `express-rate-limit`: limits login / sign-up attempts
+- `express-rate-limit`: limits login / sign-up attempts and FoodBot questions
+- `openai`: FoodBot (M3.7) calls the OpenAI Chat Completions API from the server
 - `nodemon` (dev)
 
 ## Project layout
@@ -170,6 +171,8 @@ map point during signup or from their profile.
 | server | `JWT_SECRET` | Secret for signing JWTs |
 | server | `CLIENT_URL` | Allowed CORS origin (the Vercel URL in production) |
 | server | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Admin account created by `npm run seed:admin` |
+| server | `OPENAI_API_KEY` | FoodBot (M3.7). Server only, never in the client or git. Without it FoodBot answers "not set up yet" |
+| server | `OPENAI_MODEL` | Optional FoodBot model, default `gpt-4o-mini` |
 | server | `DEMO_PASSWORD` | Shared password for the demo accounts from `npm run seed:demo` (local / test only) |
 | client | `VITE_API_URL` | Base URL of the backend API |
 
