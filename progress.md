@@ -52,7 +52,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | AC | Customer partner pin appearance | Compact icon plus partner name; no listing or pickup details | ✅ Confirmed 2026-12-16 |
 | AD | Customer location marker | Red map pin with adjacent "You" label, above partner pins | ✅ Confirmed 2026-12-16; `location-red` token is map-only |
 | AE | M3.4 fraud thresholds | 3 no-shows or 5 cancellations in 30 days, admin-editable | ✅ Agreed 2026-12-16; events an admin already reviewed (dismissed or blocked flag) don't count again; only customers are flagged automatically, admin can block any non-admin account |
-| AF | M3.7 FoodBot provider and history | OpenAI; conversation kept in the page only | ✅ OpenAI chosen by the user 2026-12-16 (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-4o-mini`); page-only history (default, not discussed) |
+| AF | M3.7 FoodBot provider and history | OpenAI; conversation kept in the page only | ✅ OpenAI chosen by the user 2026-12-16 (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-5.4`, changed from `gpt-4o-mini` on 2026-12-16 at the user's choice; covered by OpenAI's free daily tokens with data sharing on); page-only history (default, not discussed) |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
@@ -87,6 +87,10 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-16 — FoodBot model: default changed to `gpt-5.4` (user's choice: their OpenAI account gets free daily
+  tokens for it with data sharing on, enough for a faculty demo). Requests now send `reasoning_effort: 'low'` and
+  `max_completion_tokens: 2000`, so GPT-5 thinking can't use up the whole answer budget. Verified: FoodBot API test
+  (stub) checks the model, effort and limit are sent; passes. Not verified: a real `gpt-5.4` response; M3.7 stays 🔄.
 - 2026-12-16 — M3.4 Fraud Detection & Account Blocking implemented (✅):
   - Server: `FraudFlag` model (one open flag per customer), `services/fraud.js` runs after a partner marks a
     No-show and after a customer cancels; flags at `fraudNoShowLimit` (3) no-shows or `fraudCancellationLimit` (5)

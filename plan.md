@@ -457,7 +457,7 @@ Rules:
 - OpenAI API key stays on the server.
 
 Built (2026-12-16, decision AF): `POST /api/customer/foodbot` with the OpenAI Chat Completions API
-(`OPENAI_API_KEY`, optional `OPENAI_MODEL`), conversation kept in the page and sent with each question
+(`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-5.4` with low reasoning effort), conversation kept in the page and sent with each question
 (max 20 messages), 20 questions per 10 minutes per customer. The server adds the perishable reminder itself.
 
 ### M3.8 — Business Value Tracker (Member 4)

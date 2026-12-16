@@ -34,9 +34,12 @@ export async function askFoodBot(messages) {
   let completion
   try {
     completion = await openai().chat.completions.create({
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      model: process.env.OPENAI_MODEL || 'gpt-5.4',
       messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-      max_completion_tokens: 700,
+      // GPT-5 models think before answering, and that thinking counts toward the token limit:
+      // low effort is enough for these questions and leaves room for the answer.
+      reasoning_effort: 'low',
+      max_completion_tokens: 2000,
     })
   } catch (error) {
     if (error instanceof HttpError) throw error
