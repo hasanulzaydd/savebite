@@ -8,8 +8,10 @@ import adminRoutes from './routes/admin.routes.js'
 import listingRoutes from './routes/listing.routes.js'
 import customerRoutes from './routes/customer.routes.js'
 import subscriptionRoutes from './routes/subscription.routes.js'
+import notificationRoutes from './routes/notification.routes.js'
 import { notFound, errorHandler } from './middleware/error.js'
 import { startListingExpiryWorker } from './services/listingLifecycle.js'
+import { startPickupReminderWorker } from './services/notifications.js'
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -29,6 +31,7 @@ app.use('/api/admin', adminRoutes)
 app.use('/api/listings', listingRoutes)
 app.use('/api/customer', customerRoutes)
 app.use('/api/subscriptions', subscriptionRoutes)
+app.use('/api/customer/notifications', notificationRoutes)
 
 app.use(notFound)
 app.use(errorHandler)
@@ -42,6 +45,7 @@ async function start() {
   }
   await connectDB(process.env.MONGODB_URI)
   startListingExpiryWorker()
+  await startPickupReminderWorker()
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
 }
 

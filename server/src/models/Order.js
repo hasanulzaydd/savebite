@@ -37,6 +37,8 @@ const orderSchema = new mongoose.Schema(
     rating: { type: Number, min: 1, max: 5 },
     review: { type: String, trim: true, maxlength: 500 },
     reviewedAt: Date,
+    reminderSentAt: Date,
+    reminderEmailStatus: { type: String, enum: ['sent', 'simulated', 'failed'] },
   },
   { timestamps: true },
 )
