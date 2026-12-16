@@ -18,7 +18,22 @@ const PORT = process.env.PORT || 5000
 
 // Railway sits behind a proxy; needed so rate limiting sees the real client IP
 app.set('trust proxy', 1)
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }))
+const configuredClientOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+const localClientOrigins = process.env.NODE_ENV === 'production'
+  ? []
+  : ['localhost', '127.0.0.1'].flatMap((host) =>
+      Array.from({ length: 8 }, (_, index) => `http://${host}:${5173 + index}`),
+    )
+const allowedClientOrigins = new Set([...configuredClientOrigins, ...localClientOrigins])
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedClientOrigins.has(origin)) return callback(null, true)
+    return callback(new Error('Origin is not allowed by CORS'))
+  },
+}))
 app.use(express.json())
 
 app.get('/api/health', (req, res) => {
