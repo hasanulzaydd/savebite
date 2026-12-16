@@ -47,6 +47,20 @@ After seeding, demo accounts use the `DEMO_PASSWORD` value in `server/.env` (def
 
 In-app notifications are stored in MongoDB and appear under the bell after events such as a reservation. Pickup reminders are checked by the API worker. With SMTP credentials blank, reminder email is simulated and saved as a formatted preview in the local email outbox; no external email is sent. Signed-in customers can open the in-app **Email inbox** at `/customer/email`, list their own previews with `GET /api/customer/notifications/emails`, or click **Simulate reminder** (the local-only `POST /api/customer/notifications/emails/test` API). That test creates both a bell notification and a formatted email preview; API requests require a customer Bearer token. To send real email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and optionally `SMTP_FROM` in `server/.env`, then restart the API. Never commit `.env` files or real credentials.
 
+## Demo walkthrough: reservation notifications and email
+
+Use two separate browser profiles (or a normal window and an InPrivate/incognito window) for the customer and partner. SaveBite stores the login token per browser profile, so signing in as the partner in the same profile replaces the customer session.
+
+1. Start MongoDB, the API, and the client using **First-time setup** above. Seed the local database with `npm run seed:demo` from `server/` if it has not been seeded yet.
+2. In the customer browser, sign in with `customer@savebite.test` and the `DEMO_PASSWORD` value from `server/.env` (default `Demo12345!`).
+3. Reserve an available item from the customer home page. The order should show **Awaiting confirmation**, and the bell should show **Reservation placed**.
+4. In the separate partner browser, sign in as the owner of that shop and open **Pickup orders**. Example mappings: `restaurant@savebite.test` owns City Table Restaurant, `catering@savebite.test` owns Gather & Serve Catering, and `analytics@savebite.test` owns Analytics Demo Bakery. Use the same `DEMO_PASSWORD`. Pending orders are sorted first; use **Refresh orders** if needed.
+5. Click **Confirm order**. In the customer browser, refresh/check **Your orders** and the bell. The order should say **Confirmed**, with an **Order confirmed** notification.
+6. To demonstrate notification plus email together immediately, return to the customer browser and open **Email inbox** (`/customer/email`). Click **Simulate reminder**. A **Pickup reminder (test)** should appear under the bell, and a formatted message marked **Simulated** should appear in Email inbox. This is the quickest demo and does not depend on a pickup time.
+7. To demonstrate the scheduled reminder worker, enable **Email reminders** in the customer **Profile before** the pickup enters its reminder window. Keep the order active or confirmed with pickup within the next hour. The worker checks about once a minute; the pickup reminder should then appear in the bell and Email inbox. There must be an available slot in that time window.
+
+The simulated inbox is local to the MongoDB database on that computer. It does not deliver to Gmail. To demonstrate external delivery, configure working SMTP credentials in `server/.env` and restart the API.
+
 ## Running later
 
 Start Docker, then run `npm run dev` from `server/` and `npm run dev -- --host 127.0.0.1 --strictPort` from `client/` in separate terminals. The API's `predev` setup checks that the local database is available. To stop the local database, run `docker compose down` from the repository root; data persists in the `savebite-mongodb-data` Docker volume.
