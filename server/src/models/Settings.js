@@ -12,6 +12,9 @@ const settingsSchema = new mongoose.Schema(
     plusPriceYearly: { type: Number, default: 1080 },
     co2PerMealKg: { type: Number, default: 2.5 },
     rewardTakaPer100Points: { type: Number, default: 10 },
+    // M3.4: a customer is flagged at this many no-shows or cancellations in 30 days
+    fraudNoShowLimit: { type: Number, default: 3 },
+    fraudCancellationLimit: { type: Number, default: 5 },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },

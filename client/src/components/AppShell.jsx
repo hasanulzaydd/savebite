@@ -9,6 +9,9 @@ import { IconButton } from './ui'
 import { buttonClass } from './buttonClass'
 import { api } from '../lib/api'
 
+// Roles with the notification bell: customers (M3.5) and admins, for fraud flags (M3.4)
+const HAS_BELL = ['customer', 'admin']
+
 const ROLE_LABEL = { customer: 'Customer', partner: 'Food Partner', admin: 'Admin' }
 
 // Only pages that exist for each role.
@@ -22,6 +25,7 @@ const NAV = {
     { to: '/customer/impact', label: 'My Impact', icon: 'utensils' },
     { to: '/customer/rewards', label: 'Reward points', icon: 'bookmark' },
     { to: '/customer/subscription', label: 'Subscription', icon: 'bookmark' },
+    { to: '/customer/foodbot', label: 'FoodBot', icon: 'chat' },
     { to: '/customer/quality-reports', label: 'Quality reports', icon: 'doc' },
     { to: '/customer/reviews', label: 'Reviews', icon: 'doc' },
     { to: '/customer/profile', label: 'Profile', icon: 'user' },
@@ -41,6 +45,7 @@ const NAV = {
     { to: '/admin/applications', label: 'Applications', icon: 'doc' },
     { to: '/admin/quality-reports', label: 'Disputes', icon: 'doc' },
     { to: '/admin/suspended-partners', label: 'Suspended businesses', icon: 'store' },
+    { to: '/admin/fraud', label: 'Fraud review', icon: 'alert' },
     { to: '/admin/analytics', label: 'Business Analytics', icon: 'grid' },
     { to: '/admin/map', label: 'Partner map', icon: 'store' },
   ],
@@ -111,14 +116,14 @@ export default function AppShell() {
   const [notificationError, setNotificationError] = useState('')
   const refreshNotifications = async () => {
     try {
-      const data = await api('/api/customer/notifications')
+      const data = await api('/api/notifications')
       setNotifications(data.notifications)
       setUnreadCount(data.unreadCount)
       setNotificationError('')
     } catch (error) { setNotificationError(error.message) }
   }
   useEffect(() => {
-    if (user.role !== 'customer') return
+    if (!HAS_BELL.includes(user.role)) return
     refreshNotifications()
     const timer = window.setInterval(refreshNotifications, 60_000)
     window.addEventListener('savebite:notifications-refresh', refreshNotifications)
@@ -130,7 +135,7 @@ export default function AppShell() {
   async function markRead(notification) {
     if (notification.readAt) return
     try {
-      await api(`/api/customer/notifications/${notification.id}/read`, { method: 'PATCH' })
+      await api(`/api/notifications/${notification.id}/read`, { method: 'PATCH' })
       await refreshNotifications()
     } catch (error) { setNotificationError(error.message) }
   }
@@ -154,14 +159,14 @@ export default function AppShell() {
           SaveBite
         </Link>
         <div className="flex items-center gap-2">
-          {user.role === 'customer' && <div className="relative">
+          {HAS_BELL.includes(user.role) && <div className="relative">
             <IconButton icon="bell" label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} aria-expanded={noticeOpen} onClick={() => { setNoticeOpen((open) => !open); refreshNotifications() }} />
             {unreadCount > 0 && <span className="pointer-events-none absolute -top-1 -right-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-pink-accent px-1 text-xs text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
             {noticeOpen && <section className="absolute top-12 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-4 shadow-xl" aria-label="Notifications">
-              <div className="flex items-center justify-between gap-3"><h2 className="text-label">Notifications</h2>{unreadCount > 0 && <button className="text-small underline" onClick={async () => { await api('/api/customer/notifications/read-all', { method: 'PATCH' }); await refreshNotifications() }}>Mark all read</button>}</div>
+              <div className="flex items-center justify-between gap-3"><h2 className="text-label">Notifications</h2>{unreadCount > 0 && <button className="text-small underline" onClick={async () => { await api('/api/notifications/read-all', { method: 'PATCH' }); await refreshNotifications() }}>Mark all read</button>}</div>
               {notificationError && <p role="alert" className="mt-2 text-small text-pink-accent">{notificationError}</p>}
               <ul className="mt-3 max-h-80 space-y-2 overflow-auto">{notifications.length ? notifications.map((item) => <li key={item.id} className={`rounded-md p-3 ${item.readAt ? 'bg-surface-sunken' : 'bg-blue'}`}><Link to={item.href} onClick={() => { markRead(item); setNoticeOpen(false) }} className="block"><p className="text-label">{item.title}</p><p className="mt-1 text-small">{item.message}</p><time className="mt-1 block text-xs text-muted">{new Date(item.createdAt).toLocaleString()}</time></Link></li>) : <li className="py-4 text-small text-muted">You’re all caught up.</li>}</ul>
-              <p className="mt-3 border-t border-border pt-3 text-small text-muted">Pickup reminders are managed in <Link to="/customer/profile" onClick={() => setNoticeOpen(false)} className="underline">Profile</Link>. View email previews in your <Link to="/customer/email" onClick={() => setNoticeOpen(false)} className="underline">Email inbox</Link>.</p>
+              {user.role === 'customer' && <p className="mt-3 border-t border-border pt-3 text-small text-muted">Pickup reminders are managed in <Link to="/customer/profile" onClick={() => setNoticeOpen(false)} className="underline">Profile</Link>. View email previews in your <Link to="/customer/email" onClick={() => setNoticeOpen(false)} className="underline">Email inbox</Link>.</p>}
             </section>}
           </div>}
           <button

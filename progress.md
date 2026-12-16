@@ -51,6 +51,8 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | AB | Partner address and map point | Required address and manually selected map point at registration; legacy approved partners complete profile; demo pins are illustrative | ✅ Confirmed 2026-12-16: use manual map selection, not address geocoding |
 | AC | Customer partner pin appearance | Compact icon plus partner name; no listing or pickup details | ✅ Confirmed 2026-12-16 |
 | AD | Customer location marker | Red map pin with adjacent "You" label, above partner pins | ✅ Confirmed 2026-12-16; `location-red` token is map-only |
+| AE | M3.4 fraud thresholds | 3 no-shows or 5 cancellations in 30 days, admin-editable | ✅ Agreed 2026-12-16; events an admin already reviewed (dismissed or blocked flag) don't count again; only customers are flagged automatically, admin can block any non-admin account |
+| AF | M3.7 FoodBot provider and history | OpenAI; conversation kept in the page only | ✅ OpenAI chosen by the user 2026-12-16 (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-4o-mini`); page-only history (default, not discussed) |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
@@ -78,13 +80,46 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.1 | Nearby Partner Map | 🔄 | Customer map includes every approved partner with a saved point and compact name-only pins; customer location uses the red pin and adjacent "You" label; new partners must choose one at signup, legacy approved partners are prompted to complete profile; all 9 approved demo partners now have saved test pins |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; demo seeder adds eligible completed-but-unrated pickups across additional partners; review form visibility checked |
 | M3.3 | Reward Points | 🔄 | Plus pickup points and rolling-window bonus, points ledger, admin-rate vouchers, customer rewards page, cart redemption, voucher restoration, and seeded Plus demo account; awaiting live DB/browser verification |
-| M3.4 | Fraud Detection & Account Blocking | ⏳ | |
+| M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page |
 | M3.5 | Notifications & Email Reminders | ⏳ | |
 | M3.6 | Food Quality Report & Disputes | ⏳ | |
-| M3.7 | AI Assistant (FoodBot) | ⏳ | |
+| M3.7 | AI Assistant (FoodBot) | 🔄 | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, 20 questions / 10 min per customer); server adds the perishable safety reminder; `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked against a local OpenAI stub; a real OpenAI call is not verified yet |
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-16 — M3.4 Fraud Detection & Account Blocking implemented (✅):
+  - Server: `FraudFlag` model (one open flag per customer), `services/fraud.js` runs after a partner marks a
+    No-show and after a customer cancels; flags at `fraudNoShowLimit` (3) no-shows or `fraudCancellationLimit` (5)
+    cancellations in 30 days, counting only events after the last admin review. Admins get a `fraud`
+    notification. Admin API: `GET /api/admin/fraud-flags`, `GET /fraud-flags/:id`, `PATCH /fraud-flags/:id/block|dismiss`
+    (reason required), `GET /blocked-users`, `PATCH /users/:id/block|unblock`. `User` stores `blockedAt` / `blockReason`.
+    Bell routes are also mounted at `/api/notifications` for customers and admins.
+  - Client: `/admin/fraud` (To review / Blocked / Dismissed / Blocked accounts), `/admin/fraud/:id` (counts card,
+    recent orders, block or dismiss with reason), bell for admins, limit fields in Platform settings, Block account
+    on an approved partner's application page.
+  - Verified: `test/fraudApi.test.js` (opt-in `RUN_FRAUD_API_TESTS=1`) on the local replica set: 2 no-shows don't flag,
+    the 3rd does and reaches the admin bell; 5 cancellations flag; non-admins get 403; empty reason 400; block stops
+    login (403) and the existing token; a second decision 409; dismiss + a further cancel doesn't re-flag; unblock lets
+    the customer log in; a blocked partner gets 403 on listing routes; admins can't be blocked. Browser walk-through
+    with seeded demo data: 3 no-shows made via the partner API, admin bell → fraud list → detail → block with reason →
+    Blocked accounts tab; the blocked customer's login shows "This account has been blocked". Full server suite: 101 pass, 1 skipped.
+  - Not done: a blocked partner's existing listings still show to customers, and a blocked customer's open
+    reservations are left as they are; neither is in the requirement.
+- 2026-12-16 — M3.7 FoodBot implemented, real OpenAI call not verified (🔄):
+  - Server: `openai` package; `services/foodbot.js` (system prompt for storage / reheating / leftover recipes in
+    numbered steps, off-topic questions declined), `POST /api/customer/foodbot` (zod: 1–20 messages, 1,000 chars each,
+    last one the question; Plus only via `hasActivePlus`; 503 when no key; 502 when OpenAI fails; rate limit 20 per
+    10 min per customer). The safety reminder for cooked rice, dairy, meat, fish and eggs is added by the server from
+    the question or the answer, so the model can't skip it.
+  - Client: `/customer/foodbot` chat page with example questions, Enter to send, New conversation; Free users see
+    a Plus upgrade card. Design system: added `ChatMessage` (user on ink, FoodBot on blue, reminder as a warning
+    Alert) and the `chat` icon.
+  - Verified: `test/foodbotApi.test.js` (opt-in `RUN_FOODBOT_API_TESTS=1`) with a local OpenAI stub: Free and expired-Plus
+    get 403 without calling OpenAI; validation 400s; the request carries the system prompt and history; reminder added
+    for biryani / chicken, not for bread, and not shown twice; 503 without a key. Browser walk-through with the stub:
+    Free account sees the upgrade card; Plus account asks two questions, the reminder shows once; checked on phone width.
+  - Not verified: a real OpenAI response (this cloud session can't reach api.openai.com). To finish: put
+    `OPENAI_API_KEY` in `server/.env`, ask a question on `/customer/foodbot`, check the answer, then mark ✅.
 - 2026-12-16 — Customer map location marker: replaced the black user pill with a token-based red
   map pin and separate adjacent "You" label; added `location-red` for this marker only and updated
   the NearbyMap preview, design guidance, and plan decision. Verification: client lint and

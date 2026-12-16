@@ -8,6 +8,7 @@ import { Voucher } from '../models/Voucher.js'
 import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
 import { createNotification } from '../services/notifications.js'
+import { runFraudCheck } from '../services/fraud.js'
 import { calculateSalePrice, expiryEnd, reportDateRange } from '../utils/listingRules.js'
 import { getPickupSlotsForListings, saveListingPickupSlots } from '../services/pickupSlots.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
@@ -474,6 +475,8 @@ export async function updatePartnerOrderStatus(req, res) {
         'This order can no longer be marked No-Show'
       )
     }
+
+    await runFraudCheck(updated.customer)
 
     return res.json({
       order: {

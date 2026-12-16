@@ -14,7 +14,10 @@ import {
 } from '../controllers/expense.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { rejectSchema } from '../validation/auth.schemas.js'
-import { settingsSchema } from '../validation/admin.schemas.js'
+import { reviewNoteSchema, settingsSchema } from '../validation/admin.schemas.js'
+import {
+  blockAccount, blockFlaggedUser, dismissFraudFlag, getFraudFlag, listBlockedUsers, listFraudFlags, unblockAccount,
+} from '../controllers/fraud.controller.js'
 import {
   listApplications,
   getApplication,
@@ -64,6 +67,14 @@ router.get('/quality-reports/:id', getQualityReport)
 router.patch('/quality-reports/:id/decision', validate(reportDecisionSchema), reviewReport)
 router.patch('/quality-reports/:id/refund', validate(confirmRefundSchema), completeRefund)
 router.get('/suspended-partners', listSuspendedPartners)
+
+router.get('/fraud-flags', listFraudFlags)
+router.get('/fraud-flags/:id', getFraudFlag)
+router.patch('/fraud-flags/:id/block', validate(reviewNoteSchema), blockFlaggedUser)
+router.patch('/fraud-flags/:id/dismiss', validate(reviewNoteSchema), dismissFraudFlag)
+router.get('/blocked-users', listBlockedUsers)
+router.patch('/users/:id/block', validate(reviewNoteSchema), blockAccount)
+router.patch('/users/:id/unblock', unblockAccount)
 router.patch('/partners/:id/lift-suspension', validate(liftSuspensionSchema), liftSuspension)
 
 export default router

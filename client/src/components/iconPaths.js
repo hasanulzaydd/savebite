@@ -16,4 +16,5 @@ export const ICON_PATHS = {
   utensils: 'M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 9v12M16 3v18M16 3c2 2 3 4 3 7h-3',
   cart: 'M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.4L21 8H6M10 20h.01M17 20h.01',
   bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+  chat: 'M3 5h13v9H8l-5 4zM8 17h8l5 4V9h-2',
 }

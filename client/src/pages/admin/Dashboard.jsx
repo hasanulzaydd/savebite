@@ -14,6 +14,8 @@ const SETTINGS = [
   { key: 'plusPriceYearly', label: 'Plus price, yearly (৳)', step: 'any' },
   { key: 'co2PerMealKg', label: 'CO₂ emission factor (kg per meal)', hint: 'CO₂ saved for each rescued meal.', step: 'any' },
   { key: 'rewardTakaPer100Points', label: 'Reward point rate (৳ per 100 points)', hint: 'Voucher value of 100 reward points.', step: 'any' },
+  { key: 'fraudNoShowLimit', label: 'No-show limit (30 days)', hint: 'A customer with this many no-shows is flagged for review.', step: 1 },
+  { key: 'fraudCancellationLimit', label: 'Cancellation limit (30 days)', hint: 'A customer with this many cancellations is flagged for review.', step: 1 },
 ]
 
 function toForm(settings) {
