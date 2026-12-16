@@ -127,11 +127,12 @@ export default function AdminPartnerMap() {
     })
 
     if (!hasAutoFitRef.current && locatedPartners.length > 0) {
-      const bounds = locatedPartners.map((partner) => [
-        partner.location.lng,
-        partner.location.lat,
-      ])
-      map.fitBounds(bounds, { padding: 28, maxZoom: 14 })
+      const lngs = locatedPartners.map((partner) => partner.location.lng)
+      const lats = locatedPartners.map((partner) => partner.location.lat)
+      map.fitBounds(
+        [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+        { padding: 28, maxZoom: 14 },
+      )
       hasAutoFitRef.current = true
     }
 

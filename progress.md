@@ -87,6 +87,34 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
 
 ## Log
+- 2026-12-16 — Live test on the deployed site (Vercel + Railway + Atlas), all passing. Test accounts were kept for the
+  demo (not removed): one partner ("Test Bakery Dhanmondi", approved, with a bread and a biryani listing), one Free
+  customer and one Plus customer (Plus set in the database until 2027-01-15, because bKash sandbox keys aren't set).
+  Passwords are not written here because the repo is public.
+  - Checked by API script: partner sign-up → pending partner gets 403 on listings → admin approves → partner sets
+    profile and hours → posts 2 listings; Plus customer sees new food during the 15-minute early access while the Free
+    customer sees none and gets 403 reserving; Plus reserves 2 loaves (no service fee) → partner confirms → wrong pickup
+    code 400 → right code completes → 10 reward points → review 201; My Impact and partner analytics 200; FoodBot answers
+    the Plus customer with the real OpenAI key and the safety reminder, and refuses the Free customer (403); after early
+    access the Free customer reserves a biryani with a food box (৳10 service fee + ৳10 box), cancels, and stock goes back
+    from 5 to 6.
+  - Checked in a browser on https://savebite-omega.vercel.app: admin control panel and fraud page, the Plus customer's
+    orders (1 completed, 3 notifications in the bell), the FoodBot page, and the partner's orders showing the picked-up
+    order with its 5-star review. No page or console errors (food photos and map tiles were blocked only by this test
+    machine's network).
+  - Second round, by API script: a Free-customer quality report (201, duplicate 409) → partner reply → admin decides
+    "warning"; a reservation 30 minutes out got the pickup reminder within 90 s (simulated email in the inbox plus the
+    bell notification); "Simulate reminder" returns 404 in production as intended; partner rejects an order and stock
+    goes 8 → 7 → 8; admin blocks the Free customer with an upcoming reservation → login 403, the order is cancelled and
+    stock is back, then unblock works; nearby map and admin partner-map APIs, admin and partner analytics, a partner
+    expense and the email preference all return 200/201.
+  - Browser, map pages: the customer home map shows OpenFreeMap tiles and the bakery pin. The admin Partner map page
+    went blank: with a single located partner `fitBounds` was given one point instead of a south-west / north-east box
+    and MapLibre threw (with several partners it only fitted the first two). Fixed in
+    `client/src/pages/admin/PartnerMap.jsx` by fitting the min/max box of all points. Checked locally with a mocked API:
+    the old code throws with 1 partner, the new code shows 1 and 3 pins with no errors; lint unchanged (3 old warnings).
+    To recheck on the live site once Vercel redeploys.
+  - Not checked live: bKash checkout (no sandbox keys); a real SMTP email (production uses the simulated inbox).
 - 2026-12-16 — Deployed (🔄): website on Vercel at https://savebite-omega.vercel.app (project `savebite`, root
   `client/`, Vite, Node 22, Vercel login only on previews), API on Railway at
   https://api-production-46f29144.up.railway.app (project `savebite`, service `api`, root `server/`, Singapore region,
