@@ -1,5 +1,6 @@
 import { Notification } from '../models/Notification.js'
 import { EmailMessage } from '../models/EmailMessage.js'
+import { createNotification } from '../services/notifications.js'
 import { HttpError } from '../utils/httpError.js'
 
 export async function listNotifications(req, res) {
@@ -70,8 +71,14 @@ export async function createTestEmailPreview(req, res) {
     html,
     delivery: 'simulated',
   })
+  await createNotification({
+    userId: req.user._id,
+    type: 'reminder',
+    title: 'Pickup reminder (test)',
+    message: 'A test reminder was created. Its email preview is available in your Email inbox; no email was sent externally.',
+  })
   res.status(201).json({
-    message: 'Test email preview saved. No email was sent.',
+    message: 'Test reminder created. Check the bell and Email inbox; no email was sent externally.',
     email: { id: message._id, from: message.from, to: message.to, subject: message.subject, text: message.text, html: message.html, delivery: message.delivery, createdAt: message.createdAt },
   })
 }

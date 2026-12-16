@@ -40,6 +40,7 @@ export default function EmailInbox() {
     try {
       const data = await api('/api/customer/notifications/emails/test', { method: 'POST', body: {} })
       setNotice(data.message)
+      window.dispatchEvent(new Event('savebite:notifications-refresh'))
       await refresh()
       if (data.email?.id) setSelectedId(String(data.email.id))
     } catch (requestError) {
@@ -59,7 +60,7 @@ export default function EmailInbox() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={refresh} disabled={loading || sending}>Refresh</Button>
-          <Button onClick={createPreview} loading={sending}>Send test email</Button>
+          <Button onClick={createPreview} loading={sending}>Simulate reminder</Button>
         </div>
       </div>
 

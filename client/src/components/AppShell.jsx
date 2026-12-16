@@ -115,7 +115,11 @@ export default function AppShell() {
     if (user.role !== 'customer') return
     refreshNotifications()
     const timer = window.setInterval(refreshNotifications, 60_000)
-    return () => window.clearInterval(timer)
+    window.addEventListener('savebite:notifications-refresh', refreshNotifications)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('savebite:notifications-refresh', refreshNotifications)
+    }
   }, [user.role])
   async function markRead(notification) {
     if (notification.readAt) return
