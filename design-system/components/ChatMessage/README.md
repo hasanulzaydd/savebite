@@ -9,7 +9,7 @@ One message in a conversation with an assistant (SaveBite: FoodBot, M3.7). Added
   "mine / selected" surfaces.
 - **The assistant's message:** left-aligned, `blue` fill (blue = sessions and channels),
   `ink` text, with the sender name above it in `caption` uppercase `ink-soft` ("FOODBOT").
-- Line breaks in the text are kept (`white-space: pre-line`), so numbered steps read as a list.
+- Line breaks and indentation in the text are kept (`white-space: pre-wrap`), so numbered and nested steps read as a list.
 - A safety note that belongs to an answer sits right under that bubble as an `Alert` with the
   `warning` tone.
 - While the assistant is answering, its bubble shows the small `Spinner` and "Thinking…".
