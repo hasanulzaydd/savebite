@@ -360,7 +360,7 @@ export async function updatePartnerOrderStatus(req, res) {
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, partner: req.partner._id, status: 'active' },
       { $set: { status: 'confirmed' } },
-      { new: true },
+      { returnDocument: 'after' },
     )
     if (!updated) throw new HttpError(409, 'This order is no longer awaiting confirmation')
     await createNotification({ userId: updated.customer, title: 'Order confirmed', message: 'The shop confirmed your reservation. Check your order for pickup details.' }).catch((error) => console.error('Could not create confirmation notification', error))
@@ -409,7 +409,7 @@ export async function updatePartnerOrderStatus(req, res) {
               completedAt,
             },
           },
-          { new: true, session }
+          { returnDocument: 'after', session }
         )
 
         if (!updated) {
@@ -466,7 +466,7 @@ export async function updatePartnerOrderStatus(req, res) {
           status: 'noShow',
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     )
 
     if (!updated) {
@@ -495,7 +495,7 @@ export async function updatePartnerOrderStatus(req, res) {
       updated = await Order.findOneAndUpdate(
         { _id: order._id, partner: req.partner._id, status: 'active', pickupAt: { $gt: now } },
         { $set: { status: 'rejected' } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
       if (!updated) throw new HttpError(409, 'This order is no longer awaiting confirmation')
 
@@ -515,7 +515,7 @@ export async function updatePartnerOrderStatus(req, res) {
             $set: { status: 'active' },
             $unset: { closedAt: 1 },
           },
-          { new: true, session },
+          { returnDocument: 'after', session },
         )
         if (!listing) throw new HttpError(409, 'Reserved food can no longer be returned to available stock')
       }
@@ -523,7 +523,7 @@ export async function updatePartnerOrderStatus(req, res) {
       const pickupSlot = await PartnerPickupSlot.findOneAndUpdate(
         { partner: req.partner._id, startsAt: order.pickupAt, reservedCount: { $gt: 0 } },
         { $inc: { reservedCount: -1 } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
       if (!pickupSlot) throw new HttpError(409, 'The reserved pickup capacity could not be released')
 
@@ -531,7 +531,7 @@ export async function updatePartnerOrderStatus(req, res) {
         const voucher = await Voucher.findOneAndUpdate(
           { _id: order.voucher, customer: order.customer, status: 'redeemed', redeemedOrder: order._id },
           { $set: { status: 'available' }, $unset: { redeemedOrder: 1, redeemedAt: 1 } },
-          { new: true, session },
+          { returnDocument: 'after', session },
         )
         if (!voucher) throw new HttpError(409, 'The voucher could not be returned')
       }

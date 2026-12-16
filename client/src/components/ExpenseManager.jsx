@@ -128,7 +128,7 @@ export default function ExpenseManager({ period, date, scope = 'partner', busine
       {!data && !error && <p role="status">Loading expenses…</p>}
       {data?.expenses.length === 0 && <p className="text-body text-muted">No expenses recorded for this period.</p>}
       {data?.expenses.map(row => (
-        <article key={row.id} className="space-y-2 border-t border-border pt-4">
+        <article key={row.id} className="space-y-2 border-t border-line pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-label">{label(row.category)} · {day(row.expenseDate)}</h3>
             <strong className="tabular-nums">{money.format(row.amount)}{row.status === 'voided' && ' · Voided'}</strong>
@@ -157,7 +157,7 @@ export default function ExpenseManager({ period, date, scope = 'partner', busine
           )}
         </article>
       ))}
-      {data && <p className="border-t border-border pt-4 text-label">Active expenses · {money.format(data.total)}</p>}
+      {data && <p className="border-t border-line pt-4 text-label">Active expenses · {money.format(data.total)}</p>}
     </Card>
   )
 }

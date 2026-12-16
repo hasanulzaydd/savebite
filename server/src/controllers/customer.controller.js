@@ -109,7 +109,7 @@ export async function cancelCustomerOrder(req, res) {
           pickupAt: { $gte: new Date(now.getTime() + CANCEL_CUTOFF_MS) },
         },
         { $set: { status: 'cancelled', cancelledAt: now } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
       if (!cancelled) throw new HttpError(409, 'This reservation can no longer be cancelled')
 
@@ -121,7 +121,7 @@ export async function cancelCustomerOrder(req, res) {
             pickupEnd: { $gt: now },
           },
           { $inc: { quantity: line.quantity } },
-          { new: true, session },
+          { returnDocument: 'after', session },
         )
         if (!listing) throw new HttpError(409, 'Reserved food can no longer be returned to available stock')
         if (listing.status === 'soldOut') {
@@ -136,7 +136,7 @@ export async function cancelCustomerOrder(req, res) {
       const pickupSlot = await PartnerPickupSlot.findOneAndUpdate(
         { partner: order.partner, startsAt: order.pickupAt, reservedCount: { $gt: 0 } },
         { $inc: { reservedCount: -1 } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
       if (!pickupSlot) throw new HttpError(409, 'The reserved pickup capacity could not be released')
 
@@ -144,7 +144,7 @@ export async function cancelCustomerOrder(req, res) {
         const voucher = await Voucher.findOneAndUpdate(
           { _id: order.voucher, customer: req.user._id, status: 'redeemed', redeemedOrder: order._id },
           { $set: { status: 'available' }, $unset: { redeemedOrder: 1, redeemedAt: 1 } },
-          { new: true, session },
+          { returnDocument: 'after', session },
         )
         if (!voucher) throw new HttpError(409, 'The voucher could not be returned')
       }
@@ -189,7 +189,7 @@ export async function submitOrderReview(req, res) {
         reviewedAt: now,
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   )
   if (!updated) throw new HttpError(409, 'This order has already been reviewed')
 
@@ -237,7 +237,7 @@ export async function convertRewardPoints(req, res) {
           rewardPoints: { $gte: req.body.points },
         },
         { $inc: { rewardPoints: -req.body.points } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
       if (!customer) {
         throw new HttpError(409, 'Insufficient reward points or inactive Plus subscription')

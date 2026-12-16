@@ -65,7 +65,9 @@ export function BlockAccount({ user, onChange }) {
   }
   return (
     <ReasonAction id={`block-${user.id}`} label="Block account" confirmLabel="Block account" variant="danger"
-      reasonLabel="Reason for blocking" hint="Kept on the account. The owner can’t log in, reserve or post listings until unblocked."
+      reasonLabel="Reason for blocking" hint={user.role === 'customer'
+        ? 'Kept on the account. They can’t log in or reserve until unblocked, and their upcoming reservations are cancelled.'
+        : 'Kept on the account. The owner can’t log in, reserve or post listings until unblocked.'}
       endpoint={`/api/admin/users/${user.id}/block`} onDone={(d) => onChange(d.user)} />
   )
 }

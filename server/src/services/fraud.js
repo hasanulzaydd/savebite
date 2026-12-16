@@ -17,7 +17,7 @@ export async function checkCustomerForFraud(customerId, now = new Date()) {
   const [settings, noShowCount, cancellationCount] = await Promise.all([
     getSettings(),
     Order.countDocuments({ customer: customerId, status: 'noShow', pickupAt: { $gte: since } }),
-    Order.countDocuments({ customer: customerId, status: 'cancelled', cancelledAt: { $gte: since } }),
+    Order.countDocuments({ customer: customerId, status: 'cancelled', cancelledAt: { $gte: since }, cancelledByAdmin: { $ne: true } }),
   ])
   const { fraudNoShowLimit, fraudCancellationLimit } = settings
   const reasons = []

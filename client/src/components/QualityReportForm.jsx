@@ -95,7 +95,7 @@ export default function QualityReportForm({ order, onSubmitted }) {
   )
 
   return (
-    <form onSubmit={submit} className="space-y-4 border-t border-border pt-4">
+    <form onSubmit={submit} className="space-y-4 border-t border-line pt-4">
       <h4 className="text-title">Report a food quality problem</h4>
       <p className="text-small text-muted">
         Submit by {formatDate(order.reportDeadline)}. The business and SaveBite admin can see your description and photo.

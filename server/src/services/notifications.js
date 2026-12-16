@@ -37,7 +37,7 @@ export async function sendPickupReminderEmail({ user, order, shopName, itemNames
         html,
         delivery: 'simulated',
       } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     )
     console.info(`[email prototype] Saved pickup reminder preview for ${user.email}`)
     return 'simulated'
@@ -65,7 +65,7 @@ export async function sendPickupReminderEmail({ user, order, shopName, itemNames
       html,
       delivery: 'sent',
     } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   )
   return 'sent'
 }
@@ -82,7 +82,7 @@ export async function sendDuePickupReminders(now = new Date()) {
     if (!order.customer?.emailRemindersEnabled) continue
     const claimed = await Order.findOneAndUpdate(
       { _id: order._id, reminderSentAt: null, status: { $in: ['active', 'confirmed'] } },
-      { $set: { reminderSentAt: now } }, { new: true },
+      { $set: { reminderSentAt: now } }, { returnDocument: 'after' },
     )
     if (!claimed) continue
 

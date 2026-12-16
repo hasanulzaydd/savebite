@@ -27,13 +27,13 @@ export default function FinancialTrend({ trend, period, platform = false }) {
   const baseline = y(0)
 
   return (
-    <section className="space-y-3 border-t border-border pt-5">
+    <section className="space-y-3 border-t border-line pt-5">
       <h3 className="text-title">{yearly ? 'Monthly' : 'Daily'} performance · BDT</h3>
       {high === low ? <p className="text-body text-muted">No sales or expenses in this period.</p> : (
         <>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-small">
-            <span><span className="mr-2 inline-block size-3 rounded-sm bg-[#28715d]" />{revenueLabel}</span>
-            <span><span className="mr-2 inline-block size-3 rounded-sm bg-[#bc653f]" />Expenses</span>
+            <span><span className="mr-2 inline-block size-3 rounded-sm bg-olive-deep" />{revenueLabel}</span>
+            <span><span className="mr-2 inline-block size-3 rounded-sm bg-pink-deep" />Expenses</span>
             <span>━ Net profit</span>
           </div>
           <div className="overflow-x-auto">
@@ -52,7 +52,7 @@ export default function FinancialTrend({ trend, period, platform = false }) {
                   {[row.sales, row.expenses].map((value, index) => (
                     <rect key={index} x={x(i) + (index ? 0.03 : -0.36) * step} width={step * 0.33}
                       y={Math.min(baseline, y(value))} height={Math.abs(y(value) - baseline)}
-                      fill={index ? '#bc653f' : '#28715d'} rx="2" />
+                      className={index ? 'fill-pink-deep' : 'fill-olive-deep'} rx="2" />
                   ))}
                   {(yearly || i % 3 === 0) && <text x={x(i)} y="215" textAnchor="middle" fill="currentColor" fontSize="12">{row.label}</text>}
                 </g>
@@ -85,7 +85,7 @@ export default function FinancialTrend({ trend, period, platform = false }) {
           <table className="mt-3 w-full whitespace-nowrap text-right text-small tabular-nums">
             <thead><tr><th className="text-left">Date</th><th>{revenueLabel}</th><th>Expenses</th><th>Net profit</th></tr></thead>
             <tbody>{rows.map(row => (
-              <tr key={row.date} className="border-t border-border">
+              <tr key={row.date} className="border-t border-line">
                 <th className="py-2 text-left">{row.date}</th>
                 {[row.sales, row.expenses, row.profit].map((value, i) => <td key={i} className="pl-4">{money.format(value)}</td>)}
               </tr>

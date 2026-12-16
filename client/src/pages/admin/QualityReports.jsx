@@ -40,7 +40,7 @@ function Decision({ report, refresh, onNotice }) {
 
   if (done || (!repayment && report.decision)) return null
   return (
-    <form onSubmit={submit} className="space-y-3 border-t border-border pt-4">
+    <form onSubmit={submit} className="space-y-3 border-t border-line pt-4">
       {repayment ? (
         <label className="flex items-start gap-3 text-body">
           <input type="checkbox" required checked={confirmed} disabled={saving}

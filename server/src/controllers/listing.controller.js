@@ -317,7 +317,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
         const reservedSlot = await PartnerPickupSlot.findOneAndUpdate(
           { _id: slot._id, reservedCount: { $lt: slot.capacity } },
           { $inc: { reservedCount: 1 } },
-          { new: true, session },
+          { returnDocument: 'after', session },
         )
         if (!reservedSlot) throw new HttpError(409, 'A pickup slot for this shop is full')
       }
@@ -335,7 +335,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
             $inc: { quantity: -quantity },
             $set: { firstReservedAt: listing.firstReservedAt || now },
           },
-          { new: true, session },
+          { returnDocument: 'after', session },
         )
         if (!updatedListing) throw new HttpError(409, `${listing.itemName} is no longer available`)
 
@@ -384,7 +384,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
           const redeemed = await Voucher.findOneAndUpdate(
             { _id: voucher._id, customer: customerId, status: 'available' },
             { $set: { status: 'redeemed', redeemedOrder: order._id, redeemedAt: now } },
-            { new: true, session },
+            { returnDocument: 'after', session },
           )
           if (!redeemed) throw new HttpError(409, 'This voucher has already been used')
         }

@@ -17,6 +17,9 @@ import { Listing } from '../src/models/Listing.js'
 import { Partner } from '../src/models/Partner.js'
 import { PartnerPickupSlot } from '../src/models/PartnerPickupSlot.js'
 import { FraudFlag } from '../src/models/FraudFlag.js'
+import { Voucher } from '../src/models/Voucher.js'
+import { Settings } from '../src/models/Settings.js'
+import { checkCustomerForFraud } from '../src/services/fraud.js'
 
 // M3.4 fraud detection through the real Express routes.
 // Opt in with RUN_FRAUD_API_TESTS=1 while the local Compose replica set is running.
@@ -136,9 +139,23 @@ test('no-shows and cancellations raise a flag; admin blocks, dismisses and unblo
   assert.ok(detail.body.orders.every((o) => o.status === 'noShow' && o.shop === 'Test Shop'))
 
   // 4. Block: the customer can't log in, and their existing token stops working.
+  // Their upcoming reservation is cancelled: its food goes back on sale, its slot place is freed
+  // and its voucher is returned.
+  const voucherId = id()
+  const upcoming = { ...order(noShower, futureListing, futurePickup), voucher: voucherId }
+  await Order.collection.insertOne(upcoming)
+  await Voucher.collection.insertOne({ _id: voucherId, customer: noShower._id, code: 'FRAUDTEST' + randomUUID(), pointsSpent: 100, amount: 10, takaPer100Points: 10, status: 'redeemed', redeemedOrder: upcoming._id })
+  const stockBefore = (await Listing.findById(futureListing)).quantity
+  const slotBefore = (await PartnerPickupSlot.findOne({ partner: partnerId, startsAt: futurePickup })).reservedCount
   const blocked = await call(`/api/admin/fraud-flags/${noShowFlag.id}/block`, admin, { method: 'PATCH', body: { note: 'Repeated no-shows confirmed with shop' } })
   assert.equal(blocked.status, 200)
   assert.equal(blocked.body.flag.status, 'blocked')
+  const cancelledUpcoming = await Order.findById(upcoming._id)
+  assert.equal(cancelledUpcoming.status, 'cancelled')
+  assert.equal(cancelledUpcoming.cancelledByAdmin, true)
+  assert.equal((await Listing.findById(futureListing)).quantity, stockBefore + 1)
+  assert.equal((await PartnerPickupSlot.findOne({ partner: partnerId, startsAt: futurePickup })).reservedCount, slotBefore - 1)
+  assert.equal((await Voucher.findById(voucherId)).status, 'available')
   assert.equal((await call(`/api/admin/fraud-flags/${noShowFlag.id}/block`, admin, { method: 'PATCH', body: { note: 'again' } })).status, 409)
   const login = await call('/api/auth/login', null, { method: 'POST', body: { email: noShower.email, password: 'Secret123!' } })
   assert.equal(login.status, 403)
@@ -160,6 +177,10 @@ test('no-shows and cancellations raise a flag; admin blocks, dismisses and unblo
   assert.equal(list.body.users[0].blockReason, 'Repeated no-shows confirmed with shop')
   assert.equal((await call(`/api/admin/users/${noShower._id}/unblock`, admin, { method: 'PATCH' })).status, 200)
   assert.equal((await call('/api/auth/login', null, { method: 'POST', body: { email: noShower.email, password: 'Secret123!' } })).status, 200)
+  // The cancellation made by the block doesn't count against the customer.
+  await Settings.updateOne({}, { $set: { fraudCancellationLimit: 1 } })
+  assert.equal(await checkCustomerForFraud(noShower._id), null)
+  await Settings.updateOne({}, { $set: { fraudCancellationLimit: 5 } })
 
   assert.equal((await call(`/api/admin/users/${owner._id}/block`, admin, { method: 'PATCH', body: { note: 'Fake listings' } })).status, 200)
   assert.equal((await call('/api/partner/listings', owner)).status, 403)

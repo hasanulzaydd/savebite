@@ -79,7 +79,8 @@ export default function FraudDetail() {
             <p className="text-body text-muted">Block the account if fraud is confirmed: it can’t log in, reserve or post listings. Dismiss the flag if there’s a fair reason; the reviewed orders won’t count again.</p>
             <div className="flex flex-wrap items-start gap-3">
               <ReasonAction id="block-note" label="Block account" confirmLabel="Block account" variant="danger"
-                reasonLabel="Reason for blocking" endpoint={`/api/admin/fraud-flags/${flag.id}/block`} onDone={decided} />
+                reasonLabel="Reason for blocking" hint="Their upcoming reservations are cancelled and the food goes back on sale."
+                endpoint={`/api/admin/fraud-flags/${flag.id}/block`} onDone={decided} />
               <ReasonAction id="dismiss-note" label="Dismiss flag" confirmLabel="Dismiss flag" variant="secondary"
                 reasonLabel="Reason for dismissing" endpoint={`/api/admin/fraud-flags/${flag.id}/dismiss`} onDone={decided} />
             </div>

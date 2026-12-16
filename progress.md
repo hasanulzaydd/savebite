@@ -80,13 +80,49 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.1 | Nearby Partner Map | 🔄 | Customer map includes every approved partner with a saved point and compact name-only pins; customer location uses the red pin and adjacent "You" label; new partners must choose one at signup, legacy approved partners are prompted to complete profile; all 9 approved demo partners now have saved test pins |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; demo seeder adds eligible completed-but-unrated pickups across additional partners; review form visibility checked |
 | M3.3 | Reward Points | 🔄 | Plus pickup points and rolling-window bonus, points ledger, admin-rate vouchers, customer rewards page, cart redemption, voucher restoration, and seeded Plus demo account; awaiting live DB/browser verification |
-| M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page |
+| M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page; blocking a customer cancels their upcoming reservations (food back on sale, slot place and voucher returned; not counted as their cancellations) |
 | M3.5 | Notifications & Email Reminders | 🔄 | Built by Shohom (PR #10 and follow-ups): customer bell with in-app notifications (reservation placed with pickup code, confirmed, picked up, rejected, cancelled, pickup reminder), simulated email inbox, pickup reminder email (SMTP or simulated). Missing vs requirement: emails use SMTP, not the Gmail API; no partner new-reservation alert; reminder goes 1 h before pickup start, not 30 min before the window closes; no cancellation or partner-application-result email. No automated tests |
 | M3.6 | Food Quality Report & Disputes | 🔄 | Built by Labiba (PR #11): customer report within 24 h of pickup with problem type, photo and description; partner reply; admin decision (refund, warning, reject) with manual-refund record; 3 upheld reports in 30 days suspend new listings until an admin lifts it (Suspended businesses page). Rules tests (6) and the database-backed API test pass; not browser-checked |
 | M3.7 | AI Assistant (FoodBot) | ✅ | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, `gpt-5.4` with low reasoning effort, 20 questions / 10 min per customer); server adds the perishable safety reminder when the question mentions one; `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked with the real OpenAI API on 2026-12-16 |
 | M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
 
 ## Log
+- 2026-12-16 — Deployed (🔄): website on Vercel at https://savebite-omega.vercel.app (project `savebite`, root
+  `client/`, Vite, Node 22, Vercel login only on previews), API on Railway at
+  https://api-production-46f29144.up.railway.app (project `savebite`, service `api`, root `server/`, Singapore region,
+  health check `/api/health`, pre-deploy `npm run seed:admin` so the admin account follows `ADMIN_*`), database on
+  MongoDB Atlas free M0 `Cluster0` (Mumbai, database `savebite`, network access 0.0.0.0/0 because Railway's IPs
+  change). Both deploy from GitHub `main`. Variables set in Railway: `MONGODB_URI`, `JWT_SECRET` (new, not the local
+  one), `OPENAI_API_KEY`, `ADMIN_*`, `CLIENT_URL` (both Vercel addresses), `PORT=8080`, `NODE_ENV=production`; in
+  Vercel: `VITE_API_URL`.
+  - Verified: API health `{"status":"ok"}`; deploy logs show the admin created, Atlas connected and the health check
+    passing; CORS preflight from the Vercel site allowed; admin login via the API; in a browser on the live site the
+    admin logged in, the control panel loaded live totals (1 admin, nothing else) and the fraud page opened, with no
+    page or console errors; refreshing `/login` works.
+  - Not done: the live database is empty (no partners, listings or demo data; the demo seeders refuse to run with
+    `NODE_ENV=production`), so customer, partner, reservation and FoodBot flows have not been run on the live site.
+    With `NODE_ENV=production` the Email inbox's "Simulate reminder" is switched off. The deploy is commit 11b6f24, so
+    the four audit fixes logged below are not live until they are pushed.
+- 2026-12-16 — Fixed four of the minor audit issues (numbers 1, 3, 4 and 6):
+  - Removed the unused CommonJS files `server/controllers/orderHistoryController.js`, `server/models/Order.js` and
+    `server/routes/orderRoutes.js` (nothing imported them; the server is ES modules, so they could not load).
+  - Blocking a customer (from a fraud flag or directly) now cancels their upcoming active / confirmed reservations: each
+    order's food goes back on sale, its pickup-slot place is freed and its voucher is returned. These orders are marked
+    `cancelledByAdmin` and don't count toward the customer's cancellation limit. Block hints in the admin pages say so.
+    Files: `fraud.controller.js`, `services/fraud.js`, `models/Order.js`, `AccountReview.jsx`, `FraudDetail.jsx`.
+  - Design tokens only: the bell badge (`text-small text-ink` instead of `text-xs text-white`), the bell panel (no
+    `shadow-xl`, `border-frame`), `border-border` → `border-line` in the quality report, expense and trend components,
+    `text-xs` → `text-small` and `bg-white` → `bg-surface` in the email inbox, and the trend chart's two hex colours →
+    `olive-deep` (sales) and `pink-deep` (expenses).
+  - Mongoose's deprecated `new: true` replaced with `returnDocument: 'after'` everywhere.
+  - Verified: `test/fraudApi.test.js` gained checks that the blocked customer's upcoming order is cancelled, stock and
+    slot place come back and the voucher is available again, and that this cancellation doesn't flag them (the test
+    fails without the fraud-count change). Full server suite 107/107 with every database test on, with no deprecation
+    warnings. Live: reserved a loaf as the demo customer (stock 8 → 7), blocked them (order cancelled, stock 8, slot
+    freed), unblocked. Screenshots of the admin bell, admin and partner analytics and the email inbox: no page errors.
+    Client lint (same 3 earlier warnings) and build pass.
+  - Not done: issues 2 (password change doesn't end other sessions), 5 (rate limits) and 7 (Shohom's reminder switch
+    also turns off the bell reminder). The pickup reminder email's HTML still uses its own hex colours (Shohom's code).
 - 2026-12-16 — Whole-project audit. Read the server (auth, reservations, payments and bKash verification, rewards and
   vouchers, quality reports, analytics and expenses, admin, notifications) and ran the main flows on the live app:
   reserve, confirm, cancel, pickup with wrong and right code, reward points, voucher apply / reuse / return on cancel,

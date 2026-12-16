@@ -89,7 +89,7 @@ export default function EmailInbox() {
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-label">SaveBite</span>
-                        <time className="shrink-0 text-xs text-muted">{formatDate(message.createdAt)}</time>
+                        <time className="shrink-0 text-small text-muted">{formatDate(message.createdAt)}</time>
                       </span>
                       <span className="mt-1 block truncate text-small font-medium">{message.subject}</span>
                       <span className="mt-1 block truncate text-small text-muted">{message.text.split('\n').filter(Boolean)[2] || message.text}</span>
@@ -115,7 +115,7 @@ export default function EmailInbox() {
                       <h2 className="text-title">{selected.subject}</h2>
                       <p className="mt-2 text-small text-muted">From {selected.from} · To {selected.to}</p>
                     </div>
-                    <span className="rounded-full bg-olive px-2.5 py-1 text-xs font-medium">{selected.delivery === 'simulated' ? 'Simulated' : 'Sent'}</span>
+                    <span className="rounded-full bg-olive px-2.5 py-1 text-small font-medium">{selected.delivery === 'simulated' ? 'Simulated' : 'Sent'}</span>
                   </div>
                   <time className="mt-2 block text-small text-muted">{formatDate(selected.createdAt)}</time>
                 </div>
@@ -125,7 +125,7 @@ export default function EmailInbox() {
                     srcDoc={selected.html}
                     sandbox=""
                     referrerPolicy="no-referrer"
-                    className="h-[34rem] w-full rounded-md border-0 bg-white"
+                    className="h-[34rem] w-full rounded-md border-0 bg-surface"
                   />
                 </div>
               </>

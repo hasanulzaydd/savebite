@@ -15,7 +15,7 @@ export async function listNotifications(req, res) {
 export async function markNotificationRead(req, res) {
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, user: req.user._id, readAt: null },
-    { $set: { readAt: new Date() } }, { new: true },
+    { $set: { readAt: new Date() } }, { returnDocument: 'after' },
   )
   if (!notification && !await Notification.exists({ _id: req.params.id, user: req.user._id })) throw new HttpError(404, 'Notification not found')
   const readAt = notification?.readAt || (await Notification.findById(req.params.id)).readAt

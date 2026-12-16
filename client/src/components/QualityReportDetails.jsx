@@ -36,7 +36,7 @@ function Evidence({ id }) {
 export default function QualityReportDetails({ report }) {
   const [showPhoto, setShowPhoto] = useState(false)
   return (
-    <div className="space-y-4 border-t border-border pt-4 text-body">
+    <div className="space-y-4 border-t border-line pt-4 text-body">
       <div>
         <h3 className="text-title">{categories[report.category]}</h3>
         <p className="mt-1 whitespace-pre-wrap break-words">{report.description}</p>

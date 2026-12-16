@@ -1,5 +1,9 @@
+import mongoose from 'mongoose'
 import { FraudFlag, FRAUD_FLAG_STATUSES } from '../models/FraudFlag.js'
 import { Order } from '../models/Order.js'
+import { Listing } from '../models/Listing.js'
+import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
+import { Voucher } from '../models/Voucher.js'
 import { User } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { flagSummary } from '../services/fraud.js'
@@ -37,6 +41,54 @@ async function blockUser(user, note, now) {
   user.blockedAt = now
   user.blockReason = note
   await user.save()
+}
+
+// A blocked customer can't log in to collect, so their upcoming reservations are cancelled:
+// each order's food goes back on sale, its pickup-slot place is freed and its voucher is returned.
+async function cancelUpcomingOrders(user, now) {
+  if (user.role !== 'customer') return
+  const orders = await Order.find({ customer: user._id, status: { $in: ['active', 'confirmed'] }, pickupAt: { $gt: now } })
+  for (const order of orders) {
+    const session = await mongoose.startSession()
+    try {
+      await session.withTransaction(async () => {
+        const cancelled = await Order.findOneAndUpdate(
+          { _id: order._id, status: { $in: ['active', 'confirmed'] } },
+          { $set: { status: 'cancelled', cancelledAt: now, cancelledByAdmin: true } },
+          { session },
+        )
+        if (!cancelled) return // the partner acted on it in the meantime
+        const items = order.items?.length ? order.items : [{ listing: order.listing, quantity: order.quantity }]
+        for (const item of items) {
+          // Food from a listing that has since been closed or deleted stays off sale.
+          await Listing.updateOne(
+            { _id: item.listing, status: { $in: ['active', 'paused', 'soldOut'] }, pickupEnd: { $gt: now } },
+            { $inc: { quantity: item.quantity } },
+            { session },
+          )
+          await Listing.updateOne(
+            { _id: item.listing, status: 'soldOut', pickupEnd: { $gt: now }, quantity: { $gt: 0 } },
+            { $set: { status: 'active' }, $unset: { closedAt: 1 } },
+            { session },
+          )
+        }
+        await PartnerPickupSlot.updateOne(
+          { partner: order.partner, startsAt: order.pickupAt, reservedCount: { $gt: 0 } },
+          { $inc: { reservedCount: -1 } },
+          { session },
+        )
+        if (order.voucher) {
+          await Voucher.updateOne(
+            { _id: order.voucher, status: 'redeemed', redeemedOrder: order._id },
+            { $set: { status: 'available' }, $unset: { redeemedOrder: 1, redeemedAt: 1 } },
+            { session },
+          )
+        }
+      })
+    } finally {
+      await session.endSession()
+    }
+  }
 }
 
 // GET /api/admin/fraud-flags?status=open — newest first, with a count per status for the tabs
@@ -80,7 +132,10 @@ async function decideFlag(req, decision) {
   }
   if (decision === 'blocked') {
     const user = await User.findById(flag.user)
-    if (user.status !== 'blocked') await blockUser(user, req.body.note, now)
+    if (user.status !== 'blocked') {
+      await blockUser(user, req.body.note, now)
+      await cancelUpcomingOrders(user, now)
+    }
   }
   await flag.populate('user', USER_FIELDS)
   await flag.populate('reviewedBy', 'name')
@@ -116,6 +171,7 @@ export async function blockAccount(req, res) {
   if (user.status === 'blocked') throw new HttpError(409, 'This account is already blocked')
   const now = new Date()
   await blockUser(user, req.body.note, now)
+  await cancelUpcomingOrders(user, now)
   // An open flag on the account is settled by this block.
   await FraudFlag.updateOne(
     { user: user._id, status: 'open' },

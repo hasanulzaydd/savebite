@@ -34,6 +34,7 @@ const orderSchema = new mongoose.Schema(
     status: { type: String, enum: ORDER_STATUSES, default: 'active', index: true },
     completedAt: Date,
     cancelledAt: Date,
+    cancelledByAdmin: Boolean, // cancelled because the customer's account was blocked
     rating: { type: Number, min: 1, max: 5 },
     review: { type: String, trim: true, maxlength: 500 },
     reviewedAt: Date,

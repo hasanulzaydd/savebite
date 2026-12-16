@@ -185,3 +185,7 @@ service without a production SLA; use an appropriate provider for sustained prod
 
 - **Vercel:** set the project root to `client/`, build command `npm run build`, output `dist`.
 - **Railway:** set the service root to `server/`, start command `npm start`.
+- **Live (2026-12-16):** website https://savebite-omega.vercel.app, API
+  https://api-production-46f29144.up.railway.app (Singapore region, health check `/api/health`, pre-deploy command
+  `npm run seed:admin`), database MongoDB Atlas free M0 in Mumbai. Railway also needs `PORT=8080` (its public domain
+  targets 8080) and `CLIENT_URL` with every Vercel address, comma-separated.
