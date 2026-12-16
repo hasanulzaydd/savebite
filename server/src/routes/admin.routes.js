@@ -1,5 +1,17 @@
 import { Router } from 'express'
-import { validate } from '../middleware/validate.js'
+import { validate, validateQuery } from '../middleware/validate.js'
+import { analyticsPeriodSchema } from '../validation/analytics.schemas.js'
+import { platformExpenseSchemas } from '../validation/expense.schemas.js'
+import {
+  getBusinessAnalytics,
+  getCustomerAnalytics,
+  getPlatformAnalytics,
+  listAnalyticsCustomers,
+  listAnalyticsPartners,
+} from '../controllers/analytics.controller.js'
+import {
+  addExpense, changeExpense, getBusinessExpenses, getExpenses,
+} from '../controllers/expense.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { rejectSchema } from '../validation/auth.schemas.js'
 import { settingsSchema } from '../validation/admin.schemas.js'
@@ -32,6 +44,17 @@ router.patch('/partners/:id/approve', approveApplication)
 router.patch('/partners/:id/reject', validate(rejectSchema), rejectApplication)
 
 router.get('/stats', getStats)
+
+router.get('/analytics', validateQuery(analyticsPeriodSchema), getPlatformAnalytics)
+router.get('/analytics/customers', listAnalyticsCustomers)
+router.get('/analytics/customers/:id', getCustomerAnalytics)
+router.get('/analytics/partners', listAnalyticsPartners)
+router.get('/analytics/partners/:id', validateQuery(analyticsPeriodSchema), getBusinessAnalytics)
+router.get('/analytics/partners/:id/expenses', validateQuery(analyticsPeriodSchema), getBusinessExpenses)
+
+router.get('/expenses', validateQuery(analyticsPeriodSchema), getExpenses)
+router.post('/expenses', validate(platformExpenseSchemas.create), addExpense)
+router.patch('/expenses/:id', validate(platformExpenseSchemas.update), changeExpense)
 
 router.get('/settings', getSettingsHandler)
 router.put('/settings', validate(settingsSchema), updateSettings)

@@ -3,12 +3,13 @@ import { Alert, Button, Card, Chip, EmptyState, Field, StatCard, StatusBadge, Ti
 import { api } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import { Link } from 'react-router-dom'
+import BusinessPerformance from '../../components/BusinessPerformance'
+import ExpenseManager from '../../components/ExpenseManager'
 import ListingForm from './ListingForm'
 import PartnerLocationPicker from '../../components/PartnerLocationPicker'
 
 function localMonth() {
-  const date = new Date()
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dhaka' }).format(new Date()).slice(0, 7)
 }
 
 function formatMoney(value) {
@@ -387,6 +388,8 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
   const [period, setPeriod] = useState('month')
   const [date, setDate] = useState(localMonth)
   const [analytics, setAnalytics] = useState(null)
+  const [reportRevision, setReportRevision] = useState(0)
+  const validPeriod = period === 'month' ? /^\d{4}-(0[1-9]|1[0-2])$/.test(date) : /^\d{4}$/.test(date)
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
   const [analyticsError, setAnalyticsError] = useState('')
 
@@ -467,9 +470,13 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
 
   useEffect(() => {
     let active = true
+    if (!validPeriod || !['dashboard', 'analytics'].includes(view)) return
     api(`/api/partner/analytics?period=${period}&date=${date}`)
       .then((result) => {
-        if (active) setAnalytics(result.analytics)
+        if (active) {
+          setAnalyticsError('')
+          setAnalytics(result.analytics)
+        }
       })
       .catch((error) => {
         if (active) setAnalyticsError(error.message)
@@ -480,7 +487,13 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
     return () => {
       active = false
     }
-  }, [period, date, view])
+  }, [period, date, view, reportRevision, validPeriod])
+
+  function refreshAnalytics() {
+    setAnalyticsLoading(true)
+    setAnalyticsError('')
+    setReportRevision(value => value + 1)
+  }
 
   function onProfileSaved(updatedPartner) {
     setProfile(previous => ({ ...previous, ...updatedPartner }))
@@ -496,14 +509,16 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
   }
 
   function changePeriod(nextPeriod) {
+    if (nextPeriod === period) return
     setAnalyticsLoading(true)
     setAnalyticsError('')
     setPeriod(nextPeriod)
-    if (nextPeriod === 'month' && date.length === 4) setDate(`${date}-01`)
-    if (nextPeriod === 'year') setDate((current) => current.slice(0, 4))
+    const year = validPeriod ? date.slice(0, 4) : localMonth().slice(0, 4)
+    setDate(nextPeriod === 'year' ? year : year + '-01')
   }
 
   function changeDate(nextDate) {
+    if (nextDate === date) return
     setAnalyticsLoading(true)
     setAnalyticsError('')
     setDate(nextDate)
@@ -668,12 +683,12 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
       )}
 
       {(showDashboard || view === 'analytics') && (
-        <section id="analytics" className="scroll-mt-24">
+        <section id="analytics" className="scroll-mt-24 space-y-5">
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-title">Business analytics:</h2>
-                <p className="mt-1 text-small text-muted">Only picked-up orders count in these reports.</p>
+                <p className="mt-1 text-small text-muted">Reports follow Bangladesh time. {showDashboard && <Link className="underline" to="/partner/analytics">View trends and expenses</Link>}</p>
               </div>
               <div className="flex gap-2" aria-label="Analytics period">
                 <Chip active={period === 'month'} aria-pressed={period === 'month'} onClick={() => {
@@ -695,37 +710,22 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
                 onChange={(event) => changeDate(event.target.value)}
               />
             </div>
-            <Alert>{analyticsError}</Alert>
-            {analyticsLoading ? (
-              <p className="mt-4 text-body text-muted">Loading report…</p>
-            ) : analytics && (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard
-                  tone="yellow"
-                  title="Sales:"
-                  value={`${analytics.mealsSold} meals`}
-                  stats={[{ value: formatMoney(analytics.revenue), label: 'Revenue' }]}
-                />
-                <StatCard
-                  tone="yellow"
-                  title="Picked-up orders:"
-                  value={`${analytics.completedOrders} orders`}
-                />
-                <StatCard
-                  tone="pink"
-                  title="Pickup time:"
-                  value={analytics.peakPickupHour || '—'}
-                  stats={[{ value: `${analytics.peakPickupReservations}`, label: 'Reservations' }]}
-                />
-                <StatCard
-                  tone="olive"
-                  title="Average rating:"
-                  value={analytics.averageRating == null ? '—' : `${analytics.averageRating.toFixed(1)} / 5`}
-                  stats={[{ value: analytics.ratingCount ? `${analytics.ratingCount}` : 'No ratings', label: 'Reviews' }]}
-                />
+            {!validPeriod ? (
+              <p className="mt-4 text-small">Choose a valid report period.</p>
+            ) : analyticsError ? (
+              <div className="mt-4 space-y-3">
+                <Alert>{analyticsError}</Alert>
+                <Button variant="secondary" onClick={refreshAnalytics}>Retry report</Button>
               </div>
+            ) : analyticsLoading ? (
+              <p role="status" className="mt-4 text-body text-muted">Loading report…</p>
+            ) : analytics && (
+              <BusinessPerformance analytics={analytics} compact={showDashboard} />
             )}
           </Card>
+          {!showDashboard && validPeriod && (
+            <ExpenseManager key={period + date} period={period} date={date} onChanged={refreshAnalytics} />
+          )}
         </section>
       )}
 
