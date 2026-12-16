@@ -38,27 +38,24 @@ export async function sendSubscriptionReceipt({
   const billingCycle =
     payment.billingCycle === 'monthly' ? 'Monthly' : 'Yearly'
 
-  const simulation = payment.paymentId.startsWith('SIM-PAY-')
-
   const receipt = `
 Hello ${customer.name},
 
 Thank you for subscribing to SaveBite Plus!
 
-Your subscription payment was successful.
+Your bKash Sandbox payment was verified. No real money was charged.
 
-PAYMENT RECEIPT
+SANDBOX PAYMENT RECEIPT
 --------------------------------
 Membership: SaveBite Plus
 Billing cycle: ${billingCycle}
 Amount: BDT ${payment.amount.toFixed(2)}
-Payment method: bKash${simulation ? ' (Simulation)' : ''}
+Payment method: bKash Sandbox
+Invoice number: ${payment.invoiceNumber}
 Transaction ID: ${payment.transactionId}
-Payment date: ${formatDate(payment.paidAt)}
-Membership expiry: ${formatDate(subscription.expiresAt)}
+Verified at (Dhaka time): ${formatDate(payment.paidAt)}
+Membership expiry (Dhaka time): ${formatDate(subscription.expiresAt)}
 --------------------------------
-
-${simulation ? 'This is a simulated payment receipt. No real money was charged.' : ''}
 
 Your Plus benefits:
 - Zero service fees
@@ -74,9 +71,7 @@ The SaveBite Team
   const info = await transporter.sendMail({
     from: SMTP_FROM || SMTP_USER,
     to: customer.email,
-    subject: simulation
-      ? 'SaveBite Plus - Simulated Payment Receipt'
-      : 'SaveBite Plus - Payment Receipt',
+    subject: 'SaveBite Plus - bKash Sandbox Receipt',
     text: receipt,
   })
 

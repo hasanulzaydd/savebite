@@ -10,7 +10,7 @@ import {
 } from '../services/subscription.js'
 import {
   createBkashPayment,
-  executeBkashPayment,
+  verifyBkashPayment,
 } from '../services/bkash.js'
 
 // Return available subscription plans
@@ -61,182 +61,124 @@ export async function createSubscriptionPayment(req, res) {
     throw new HttpError(400, 'Invalid subscription price')
   }
 
-  const bkashPayment = createBkashPayment(amount)
-
-  const payment = await Payment.create({
-    customer: req.user._id,
-    billingCycle,
-    amount,
-    currency: 'BDT',
-    method: 'bkash',
-    status: 'pending',
-    paymentId: bkashPayment.paymentId,
-  })
+  const payment = new Payment({ customer: req.user._id, billingCycle, amount })
+  payment.invoiceNumber = payment._id.toString()
+  let checkout
+  try {
+    checkout = await createBkashPayment(amount, payment.invoiceNumber)
+  } catch {
+    throw new HttpError(502, 'Could not start bKash checkout. Please try again.')
+  }
+  payment.paymentId = checkout.paymentId
+  await payment.save()
 
   res.status(201).json({
-    message: 'Simulated bKash payment created',
+    checkoutUrl: checkout.checkoutUrl,
     payment: {
       paymentId: payment.paymentId,
-      billingCycle: payment.billingCycle,
-      amount: payment.amount,
+      billingCycle,
+      amount,
       currency: payment.currency,
       status: payment.status,
     },
-    simulation: true,
   })
 }
 
-// Confirm payment and activate Plus membership
+// A browser redirect carries no SaveBite authorization header.
+// Only the authenticated POST below can change a membership.
+export function bkashCallback(req, res) {
+  const origin = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim()
+  const target = new URL('/customer/subscription', origin)
+  const { paymentID, status } = req.validatedQuery
+  target.searchParams.set('paymentId', paymentID)
+  target.searchParams.set('status', status)
+  res.set('Cache-Control', 'no-store')
+  res.redirect(303, target.href)
+}
+
 export async function confirmSubscriptionPayment(req, res) {
-  const { paymentId } = req.body
-  const session = await mongoose.startSession()
+  const { paymentId, status } = req.body
+  const filter = { paymentId, customer: req.user._id, invoiceNumber: { $exists: true } }
+  const payment = await Payment.findOne(filter)
+  if (!payment) throw new HttpError(404, 'Payment not found')
 
-  let result
-  let receiptSent = false
+  if (payment.status === 'successful') {
+    return res.json({ status: 'successful', message: 'Payment already verified.' })
+  }
 
+  // Cancellation and failure are browser reports, never proof of payment.
+  // A later verified completion can still settle this invoice.
+  if (status === 'cancel' || status === 'failure') {
+    const outcome = status === 'cancel' ? 'cancelled' : 'failed'
+    await Payment.updateOne({ ...filter, status: 'pending' }, { $set: { status: outcome } })
+    const current = await Payment.findById(payment._id)
+    return res.json({ status: current.status, message: 'Payment ' + current.status + '.' })
+  }
+
+  // Keep external requests outside MongoDB's retryable transaction.
+  let verified
   try {
-    await session.withTransaction(async () => {
-      const payment = await Payment.findOne({
-        paymentId,
-        customer: req.user._id,
-      }).session(session)
+    verified = await verifyBkashPayment(payment, { queryOnly: status === 'check' })
+  } catch {
+    throw new HttpError(502, 'Payment could not be verified. Check its status before paying again.')
+  }
 
-      if (!payment) {
-        throw new HttpError(404, 'Payment not found')
-      }
+  const session = await mongoose.startSession()
+  let result
+  try {
+    result = await session.withTransaction(async () => {
+      const current = await Payment.findOne(filter).session(session)
+      if (!current) throw new HttpError(404, 'Payment not found')
+      if (current.status === 'successful') return null
 
-      if (payment.status !== 'pending') {
-        throw new HttpError(409, 'Payment has already been processed')
-      }
+      const customer = await User.findById(current.customer).session(session)
+      if (!customer) throw new HttpError(404, 'Customer not found')
+      const now = verified.paidAt
+      const active = hasActivePlus(customer, now)
+      const start = active ? customer.subscription.expiresAt : now
+      const days = current.billingCycle === 'monthly' ? 30 : 365
+      const expiresAt = new Date(start.getTime() + days * 86400000)
 
-      const customer = await User.findById(
-        req.user._id,
-      ).session(session)
-
-      if (!customer) {
-        throw new HttpError(404, 'Customer not found')
-      }
-
-      const verifiedPayment = executeBkashPayment(payment)
-      const now = verifiedPayment.paidAt
-
-      // Extend an existing active subscription
-      const startDate = hasActivePlus(customer, now)
-        ? new Date(customer.subscription.expiresAt)
-        : new Date(now)
-
-      const expiresAt = new Date(startDate)
-
-      // Monthly = 30 days, yearly = 365 days
-      const durationDays =
-        payment.billingCycle === 'monthly' ? 30 : 365
-
-      expiresAt.setTime(
-        expiresAt.getTime() + durationDays * 24 * 60 * 60 * 1000,
-      )
-
-      payment.status = 'successful'
-      payment.transactionId = verifiedPayment.transactionId
-      payment.paidAt = now
-
-      await payment.save({ session })
+      current.status = 'successful'
+      current.transactionId = verified.transactionId
+      current.paidAt = now
+      await current.save({ session })
 
       customer.plan = 'plus'
       customer.subscription = {
-        billingCycle: payment.billingCycle,
-        startedAt: hasActivePlus(customer, now)
-          ? customer.subscription.startedAt
-          : now,
+        billingCycle: current.billingCycle,
+        startedAt: active ? customer.subscription.startedAt : now,
         expiresAt,
       }
-
       await customer.save({ session })
-
-      result = {
-        message: 'Payment successful! Plus membership activated.',
-        plan: customer.plan,
-        subscription: customer.subscription,
-        payment: {
-          paymentId: payment.paymentId,
-          transactionId: payment.transactionId,
-          amount: payment.amount,
-          currency: payment.currency,
-          status: payment.status,
-          paidAt: payment.paidAt,
-        },
-        simulation: true,
-      }
+      return { customer, payment: current }
     })
   } finally {
     await session.endSession()
   }
 
+  if (!result) {
+    return res.json({ status: 'successful', message: 'Payment already verified.' })
+  }
+
+  let receiptSent = false
   try {
-    const customer = await User.findById(req.user._id)
-
-    const payment = await Payment.findOne({
-      paymentId,
-      customer: req.user._id,
-      status: 'successful',
-    })
-
-    if (customer && payment && !payment.receiptSent) {
-      await sendSubscriptionReceipt({
-        customer,
-        payment,
-        subscription: result.subscription,
-      })
-
-      receiptSent = true
-
-      await Payment.updateOne(
-        { _id: payment._id },
-        {
-          $set: {
-            receiptSent: true,
-            receiptSentAt: new Date(),
-          },
-        },
-      )
-    } else {
-      receiptSent = Boolean(payment?.receiptSent)
-    }
-  } catch (error) {
-    console.error('Subscription receipt error:', error.message)
+    await sendSubscriptionReceipt({ ...result, subscription: result.customer.subscription })
+    await Payment.updateOne(
+      { _id: result.payment._id },
+      { $set: { receiptSent: true, receiptSentAt: new Date() } },
+    )
+    receiptSent = true
+  } catch {
+    console.error('Subscription receipt delivery or tracking failed')
   }
 
   res.json({
-    ...result,
+    status: 'successful',
+    message: 'Payment successful! Plus membership activated.',
+    plan: 'plus',
+    subscription: result.customer.subscription,
     receiptSent,
-  })
-}
-
-// Cancel a pending subscription payment
-export async function cancelSubscriptionPayment(req, res) {
-  const { paymentId } = req.body
-
-  const payment = await Payment.findOneAndUpdate(
-    {
-      paymentId,
-      customer: req.user._id,
-      status: 'pending',
-    },
-    {
-      $set: { status: 'cancelled' },
-    },
-    {
-      returnDocument: 'after',
-    },
-  )
-
-  if (!payment) {
-    throw new HttpError(409, 'Payment not found or already processed')
-  }
-
-  res.json({
-    message: 'Payment cancelled successfully',
-    paymentId: payment.paymentId,
-    status: payment.status,
   })
 }
 

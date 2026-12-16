@@ -34,6 +34,13 @@ const paymentSchema = new mongoose.Schema(
       enum: ['pending', 'successful', 'failed', 'cancelled'],
       default: 'pending',
     },
+    // Older simulation records have no merchant invoice.
+    invoiceNumber: {
+      type: String,
+      unique: true,
+      sparse: true,
+      immutable: true,
+    },
     paymentId: {
       type: String,
       unique: true,

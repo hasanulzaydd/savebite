@@ -1,22 +1,25 @@
 import { Router } from 'express'
 import { requireAuth, requireRole } from '../middleware/auth.js'
-import { validate } from '../middleware/validate.js'
+import { validate, validateQuery } from '../middleware/validate.js'
 
 import {
   getSubscriptionPlans,
   getMySubscription,
   createSubscriptionPayment,
   confirmSubscriptionPayment,
-  cancelSubscriptionPayment,
+  bkashCallback,
   getSubscriptionPaymentHistory,
 } from '../controllers/subscription.controller.js'
 
 import {
+  bkashCallbackSchema,
   createSubscriptionSchema,
   executeSubscriptionPaymentSchema,
 } from '../validation/subscription.schemas.js'
 
 const router = Router()
+
+router.get('/bkash/callback', validateQuery(bkashCallbackSchema), bkashCallback)
 
 router.use(requireAuth, requireRole('customer'))
 
@@ -34,12 +37,6 @@ router.post(
   '/execute',
   validate(executeSubscriptionPaymentSchema),
   confirmSubscriptionPayment,
-)
-
-router.post(
-  '/cancel',
-  validate(executeSubscriptionPaymentSchema),
-  cancelSubscriptionPayment,
 )
 
 router.get('/history', getSubscriptionPaymentHistory)
