@@ -113,7 +113,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     and MapLibre threw (with several partners it only fitted the first two). Fixed in
     `client/src/pages/admin/PartnerMap.jsx` by fitting the min/max box of all points. Checked locally with a mocked API:
     the old code throws with 1 partner, the new code shows 1 and 3 pins with no errors; lint unchanged (3 old warnings).
-    To recheck on the live site once Vercel redeploys.
+    Rechecked on the live site after the redeploy (commit 7bf7c3f): the admin map shows the bakery pin, no errors.
   - Not checked live: bKash checkout (no sandbox keys); a real SMTP email (production uses the simulated inbox).
 - 2026-12-16 — Deployed (🔄): website on Vercel at https://savebite-omega.vercel.app (project `savebite`, root
   `client/`, Vite, Node 22, Vercel login only on previews), API on Railway at
