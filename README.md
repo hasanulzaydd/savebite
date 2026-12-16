@@ -45,7 +45,7 @@ After seeding, demo accounts use the `DEMO_PASSWORD` value in `server/.env` (def
 
 ## Notifications and email
 
-In-app notifications are stored in MongoDB and appear under the bell after events such as a reservation. Pickup reminders are checked by the API worker. With SMTP credentials blank, reminder email is simulated and written to the API terminal; no external email is sent. To send real email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and optionally `SMTP_FROM` in `server/.env`, then restart the API. Never commit `.env` files or real credentials.
+In-app notifications are stored in MongoDB and appear under the bell after events such as a reservation. Pickup reminders are checked by the API worker. With SMTP credentials blank, reminder email is simulated and saved as a formatted preview in the local email outbox; no external email is sent. A signed-in customer can list their own previews with `GET /api/customer/notifications/emails` or create a sample preview with `POST /api/customer/notifications/emails/test` (Bearer token required; local simulation mode only). To send real email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and optionally `SMTP_FROM` in `server/.env`, then restart the API. Never commit `.env` files or real credentials.
 
 ## Running later
 
