@@ -83,10 +83,18 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page |
 | M3.5 | Notifications & Email Reminders | ⏳ | |
 | M3.6 | Food Quality Report & Disputes | ⏳ | |
-| M3.7 | AI Assistant (FoodBot) | 🔄 | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, 20 questions / 10 min per customer); server adds the perishable safety reminder; `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked against a local OpenAI stub; a real OpenAI call is not verified yet |
+| M3.7 | AI Assistant (FoodBot) | ✅ | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, `gpt-5.4` with low reasoning effort, 20 questions / 10 min per customer); server adds the perishable safety reminder when the question mentions one; `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked with the real OpenAI API on 2026-12-16 |
 | M3.8 | Business Value Tracker | ⏳ | |
 
 ## Log
+- 2026-12-16 — M3.7 FoodBot checked with the real OpenAI API (✅). Fixes from that run: the safety reminder is now
+  decided by the question only (it was also firing when an answer mentioned rice or cheese as an example, including on
+  an off-topic question), and chat bubbles keep indentation (`pre-wrap`) so nested steps read as a list
+  (`design-system/components/ChatMessage/README.md` updated). Verified: `gpt-5.4` answered a biryani storage/reheating
+  question, a bread-and-tomato recipe question and an off-topic question (declined) in numbered steps in about 2–8 s;
+  reminder on for biryani and doi, off for bread and football; browser walk-through as `plus@savebite.test` asking about
+  beef curry shows the answer and one reminder, no page errors. FoodBot API test (stub) passes. Note: this cloud
+  session needed `NODE_USE_ENV_PROXY=1` for Node to use its network proxy; a normal computer doesn't.
 - 2026-12-16 — FoodBot model: default changed to `gpt-5.4` (user's choice: their OpenAI account gets free daily
   tokens for it with data sharing on, enough for a faculty demo). Requests now send `reasoning_effort: 'low'` and
   `max_completion_tokens: 2000`, so GPT-5 thinking can't use up the whole answer budget. Verified: FoodBot API test

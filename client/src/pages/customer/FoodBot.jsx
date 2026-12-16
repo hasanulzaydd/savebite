@@ -19,7 +19,7 @@ function ChatMessage({ from, name, children }) {
   return (
     <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
       {!mine && <p aria-hidden="true" className="mb-1 text-caption uppercase text-ink-soft">{name}</p>}
-      <div className={`max-w-[80%] rounded-lg px-4 py-3 text-body whitespace-pre-line ${mine ? 'bg-ink text-on-ink' : 'bg-blue text-ink'}`}>
+      <div className={`max-w-[80%] rounded-lg px-4 py-3 text-body whitespace-pre-wrap ${mine ? 'bg-ink text-on-ink' : 'bg-blue text-ink'}`}>
         <span className="sr-only">{mine ? 'You said: ' : `${name} said: `}</span>
         {children}
       </div>

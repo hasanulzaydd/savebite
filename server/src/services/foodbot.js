@@ -49,8 +49,8 @@ export async function askFoodBot(messages) {
   const reply = completion.choices?.[0]?.message?.content?.trim()
   if (!reply) throw new HttpError(502, 'FoodBot could not answer right now. Please try again in a moment.')
 
-  const question = messages[messages.length - 1].content
-  const perishable = mentionsPerishable(question) || mentionsPerishable(reply)
+  // Only the question decides: answers often mention rice or cheese as an example or an optional extra.
+  const perishable = mentionsPerishable(messages[messages.length - 1].content)
   return {
     // The model is told to add the reminder; the page shows it on its own, so strip it from the text.
     reply: reply.replace(SAFETY_REMINDER, '').trim(),

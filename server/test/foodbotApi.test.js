@@ -112,8 +112,8 @@ test('FoodBot: Plus only, validated, perishable reminder added by the server', {
   assert.equal(doubled.body.reply, '1. Store it in an airtight box.')
   assert.equal(doubled.body.safetyReminder, SAFETY_REMINDER)
 
-  // Non-perishable: no reminder. Earlier turns are passed through.
-  nextReply = '1. Wrap the bread.\n2. Freeze slices for up to 1 month.'
+  // Non-perishable question: no reminder, even when the answer mentions cheese. Earlier turns are passed through.
+  nextReply = '1. Wrap the bread.\n2. Freeze slices for up to 1 month.\n3. Add cheese if you have it.'
   const bread = await ask(plus, { messages: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Ask me about food.' }, { role: 'user', content: 'How do I store bread?' }] })
   assert.equal(bread.status, 200)
   assert.equal(bread.body.safetyReminder, null)
