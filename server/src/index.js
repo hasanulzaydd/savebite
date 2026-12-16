@@ -52,6 +52,7 @@ app.use('/api/listings', listingRoutes)
 app.use('/api/customer', customerRoutes)
 app.use('/api/subscriptions', subscriptionRoutes)
 app.use('/api/customer/notifications', notificationRoutes)
+app.use('/api/notifications', notificationRoutes) // the bell, for customers and admins
 
 app.use(notFound)
 app.use(errorHandler)

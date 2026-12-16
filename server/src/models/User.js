@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ROLES, default: 'customer' },
     // 'blocked' is set by the admin when fraud is confirmed
     status: { type: String, enum: ['active', 'blocked'], default: 'active' },
+    blockedAt: Date,
+    blockReason: { type: String, trim: true },
     plan: { type: String, enum: ['free', 'plus'], default: 'free' },
     subscription: {
       billingCycle: {

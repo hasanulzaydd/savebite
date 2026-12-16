@@ -147,3 +147,12 @@ export declare const ListRow: (props: ListRowProps) => JSX.Element;
 export declare const NavItem: (props: NavItemProps) => JSX.Element;
 export declare const SearchField: (props: SearchFieldProps) => JSX.Element;
 export declare const NearbyMap: (props: NearbyMapProps) => JSX.Element;
+
+/** SaveBite addition (FoodBot): one message in an assistant conversation. */
+export interface ChatMessageProps {
+  /** 'user' = right, ink; 'assistant' = left, blue, with `name` above. */
+  from: 'user' | 'assistant';
+  /** Sender name shown above assistant messages, e.g. "FoodBot". */
+  name?: string;
+  children: ReactNode;
+}

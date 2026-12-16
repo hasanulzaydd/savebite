@@ -14,6 +14,7 @@ import CustomerQualityReports from './pages/customer/QualityReports'
 import MyImpact from './pages/customer/MyImpact'
 import CustomerRewards from './pages/customer/Rewards'
 import CustomerSubscription from './pages/customer/Subscription'
+import FoodBot from './pages/customer/FoodBot'
 import PartnerQualityReports from './pages/partner/QualityReports'
 import AdminQualityReports from './pages/admin/QualityReports'
 import SuspendedPartners from './pages/admin/SuspendedPartners'
@@ -23,6 +24,8 @@ import AdminDashboard from './pages/admin/Dashboard'
 import Applications from './pages/admin/Applications'
 import ApplicationDetail from './pages/admin/ApplicationDetail'
 import AdminPartnerMap from './pages/admin/PartnerMap'
+import Fraud from './pages/admin/Fraud'
+import FraudDetail from './pages/admin/FraudDetail'
 
 function NotFound() {
   return (
@@ -66,6 +69,7 @@ export default function App() {
               <Route path="/customer/impact" element={<MyImpact />} />
               <Route path="/customer/rewards" element={<CustomerRewards />} />
               <Route path="/customer/subscription" element={<CustomerSubscription />} />
+              <Route path="/customer/foodbot" element={<FoodBot />} />
               <Route path="/customer/profile" element={<CustomerProfile />} />
               <Route path="/customer/email" element={<EmailInbox />} />
             </Route>
@@ -89,6 +93,8 @@ export default function App() {
               <Route path="/admin/suspended-partners" element={<SuspendedPartners />} />
               <Route path="/admin/analytics" element={<BusinessAnalytics />} />
               <Route path="/admin/map" element={<AdminPartnerMap />} />
+              <Route path="/admin/fraud" element={<Fraud />} />
+              <Route path="/admin/fraud/:id" element={<FraudDetail />} />
             </Route>
           </Route>
         </Route>
