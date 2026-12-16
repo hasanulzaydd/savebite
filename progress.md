@@ -74,19 +74,26 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M1.3 | Order Management & Pickup Verification | 🔄 | Confirm/reject/picked-up workflow, inventory and slot release on rejection, savings snapshot; No-Show action appears after the listing pickup window ends |
 | M1.4 | Admin Dashboard & Platform Settings | ✅ | Control panel at `/admin` (totals + settings); listing and order totals are counted, orders split by all six statuses |
 | M2.1 | Auto-Expiry & Pickup Slot Control | 🔄 | Daily opening/closing range and closed weekdays; active unreserved listings regenerate on profile save |
-| M2.2 | Subscription & Payment | ⏳ | |
+| M2.2 | Subscription & Payment | 🔄 | Built by Labiba (PR #7, bKash Sandbox in PR #12): Free/Plus plans at the admin prices, bKash Sandbox checkout and callback, Plus activation with expiry, payment history, subscription receipt email, Free-user service fee on orders, Plus 15-minute early access. Unit tests pass (bKash 9, subscription 18); bKash Sandbox checkout not run (needs sandbox credentials) and not browser-checked |
 | M2.3 | Order History & Cancellation | 🔄 | Status tabs, transactional cancel (active or confirmed, up to 1 h before pickup, restores stock and slot place once, stores `cancelledAt`) and same-shop Reorder are coded; needs a run against a MongoDB replica set before ✅ |
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
 | M3.1 | Nearby Partner Map | 🔄 | Customer map includes every approved partner with a saved point and compact name-only pins; customer location uses the red pin and adjacent "You" label; new partners must choose one at signup, legacy approved partners are prompted to complete profile; all 9 approved demo partners now have saved test pins |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; demo seeder adds eligible completed-but-unrated pickups across additional partners; review form visibility checked |
 | M3.3 | Reward Points | 🔄 | Plus pickup points and rolling-window bonus, points ledger, admin-rate vouchers, customer rewards page, cart redemption, voucher restoration, and seeded Plus demo account; awaiting live DB/browser verification |
 | M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page |
-| M3.5 | Notifications & Email Reminders | ⏳ | |
-| M3.6 | Food Quality Report & Disputes | ⏳ | |
+| M3.5 | Notifications & Email Reminders | 🔄 | Built by Shohom (PR #10 and follow-ups): customer bell with in-app notifications (reservation placed with pickup code, confirmed, picked up, rejected, cancelled, pickup reminder), simulated email inbox, pickup reminder email (SMTP or simulated). Missing vs requirement: emails use SMTP, not the Gmail API; no partner new-reservation alert; reminder goes 1 h before pickup start, not 30 min before the window closes; no cancellation or partner-application-result email. No automated tests |
+| M3.6 | Food Quality Report & Disputes | 🔄 | Built by Labiba (PR #11): customer report within 24 h of pickup with problem type, photo and description; partner reply; admin decision (refund, warning, reject) with manual-refund record; 3 upheld reports in 30 days suspend new listings until an admin lifts it (Suspended businesses page). Rules tests (6) and the database-backed API test pass; not browser-checked |
 | M3.7 | AI Assistant (FoodBot) | ✅ | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, `gpt-5.4` with low reasoning effort, 20 questions / 10 min per customer); server adds the perishable safety reminder when the question mentions one; `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked with the real OpenAI API on 2026-12-16 |
-| M3.8 | Business Value Tracker | ⏳ | |
+| M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
 
 ## Log
+- 2026-12-16 — Status catch-up for features other members built and merged without updating this file:
+  M2.2 (Labiba, PRs #7 and #12), M3.5 (Shohom, PR #10 and later fixes), M3.6 (Labiba, PR #11) and M3.8 (Labiba, PR #13)
+  moved from ⏳ to 🔄, with notes from reading the code against `plan.md` §1a. Verified: the full server suite on `main`
+  with every opt-in database test enabled (107 pass, 0 skipped), which covers bKash, subscription, quality report and
+  business tracker rules plus the quality report and tracker APIs. Not verified: none of the four was walked through in
+  the browser here, the bKash Sandbox checkout wasn't run (no sandbox credentials), and M3.5 has no tests. They stay 🔄
+  until their owners run the flows; M3.5 also has the gaps listed in its row.
 - 2026-12-16 — M3.7 FoodBot checked with the real OpenAI API (✅). Fixes from that run: the safety reminder is now
   decided by the question only (it was also firing when an answer mentioned rice or cheese as an example, including on
   an off-topic question), and chat bubbles keep indentation (`pre-wrap`) so nested steps read as a list
