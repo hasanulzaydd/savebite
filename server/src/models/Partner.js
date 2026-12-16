@@ -35,6 +35,13 @@ const partnerSchema = new mongoose.Schema(
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     reviewedAt: Date,
     submittedAt: { type: Date, default: Date.now },
+    // A listing restriction leaves approval and existing orders intact.
+    listingSuspended: { type: Boolean, default: false },
+    listingSuspendedAt: Date,
+    listingSuspensionReason: { type: String, trim: true, maxlength: 500 },
+    suspensionLiftedAt: Date,
+    suspensionLiftedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    suspensionReviewNote: { type: String, trim: true, maxlength: 500 },
   },
   { timestamps: true },
 )

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card, Chip, EmptyState, Field, StatCard, StatusBadge, TimePill } from '../../components/ui'
 import { api } from '../../lib/api'
 import { formatDate } from '../../lib/format'
+import { Link } from 'react-router-dom'
 import ListingForm from './ListingForm'
 import PartnerLocationPicker from '../../components/PartnerLocationPicker'
 
@@ -482,7 +483,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
   }, [period, date, view])
 
   function onProfileSaved(updatedPartner) {
-    setProfile(updatedPartner)
+    setProfile(previous => ({ ...previous, ...updatedPartner }))
     setPartner(updatedPartner)
     setNotice('Business profile saved.')
   }
@@ -571,6 +572,12 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
     <div className="space-y-6">
       <Alert>{loadError}</Alert>
       <Alert tone="success">{notice}</Alert>
+      {profile.listingSuspended && (
+        <Alert tone="warning">
+          New listings are suspended pending admin review. {profile.listingSuspensionReason}.
+          {' '}You can still manage existing orders and <Link to="/partner/quality-reports" className="underline">review reports</Link>.
+        </Alert>
+      )}
       {!hasOpeningSchedule && (showDashboard || view === 'listings') && (
         <Alert tone="warning">
           Set opening and closing times in Business profile before posting listings. Listings will not appear to customers until hours are configured.
@@ -726,9 +733,9 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
         <section id="listings" className="scroll-mt-24 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-heading">Food listings</h2>
-            {!showNewListing && !editingListing && <Button onClick={() => setShowNewListing(true)}>New listing</Button>}
+            {!loading && !profile.listingSuspended && !showNewListing && !editingListing && <Button onClick={() => setShowNewListing(true)}>New listing</Button>}
           </div>
-          {(showNewListing || editingListing) && (
+          {((showNewListing && !profile.listingSuspended) || editingListing) && (
             <Card>
               <ListingForm
                 key={editingListing?.id || 'new'}
@@ -745,7 +752,7 @@ export default function ApprovedDashboard({ partner, setPartner, view }) {
           {loading ? (
             <p className="text-body text-muted">Loading listings…</p>
           ) : currentListings.length === 0 ? (
-            <EmptyState>Post your first listing to offer surplus food to customers.</EmptyState>
+            <EmptyState>{profile.listingSuspended ? 'No current listings.' : 'Post your first listing to offer surplus food to customers.'}</EmptyState>
           ) : (
             <div className="space-y-3">
               {currentListings.map((listing) => (

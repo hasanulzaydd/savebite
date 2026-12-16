@@ -14,6 +14,13 @@ import {
   listPartnerLocations,
 } from '../controllers/admin.controller.js'
 
+import {
+  completeRefund, getQualityReport, liftSuspension, listQualityReports, listSuspendedPartners, reviewReport,
+} from '../controllers/qualityReport.controller.js'
+import {
+  confirmRefundSchema, liftSuspensionSchema, reportDecisionSchema,
+} from '../validation/qualityReport.schemas.js'
+
 const router = Router()
 
 router.use(requireAuth, requireRole('admin'))
@@ -28,5 +35,12 @@ router.get('/stats', getStats)
 
 router.get('/settings', getSettingsHandler)
 router.put('/settings', validate(settingsSchema), updateSettings)
+
+router.get('/quality-reports', listQualityReports)
+router.get('/quality-reports/:id', getQualityReport)
+router.patch('/quality-reports/:id/decision', validate(reportDecisionSchema), reviewReport)
+router.patch('/quality-reports/:id/refund', validate(confirmRefundSchema), completeRefund)
+router.get('/suspended-partners', listSuspendedPartners)
+router.patch('/partners/:id/lift-suspension', validate(liftSuspensionSchema), liftSuspension)
 
 export default router

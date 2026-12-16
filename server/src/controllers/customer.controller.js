@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
 import { randomBytes } from 'node:crypto'
+import { QualityReport } from '../models/QualityReport.js'
+import { canReportOrder, REPORT_WINDOW_MS } from '../utils/qualityReportRules.js'
 import { Order } from '../models/Order.js'
 import { Listing } from '../models/Listing.js'
 import { PartnerPickupSlot } from '../models/PartnerPickupSlot.js'
@@ -66,7 +68,20 @@ export async function listCustomerOrders(req, res) {
     .populate('items.listing', 'itemName originalPrice')
     .lean()
 
-  res.json({ orders: orders.map((order) => customerOrderResponse(order, now)) })
+  const reports = await QualityReport.find({
+    customer: req.user._id, order: { $in: orders.map(order => order._id) },
+  }).select('order status refundStatus').lean()
+  const byOrder = new Map(reports.map(report => [String(report.order), report]))
+
+  res.json({ orders: orders.map(order => {
+    const report = byOrder.get(String(order._id))
+    return {
+      ...customerOrderResponse(order, now),
+      canReport: !report && canReportOrder(order, now),
+      reportDeadline: order.completedAt ? new Date(order.completedAt.getTime() + REPORT_WINDOW_MS) : null,
+      qualityReport: report ? { id: report._id, status: report.status, refundStatus: report.refundStatus } : null,
+    }
+  }) })
 }
 
 // PATCH /api/customer/orders/:id/cancel
