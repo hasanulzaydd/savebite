@@ -56,7 +56,7 @@ export default function EmailInbox() {
         <div>
           <p className="text-small font-medium uppercase tracking-wide text-muted">SaveBite messages</p>
           <h1 className="mt-1 text-heading">Email inbox</h1>
-          <p className="mt-1 text-body text-muted">Pickup reminder previews for your account.</p>
+          <p className="mt-1 text-body text-muted">Pickup reminders for your upcoming reservations.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={refresh} disabled={loading || sending}>Refresh</Button>
@@ -101,7 +101,7 @@ export default function EmailInbox() {
               <div className="p-5 text-center">
                 <Icon name="mail" size={28} className="mx-auto text-muted" />
                 <p className="mt-3 text-label">Your inbox is empty</p>
-                <p className="mt-1 text-small text-muted">Create a test reminder to preview the email layout.</p>
+                <p className="mt-1 text-small text-muted">Reserve food with a future pickup time to see a reminder here.</p>
               </div>
             )}
           </section>
