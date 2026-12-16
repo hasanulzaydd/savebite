@@ -9,6 +9,7 @@ import listingRoutes from './routes/listing.routes.js'
 import customerRoutes from './routes/customer.routes.js'
 import subscriptionRoutes from './routes/subscription.routes.js'
 import notificationRoutes from './routes/notification.routes.js'
+import { EmailMessage } from './models/EmailMessage.js'
 import { notFound, errorHandler } from './middleware/error.js'
 import { startListingExpiryWorker } from './services/listingLifecycle.js'
 import { startPickupReminderWorker } from './services/notifications.js'
@@ -59,6 +60,7 @@ async function start() {
     throw new Error('MONGODB_URI is missing. Run `npm run setup` from server/ to create server/.env.')
   }
   await connectDB(process.env.MONGODB_URI)
+  await EmailMessage.syncIndexes()
   startListingExpiryWorker()
   await startPickupReminderWorker()
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
