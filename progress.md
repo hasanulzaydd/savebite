@@ -88,7 +88,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
 
 ## Log
-- 2026-12-17 — M3.7 FoodBot turned into a support desk (✅ locally, live check pending), at the user's request
+- 2026-12-17 — M3.7 FoodBot turned into a support desk (✅), at the user's request
   (decision AG; design `docs/superpowers/specs/2026-12-17-foodbot-support-desk-design.md`, plan
   `docs/superpowers/plans/2026-12-17-foodbot-support-desk.md`):
   - New `server/src/services/foodbotContext.js` (`buildCustomerContext`), new FoodBot instructions with a SaveBite help
@@ -109,7 +109,10 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
     days." Suite 107/107 after the fixes. Left as is (minor): shop and item names written by partners go into the
     instructions unchanged, the summary has no cap on order count, and very old orders without a saved total show
     unit price × quantity.
-  - Not done yet: check on the live site after it's pushed and redeployed.
+  - Live check after the redeploy (commit 8445a07): as the Plus test account with a fresh reservation, FoodBot on
+    https://savebite-omega.vercel.app gave both pickups still to collect with their codes and times, the reward points,
+    and "SaveBite does not deliver", with no page errors. The test reservation was then rejected as the test bakery so
+    it doesn't count as a no-show.
 - 2026-12-16 — Live test on the deployed site (Vercel + Railway + Atlas), all passing. Test accounts were kept for the
   demo (not removed): one partner ("Test Bakery Dhanmondi", approved, with a bread and a biryani listing), one Free
   customer and one Plus customer (Plus set in the database until 2027-01-15, because bKash sandbox keys aren't set).
