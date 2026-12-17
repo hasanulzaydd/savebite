@@ -6,6 +6,7 @@ import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
 import { normalizePartnerLocation } from '../utils/partnerLocation.js'
 import { closeUnavailableListings } from '../services/listingLifecycle.js'
+import { emailPartnerApplicationResult } from '../services/email.js'
 
 const OWNER_FIELDS = 'name email phone status createdAt blockReason'
 
@@ -85,7 +86,7 @@ async function decide(req, res, approvalStatus, rejectionReason = '') {
   partner.reviewedAt = new Date()
   await partner.save()
   await partner.populate('reviewedBy', 'name')
-  // TODO(M3.5): email the partner the result
+  emailPartnerApplicationResult(partner)
   res.json({ application: toApplication(partner) })
 }
 

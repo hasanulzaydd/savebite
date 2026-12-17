@@ -163,12 +163,15 @@ export async function confirmSubscriptionPayment(req, res) {
 
   let receiptSent = false
   try {
-    await sendSubscriptionReceipt({ ...result, subscription: result.customer.subscription })
-    await Payment.updateOne(
-      { _id: result.payment._id },
-      { $set: { receiptSent: true, receiptSentAt: new Date() } },
-    )
-    receiptSent = true
+    const receipt = await sendSubscriptionReceipt({ ...result, subscription: result.customer.subscription })
+    // Without an email provider the receipt is only saved in the SaveBite inbox, not sent.
+    if (receipt.delivery === 'sent') {
+      await Payment.updateOne(
+        { _id: result.payment._id },
+        { $set: { receiptSent: true, receiptSentAt: new Date() } },
+      )
+      receiptSent = true
+    }
   } catch {
     console.error('Subscription receipt delivery or tracking failed')
   }

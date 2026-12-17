@@ -9,8 +9,8 @@ import { IconButton } from './ui'
 import { buttonClass } from './buttonClass'
 import { api } from '../lib/api'
 
-// Roles with the notification bell: customers (M3.5) and admins, for fraud flags (M3.4)
-const HAS_BELL = ['customer', 'admin']
+// Roles with the notification bell: customers and partners (M3.5) and admins, for fraud flags (M3.4)
+const HAS_BELL = ['customer', 'partner', 'admin']
 
 const ROLE_LABEL = { customer: 'Customer', partner: 'Food Partner', admin: 'Admin' }
 

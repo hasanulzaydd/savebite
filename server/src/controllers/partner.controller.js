@@ -8,6 +8,7 @@ import { Voucher } from '../models/Voucher.js'
 import { getSettings } from '../models/Settings.js'
 import { HttpError } from '../utils/httpError.js'
 import { createNotification } from '../services/notifications.js'
+import { emailOrderCancelled } from '../services/email.js'
 import { runFraudCheck } from '../services/fraud.js'
 import { calculateSalePrice, expiryEnd, reportDateRange } from '../utils/listingRules.js'
 import { getPickupSlotsForListings, saveListingPickupSlots } from '../services/pickupSlots.js'
@@ -541,6 +542,7 @@ export async function updatePartnerOrderStatus(req, res) {
   }
 
   await createNotification({ userId: updated.customer, title: 'Order update', message: 'The shop could not fulfill your reservation. Your payment voucher, if used, has been returned.' }).catch((error) => console.error('Could not create rejection notification', error))
+  emailOrderCancelled(updated._id, 'partner')
   res.json({ order: { id: updated._id, status: updated.status, completedAt: updated.completedAt } })
 }
 

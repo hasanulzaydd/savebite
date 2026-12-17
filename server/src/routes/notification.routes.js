@@ -4,10 +4,10 @@ import { listNotifications, markAllNotificationsRead, markNotificationRead, getE
 
 const router = Router()
 router.use(requireAuth)
-// Admins get the bell too, for fraud flags (M3.4)
-router.get('/', requireRole('customer', 'admin'), listNotifications)
-router.patch('/read-all', requireRole('customer', 'admin'), markAllNotificationsRead)
-router.patch('/:id/read', requireRole('customer', 'admin'), markNotificationRead)
+// Partners (new reservations, cancellations, application result) and admins (fraud flags, M3.4) get the bell too
+router.get('/', requireRole('customer', 'partner', 'admin'), listNotifications)
+router.patch('/read-all', requireRole('customer', 'partner', 'admin'), markAllNotificationsRead)
+router.patch('/:id/read', requireRole('customer', 'partner', 'admin'), markNotificationRead)
 router.use(requireRole('customer'))
 router.get('/preferences', getEmailReminderPreference)
 router.patch('/preferences', updateEmailReminderPreference)
