@@ -8,6 +8,10 @@ import customerRoutes from '../src/routes/customer.routes.js'
 import { errorHandler } from '../src/middleware/error.js'
 import { signToken } from '../src/utils/token.js'
 import { User } from '../src/models/User.js'
+import { Partner } from '../src/models/Partner.js'
+import { Listing } from '../src/models/Listing.js'
+import { Order } from '../src/models/Order.js'
+import { Voucher } from '../src/models/Voucher.js'
 import { SAFETY_REMINDER, mentionsPerishable } from '../src/services/foodbot.js'
 
 test('perishable words are recognised', () => {
@@ -72,6 +76,33 @@ test('FoodBot: Plus only, validated, perishable reminder added by the server', {
     { ...base, name: 'Expired', email: 'expired@example.org', plan: 'plus', subscription: { billingCycle: 'monthly', startedAt: new Date(0), expiresAt: new Date(Date.now() - 1000) } },
   ])
 
+  // The asking customer's account and orders, plus another customer's order that must never be sent.
+  const fresh = await User.create({ ...base, name: 'Fresh Plus', email: 'fresh@example.org', plan: 'plus', subscription: plus.subscription })
+  await User.updateOne({ _id: plus._id }, { $set: { rewardPoints: 120 } })
+  const shop = await Partner.create({
+    user: new mongoose.Types.ObjectId(), businessName: 'Rice House', businessType: 'restaurant', tradeLicenseNumber: 'T-1',
+    address: 'Road 5', area: 'Dhanmondi', location: { lat: 23.74, lng: 90.37 }, approvalStatus: 'approved',
+  })
+  const biryani = new mongoose.Types.ObjectId()
+  const lassi = new mongoose.Types.ObjectId()
+  await Listing.collection.insertMany([
+    { _id: biryani, partner: shop._id, itemName: 'Chicken Biryani Box' },
+    { _id: lassi, partner: shop._id, itemName: 'Mango Lassi' },
+  ])
+  const day = 86400000
+  const order = (customer, fields) => ({ customer, partner: shop._id, listing: biryani, quantity: 1, unitPrice: 100, totalPrice: 100, totalSavings: 50, ...fields })
+  await Order.create([
+    order(plus._id, { pickupAt: new Date(Date.now() + 3 * 3600000), pickupCode: '482913', status: 'confirmed', totalPrice: 300,
+      items: [{ listing: biryani, quantity: 2, unitPrice: 100 }, { listing: lassi, quantity: 1, unitPrice: 100 }] }),
+    order(plus._id, { pickupAt: new Date(Date.now() - 10 * day), pickupCode: '222222', status: 'completed', rating: 5 }),
+    order(plus._id, { pickupAt: new Date(Date.now() - 40 * day), createdAt: new Date(Date.now() - 41 * day), pickupCode: '111111', status: 'cancelled' }),
+    order(plus._id, { partner: new mongoose.Types.ObjectId(), listing: new mongoose.Types.ObjectId(), pickupAt: new Date(Date.now() - day), pickupCode: '333333', status: 'noShow' }),
+    order(plus._id, { pickupAt: new Date(Date.now() - 10 * 60000), pickupCode: '777777', status: 'confirmed' }),  // inside its pickup slot now
+    order(plus._id, { pickupAt: new Date(Date.now() + 5 * 3600000), pickupCode: '555555', status: 'cancelled' }),  // future but cancelled
+    order(free._id, { pickupAt: new Date(Date.now() + 3600000), pickupCode: '999999', status: 'active' }),
+  ])
+  await Voucher.create({ customer: plus._id, code: 'SB-TEST-20', pointsSpent: 100, amount: 20, takaPer100Points: 20 })
+
   const url = 'http://127.0.0.1:' + server.address().port + '/api/customer/foodbot'
   const ask = async (user, body) => {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + signToken(user) }, body: JSON.stringify(body) })
@@ -105,6 +136,37 @@ test('FoodBot: Plus only, validated, perishable reminder added by the server', {
   assert.equal(requests[0].body.messages[0].role, 'system')
   assert.match(requests[0].body.messages[0].content, /step-by-step/)
   assert.equal(requests[0].body.messages[1].content, 'How long can I keep leftover biryani?')
+
+  // The system message carries the asking customer's live account and orders, and nothing else.
+  const system = requests[0].body.messages[0].content
+  assert.match(system, /Rice House/)
+  assert.match(system, /Dhanmondi/)
+  assert.match(system, /482913/)
+  assert.match(system, /Chicken Biryani Box × 2/)
+  assert.match(system, /Mango Lassi × 1/)
+  assert.match(system, /confirmed/i)
+  assert.match(system, /picked up/)             // completed 10 days ago is listed...
+  assert.doesNotMatch(system, /222222/)         // ...without its pickup code, which is only for orders still to collect
+  assert.match(system, /\d{1,2}:\d{2} [ap]m/i)   // times say am or pm
+  assert.match(system, /missed \(no-show\)/)      // deleted shop and listing still render
+  assert.match(system, /Reward points: 120/)
+  assert.match(system, /SB-TEST-20/)
+  assert.match(system, /does not deliver/i)
+  assert.doesNotMatch(system, /999999/)         // another customer's order
+  assert.doesNotMatch(system, /111111/)         // older than 30 days
+  assert.doesNotMatch(system, /plus@example\.org/)
+  assert.equal(requests[0].body.messages.length, 2)
+  // Everything still to collect is listed together, even once its slot has started; cancelled orders are not.
+  const toCollect = system.slice(system.indexOf('Pickups still to collect:'), system.indexOf('Recent orders'))
+  assert.match(toCollect, /482913/)
+  assert.match(toCollect, /777777/)
+  assert.doesNotMatch(toCollect, /cancelled/)
+  assert.match(system, /up to 1 hour before the pickup/i)   // matches the server's cancel cutoff
+
+  // A customer with no orders is told so plainly, so the model has nothing to invent from.
+  nextReply = 'You have no orders yet.'
+  assert.equal((await ask(fresh, question('When is my next pickup?'))).status, 200)
+  assert.match(requests.at(-1).body.messages[0].content, /No orders in the last 30 days\./)
 
   // When the model includes the reminder itself, it isn't shown twice.
   nextReply = '1. Store it in an airtight box.\n\n' + SAFETY_REMINDER

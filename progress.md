@@ -53,6 +53,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | AD | Customer location marker | Red map pin with adjacent "You" label, above partner pins | ✅ Confirmed 2026-12-16; `location-red` token is map-only |
 | AE | M3.4 fraud thresholds | 3 no-shows or 5 cancellations in 30 days, admin-editable | ✅ Agreed 2026-12-16; events an admin already reviewed (dismissed or blocked flag) don't count again; only customers are flagged automatically, admin can block any non-admin account |
 | AF | M3.7 FoodBot provider and history | OpenAI; conversation kept in the page only | ✅ OpenAI chosen by the user 2026-12-16 (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-5.4`, changed from `gpt-4o-mini` on 2026-12-16 at the user's choice; covered by OpenAI's free daily tokens with data sharing on); page-only history (default, not discussed) |
+| AG | M3.7 FoodBot scope | Food safety and leftovers only | ✅ Changed 2026-12-17 at the user's request: FoodBot is the customer's support desk (their own orders, pickups and account, how SaveBite works, food safety). The server sends a live summary of the asking customer with each question (approach A, not tool calling), read-only (names the page for changes), pickup codes included because this is coursework with demo accounts |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
@@ -83,10 +84,32 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page; blocking a customer cancels their upcoming reservations (food back on sale, slot place and voucher returned; not counted as their cancellations) |
 | M3.5 | Notifications & Email Reminders | 🔄 | Built by Shohom (PR #10 and follow-ups): customer bell with in-app notifications (reservation placed with pickup code, confirmed, picked up, rejected, cancelled, pickup reminder), simulated email inbox, pickup reminder email (SMTP or simulated). Missing vs requirement: emails use SMTP, not the Gmail API; no partner new-reservation alert; reminder goes 1 h before pickup start, not 30 min before the window closes; no cancellation or partner-application-result email. No automated tests |
 | M3.6 | Food Quality Report & Disputes | 🔄 | Built by Labiba (PR #11): customer report within 24 h of pickup with problem type, photo and description; partner reply; admin decision (refund, warning, reject) with manual-refund record; 3 upheld reports in 30 days suspend new listings until an admin lifts it (Suspended businesses page). Rules tests (6) and the database-backed API test pass; not browser-checked |
-| M3.7 | AI Assistant (FoodBot) | ✅ | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, `gpt-5.4` with low reasoning effort, 20 questions / 10 min per customer); server adds the perishable safety reminder when the question mentions one; `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked with the real OpenAI API on 2026-12-16 |
+| M3.7 | AI Assistant (FoodBot) | ✅ | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, `gpt-5.4` with low reasoning effort, 20 questions / 10 min per customer). Support desk since 2026-12-17: each question carries a live summary of the asking customer (`services/foodbotContext.js`: plan, points, vouchers, email-reminder setting, upcoming and last-30-day orders with shop, items, pickup time, status, total, savings, and the pickup code while still to collect) and a SaveBite help sheet; answers about their orders and account, how SaveBite works and food safety; read-only; declines other topics. Server adds the perishable safety reminder. `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked with the real OpenAI API |
 | M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
 
 ## Log
+- 2026-12-17 — M3.7 FoodBot turned into a support desk (✅ locally, live check pending), at the user's request
+  (decision AG; design `docs/superpowers/specs/2026-12-17-foodbot-support-desk-design.md`, plan
+  `docs/superpowers/plans/2026-12-17-foodbot-support-desk.md`):
+  - New `server/src/services/foodbotContext.js` (`buildCustomerContext`), new FoodBot instructions with a SaveBite help
+    sheet in `services/foodbot.js`, controller passes the summary; new intro, greeting and example questions on
+    `client/src/pages/customer/FoodBot.jsx`.
+  - Tests: `test/foodbotApi.test.js` now checks the summary has the asking customer's upcoming and recent orders
+    (multi-item, deleted shop / listing), points, voucher, "does not deliver", am/pm times, the code only for orders still
+    to collect, and leaves out another customer's order, orders older than 30 days and the email; a customer with no
+    orders gets "No orders."; existing Plus-only, validation and safety-reminder checks kept. Seen failing first, then
+    passing. Full suite with every database test: 107/107. Client lint (3 old warnings) and build pass.
+  - Real OpenAI run in the browser locally as the seeded Plus customer with a fresh reservation: next pickup, pickup
+    code, reward points and voucher, how to cancel, "Can you deliver it?" (no, pickup only), leftover biryani (safety
+    reminder shown) and an off-topic football question (declined) all answered correctly from the live data. That run
+    led to two fixes: times now say am / pm, and codes are only given for orders still to collect.
+  - A fresh reviewer then found three issues, each fixed with a test that failed first: the help sheet now says orders
+    can be cancelled up to 1 hour before pickup (as the server enforces); orders whose pickup slot has started are still
+    listed under "Pickups still to collect"; and a customer with only older orders gets "No orders in the last 30
+    days." Suite 107/107 after the fixes. Left as is (minor): shop and item names written by partners go into the
+    instructions unchanged, the summary has no cap on order count, and very old orders without a saved total show
+    unit price × quantity.
+  - Not done yet: check on the live site after it's pushed and redeployed.
 - 2026-12-16 — Live test on the deployed site (Vercel + Railway + Atlas), all passing. Test accounts were kept for the
   demo (not removed): one partner ("Test Bakery Dhanmondi", approved, with a bread and a biryani listing), one Free
   customer and one Plus customer (Plus set in the database until 2027-01-15, because bKash sandbox keys aren't set).

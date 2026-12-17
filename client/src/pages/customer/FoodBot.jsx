@@ -1,4 +1,4 @@
-// M3.7 FoodBot: food-safety and leftover questions, for Plus members.
+// M3.7 FoodBot: support desk for Plus members (their pickups, orders and account, how SaveBite works, food safety).
 // The conversation lives in this page only and is sent with each question.
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,9 +8,10 @@ import { Alert, Button, Card, Field, Spinner } from '../../components/ui'
 import { buttonClass } from '../../components/buttonClass'
 
 const EXAMPLES = [
-  'How long can I keep leftover biryani in the fridge?',
+  'When is my next pickup?',
+  'What is my pickup code?',
+  'How many reward points do I have?',
   'How do I reheat chicken curry safely?',
-  'What can I cook with bread, eggs and tomatoes?',
 ]
 
 // design-system/components/ChatMessage
@@ -32,7 +33,7 @@ function UpgradePrompt() {
     <Card className="mt-6 space-y-3">
       <h2 className="text-title">FoodBot is part of Plus:</h2>
       <p className="text-body text-muted">
-        Plus members can ask FoodBot how long food keeps, how to reheat it safely and what to cook with the items in their bag, any time of day.
+        Plus members can ask FoodBot about their pickups and orders, their account and keeping food safe, any time of day.
       </p>
       <Link to="/customer/subscription" className={buttonClass('primary')}>See Plus plans</Link>
     </Card>
@@ -87,14 +88,14 @@ export default function FoodBot() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-heading">FoodBot</h1>
-      <p className="mt-1 text-body text-muted">Ask about storing, reheating or cooking with the food you rescued. Answers come in short steps.</p>
+      <p className="mt-1 text-body text-muted">Ask about your pickups, your account or the food you rescued. Answers come in short steps.</p>
 
       <Card className="mt-6 space-y-5">
         <div role="log" aria-live="polite" aria-label="Conversation with FoodBot" className="space-y-3">
           {messages.length === 0 && (
             <div className="space-y-3">
               <ChatMessage from="assistant" name="FoodBot">
-                Hello {user.name.split(' ')[0]}. Ask me how long food keeps, how to reheat it, or what to cook with your bag.
+                Hello {user.name.split(' ')[0]}. Ask me about your next pickup, your account or how to keep your food.
               </ChatMessage>
               <div className="flex flex-wrap gap-2">
                 {EXAMPLES.map((example) => (

@@ -460,6 +460,14 @@ Built (2026-12-16, decision AF): `POST /api/customer/foodbot` with the OpenAI Ch
 (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-5.4` with low reasoning effort), conversation kept in the page and sent with each question
 (max 20 messages), 20 questions per 10 minutes per customer. The server adds the perishable reminder itself.
 
+Changed 2026-12-17 (decision AG, at the user's request): FoodBot is the customer's support desk. Besides food safety it
+answers about the asking customer's own orders, pickups and account and about how SaveBite works. On each question the
+server builds a live summary of that customer (`services/foodbotContext.js`: plan, reward points, vouchers,
+email-reminder setting, upcoming orders and orders from the last 30 days with shop, items, pickup time, status, total,
+savings and the pickup code while still to collect) and adds it, with a SaveBite help sheet, to the instructions. It is
+read-only (for changes it names the page), says SaveBite does not deliver, and declines unrelated topics. One OpenAI
+call per question; tool calling was considered and not needed.
+
 ### M3.8 — Business Value Tracker (Member 4)
 
 > The system will provide Customers with an analysis of their total orders, spending, money
