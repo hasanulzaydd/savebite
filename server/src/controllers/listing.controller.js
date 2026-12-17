@@ -14,6 +14,7 @@ import { ensurePartnerPickupSlot, getPickupSlotsForListings } from '../services/
 import { packagingFeeFor, totalPackagingFee } from '../utils/packagingFees.js'
 import { HttpError } from '../utils/httpError.js'
 import { createNotification } from '../services/notifications.js'
+import { emailReservationPlaced } from '../services/email.js'
 import { calculateOrderSavings } from '../utils/orderSavings.js'
 import { hasConfiguredOpeningSchedule } from '../utils/openingSchedule.js'
 import { buildAreaFilter, buildListingFilter, slotsForPickupTime, withListingDefaults } from '../utils/listingSearch.js'
@@ -422,6 +423,7 @@ export async function createCartReservation(req, res) {
     userId: req.user._id, title: 'Reservation placed',
     message: `Your request was sent to the shop. Pickup at ${new Date(order.pickupAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })} is awaiting partner confirmation. Pickup code: ${order.pickupCode}.`,
   }).catch((error) => console.error('Could not create reservation notification', error))))
+  emailReservationPlaced(orders.map((order) => order._id))
   res.status(201).json({ orders: orders.map(orderResponse) })
 }
 
@@ -433,5 +435,6 @@ export async function createReservation(req, res) {
     packagingType: req.body.packagingType,
   }])
   await createNotification({ userId: req.user._id, title: 'Reservation placed', message: `Your request was sent to the shop. Pickup at ${new Date(orders[0].pickupAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })} is awaiting partner confirmation. Pickup code: ${orders[0].pickupCode}.` }).catch((error) => console.error('Could not create reservation notification', error))
+  emailReservationPlaced([orders[0]._id])
   res.status(201).json({ order: orderResponse(orders[0]) })
 }

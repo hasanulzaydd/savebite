@@ -7,6 +7,7 @@ import { Voucher } from '../models/Voucher.js'
 import { User } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { flagSummary } from '../services/fraud.js'
+import { emailOrderCancelled } from '../services/email.js'
 
 const USER_FIELDS = 'name email phone role status blockedAt blockReason createdAt'
 
@@ -48,6 +49,7 @@ async function blockUser(user, note, now) {
 async function cancelUpcomingOrders(user, now) {
   if (user.role !== 'customer') return
   const orders = await Order.find({ customer: user._id, status: { $in: ['active', 'confirmed'] }, pickupAt: { $gt: now } })
+  const notify = []
   for (const order of orders) {
     const session = await mongoose.startSession()
     try {
@@ -58,6 +60,7 @@ async function cancelUpcomingOrders(user, now) {
           { session },
         )
         if (!cancelled) return // the partner acted on it in the meantime
+        notify.push(order._id)
         const items = order.items?.length ? order.items : [{ listing: order.listing, quantity: order.quantity }]
         for (const item of items) {
           // Food from a listing that has since been closed or deleted stays off sale.
@@ -89,6 +92,7 @@ async function cancelUpcomingOrders(user, now) {
       await session.endSession()
     }
   }
+  for (const orderId of notify) await emailOrderCancelled(orderId, 'admin')
 }
 
 // GET /api/admin/fraud-flags?status=open — newest first, with a count per status for the tabs

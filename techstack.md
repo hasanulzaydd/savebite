@@ -171,6 +171,7 @@ map point during signup or from their profile.
 | server | `JWT_SECRET` | Secret for signing JWTs |
 | server | `CLIENT_URL` | Allowed CORS origin (the Vercel URL in production) |
 | server | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Admin account created by `npm run seed:admin` |
+| server | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER`, `GMAIL_FROM` (optional) | Gmail API email sending, see `GMAIL_SETUP.md`; SMTP_* is the fallback |
 | server | `OPENAI_API_KEY` | FoodBot (M3.7). Server only, never in the client or git. Without it FoodBot answers "not set up yet" |
 | server | `OPENAI_MODEL` | Optional FoodBot model, default `gpt-5.4` |
 | server | `DEMO_PASSWORD` | Shared password for the demo accounts from `npm run seed:demo` (local / test only) |
