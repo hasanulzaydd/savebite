@@ -88,6 +88,14 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
 
 ## Log
+- 2026-12-17 — M3.5 Gmail API switched on for the live API and checked live. The four `GMAIL_*` values from Shohom
+  were added to Railway (service `api`) and to the local git-ignored `server/.env`; Google's token endpoint accepted them
+  with the `gmail.send` scope. On https://savebite-omega.vercel.app's API, the Free test customer reserved 1 × Iced Latte
+  from Lakeside Corner Cafe and cancelled it: the reservation confirmation and the cancellation email were recorded as
+  `delivery: sent` from `SaveBite <shohom.karmaker@g.bracu.ac.bd>` (Gmail API accepted them), and the cafe's bell showed
+  "New reservation". Not checked: arrival in a real inbox (the test accounts' addresses are made up, so Gmail will
+  bounce those messages to the sender), and the 30-minute reminder email. If the Google app is still in Testing mode,
+  the refresh token stops working 7 days after it was issued and emails fall back to the simulated inbox.
 - 2026-12-17 — M3.5 email delivery moved to the Gmail API and the missing emails added, at the user's request ("email API is not implemented"):
   - New `server/src/services/mailer.js`: `sendMail()` picks Gmail API (`GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN/SENDER`, access token cached, one retry on 401, no new dependency: `fetch` + nodemailer's MIME composer), else SMTP, else simulated.
   - `services/email.js` rewritten: builders and senders for reservation confirmation, partner new-reservation alert, cancellation notices, partner application result; subscription receipt now uses the mailer (and an HTML version). Senders never throw, so a failed email cannot undo a reservation.
