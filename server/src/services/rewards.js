@@ -1,3 +1,6 @@
+//Rewards points BE (SK)
+
+
 import { Order } from '../models/Order.js'
 import { RewardTransaction } from '../models/RewardTransaction.js'
 import { User } from '../models/User.js'

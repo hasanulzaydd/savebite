@@ -1,4 +1,5 @@
 //order History BE (SK)
+//Rewards points BE (SK)
 
 import mongoose from 'mongoose'
 import { randomBytes } from 'node:crypto'

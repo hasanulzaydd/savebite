@@ -1,3 +1,6 @@
+//Rewards points BE (SK)
+
+
 import mongoose from 'mongoose'
 import { partnerAnalytics } from '../services/analytics.js'
 import { guardListingCreation } from '../services/qualityReports.js'
