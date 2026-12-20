@@ -1,3 +1,4 @@
+//Search and Filter FE (SK)
 import { Button, Chip, Field, SearchField } from './ui'
 import { DIET_TYPES, LISTING_CATEGORIES, PICKUP_TIMES, activeFilterCount, priceRangeError } from '../lib/listingOptions'
 
@@ -6,6 +7,7 @@ export default function ListingFilters({ filters, areas = [], onChange, onClear,
   const activeCount = activeFilterCount(filters) + Number(nearbyActive)
   const priceError = priceRangeError(filters)
   const set = (name) => (event) => onChange({ [name]: event.target.value })
+
 
   return (
     <section aria-label="Search filters" className="space-y-4">

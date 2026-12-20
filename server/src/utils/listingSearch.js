@@ -1,3 +1,5 @@
+//Search and Filter BE (SK)
+
 // Pure helpers for the customer search page (M1.2). No database access, so they are easy to test.
 import { EARLY_ACCESS_MS } from '../services/subscription.js'
 

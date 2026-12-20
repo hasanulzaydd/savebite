@@ -1,3 +1,6 @@
+//Search and Filter FE (SK)
+
+
 // Food categories, diet types and pickup-time presets for M1.2 (search & filter).
 // Keep the values in sync with server/src/models/Listing.js and server/src/utils/listingSearch.js.
 
