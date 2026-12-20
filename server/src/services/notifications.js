@@ -69,7 +69,12 @@ export async function sendDuePickupReminders(now = new Date()) {
       emailStatus = await sendPickupReminderEmail({ user: order.customer, order, shopName: order.partner?.businessName || 'SaveBite partner', itemNames, windowEnd })
     } catch (error) {
       console.error(`Pickup reminder email failed for order ${order._id}:`, error.message)
+      // Keep failed deliveries eligible for retry on the next worker tick.
+      order.reminderSentAt = null
     }
+    // `order` was loaded before the atomic claim, so persist the claimed time
+    // here on success instead of accidentally overwriting it with the old null.
+    if (emailStatus !== 'failed') order.reminderSentAt = now
     order.reminderEmailStatus = emailStatus
     await order.save()
     await createNotification({
