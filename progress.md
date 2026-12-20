@@ -46,7 +46,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | W | Pickup schedule change scope | Partner-managed opening hours; migrate unreserved listings | ✅ Open/close times and closed weekdays; regenerate active unreserved listings; preserve reserved schedules |
 | X | M3.3 20-point bonus frequency | Repeat per group of three | ✅ At most once per rolling 7-day period, with at least three completed pickups in that period |
 | Y | Packaging fee and shop detail behavior | One partner-set fee per selected cart line; shop page filters to its active listings | ✅ Confirmed 2026-12-15 |
-| Z | M3.1 map scope, locations, roles and data source | Customer map on home; every approved partner even with zero listings; English-first Liberty labels; compact name-only pins open shop previews; partner selects own point; admin sees all statuses | ✅ Updated 2026-12-16 |
+| Z | M3.1 map scope, locations, roles and data source | Customer map on home; every approved partner even with zero listings; English labels; compact name-only pins open shop previews; partner selects own point; admin sees all statuses | ✅ Updated 2026-12-16; provider changed to Google Maps on 2026-12-20 |
 | AA | M1.2 nearby search radius and origin | Radius presets with customer-selected location | ✅ Confirmed 2026-12-16: 1, 5, 10, 20 km; browser location or a map-picked point |
 | AB | Partner address and map point | Required address and manually selected map point at registration; legacy approved partners complete profile; demo pins are illustrative | ✅ Confirmed 2026-12-16: use manual map selection, not address geocoding |
 | AC | Customer partner pin appearance | Compact icon plus partner name; no listing or pickup details | ✅ Confirmed 2026-12-16 |
@@ -54,6 +54,8 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | AE | M3.4 fraud thresholds | 3 no-shows or 5 cancellations in 30 days, admin-editable | ✅ Agreed 2026-12-16; events an admin already reviewed (dismissed or blocked flag) don't count again; only customers are flagged automatically, admin can block any non-admin account |
 | AF | M3.7 FoodBot provider and history | OpenAI; conversation kept in the page only | ✅ OpenAI chosen by the user 2026-12-16 (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-5.4`, changed from `gpt-4o-mini` on 2026-12-16 at the user's choice; covered by OpenAI's free daily tokens with data sharing on); page-only history (default, not discussed) |
 | AG | M3.7 FoodBot scope | Food safety and leftovers only | ✅ Changed 2026-12-17 at the user's request: FoodBot is the customer's support desk (their own orders, pickups and account, how SaveBite works, food safety). The server sends a live summary of the asking customer with each question (approach A, not tool calling), read-only (names the page for changes), pickup codes included because this is coursework with demo accounts |
+| AH | M3.1 map provider | OpenFreeMap + MapLibre, keyless | ✅ Changed 2026-12-20 at the user's request to Google Maps JavaScript API; browser key via `VITE_GOOGLE_MAPS_API_KEY`, HTTP-referrer restricted; manual pins mean no Places or Geocoding API |
+| AI | M3.9 chat delivery and roles | — | ✅ Confirmed 2026-12-20: customer ↔ approved partner, admin to either role as SaveBite; MongoDB text messages with 4-second polling |
 
 ## Common workflows
 | # | Milestone | Status | Notes |
@@ -78,7 +80,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M2.2 | Subscription & Payment | 🔄 | Built by Labiba (PR #7, bKash Sandbox in PR #12): Free/Plus plans at the admin prices, bKash Sandbox checkout and callback, Plus activation with expiry, payment history, subscription receipt email, Free-user service fee on orders, Plus 15-minute early access. Unit tests pass (bKash 9, subscription 18); bKash Sandbox checkout not run (needs sandbox credentials) and not browser-checked |
 | M2.3 | Order History & Cancellation | 🔄 | Status tabs, transactional cancel (active or confirmed, up to 1 h before pickup, restores stock and slot place once, stores `cancelledAt`) and same-shop Reorder are coded; needs a run against a MongoDB replica set before ✅ |
 | M2.4 | Customer Profile & Dietary Preferences | ✅ | Profile page (name, phone, area, password, dietary needs, allergies); listings have allergens + halal; match tag and allergen warning with confirm tick |
-| M3.1 | Nearby Partner Map | 🔄 | Customer map includes every approved partner with a saved point and compact name-only pins; customer location uses the red pin and adjacent "You" label; new partners must choose one at signup, legacy approved partners are prompted to complete profile; all 9 approved demo partners now have saved test pins |
+| M3.1 | Nearby Partner Map | 🔄 | Google Maps JavaScript API on customer, partner, admin, and nearby-search maps; retains saved locations and named pins; key setup and live map rendering still need verification |
 | M3.2 | Review & Rating | 🔄 | Reviews page owns submission and history; demo seeder adds eligible completed-but-unrated pickups across additional partners; review form visibility checked |
 | M3.3 | Reward Points | 🔄 | Plus pickup points and rolling-window bonus, points ledger, admin-rate vouchers, customer rewards page, cart redemption, voucher restoration, and seeded Plus demo account; awaiting live DB/browser verification |
 | M3.4 | Fraud Detection & Account Blocking | ✅ | `FraudFlag` model; customer flagged at 3 no-shows or 5 cancellations in 30 days (admin-editable limits in Settings), checked after each no-show / cancel; admins notified in the bell (now shown for admins too); `/admin/fraud` review page with block / dismiss (reason required), Blocked accounts tab with unblock; partners can be blocked from their application page; blocking a customer cancels their upcoming reservations (food back on sale, slot place and voucher returned; not counted as their cancellations) |
@@ -86,8 +88,18 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.6 | Food Quality Report & Disputes | 🔄 | Built by Labiba (PR #11): customer report within 24 h of pickup with problem type, photo and description; partner reply; admin decision (refund, warning, reject) with manual-refund record; 3 upheld reports in 30 days suspend new listings until an admin lifts it (Suspended businesses page). Rules tests (6) and the database-backed API test pass; not browser-checked |
 | M3.7 | AI Assistant (FoodBot) | ✅ | `POST /api/customer/foodbot` (Plus only, OpenAI key server-side, `gpt-5.4` with low reasoning effort, 20 questions / 10 min per customer). Support desk since 2026-12-17: each question carries a live summary of the asking customer (`services/foodbotContext.js`: plan, points, vouchers, email-reminder setting, upcoming and last-30-day orders with shop, items, pickup time, status, total, savings, and the pickup code while still to collect) and a SaveBite help sheet; answers about their orders and account, how SaveBite works and food safety; read-only; declines other topics. Server adds the perishable safety reminder. `/customer/foodbot` chat page, upgrade prompt for Free users; conversation kept in the page only. Checked with the real OpenAI API |
 | M3.8 | Business Value Tracker | 🔄 | Built by Labiba (PR #13): customer My Impact (orders, spending, savings, meals rescued, reward points), partner analytics with expenses, net profit and monthly/yearly trend, admin Business Analytics (per-business, platform revenue from service fees and subscriptions, operating expenses, profit). Expense (6), financial rules (13) and the database-backed tracker API test pass; not browser-checked |
+| M3.9 | Role-based Chat | 🔄 | MongoDB message persistence, contact search, recent conversations, polling-based threads, role checks and SaveBite admin display; authenticated database/browser verification pending |
 
 ## Log
+- 2026-12-20 — In progress: replaced MapLibre/OpenFreeMap with Google Maps JavaScript API in
+  customer, partner, admin, and nearby-search maps; moved directions links to Google Maps. Added
+  searchable role-based chat, MongoDB message routes/model, polling, and SaveBite as the admin
+  sender. Updated design-system, plan, and setup docs. The key stays out of Git; use a restricted
+  `VITE_GOOGLE_MAPS_API_KEY` in local/deployment environment settings. Verification: client lint
+  and production build pass; 4 client tests pass; 116 server tests pass and 4 database-backed tests
+  are skipped because no local MongoDB replica set is configured; changed chat files pass syntax
+  checks. Not verified: live map rendering with a restricted key, MongoDB chat persistence, or
+  authenticated browser flows. M3.1 and M3.9 remain 🔄.
 - 2026-12-17 — M3.5 Gmail API switched on for the live API and checked live. The four `GMAIL_*` values from Shohom
   were added to Railway (service `api`) and to the local git-ignored `server/.env`; Google's token endpoint accepted them
   with the `gmail.send` scope. On https://savebite-omega.vercel.app's API, the Free test customer reserved 1 × Iced Latte

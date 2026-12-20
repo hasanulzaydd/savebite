@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button } from './ui'
 import { api } from '../lib/api'
-import { createLocationMarkerElement, createOpenFreeMap } from '../lib/openFreeMap'
+import {
+  createGoogleMap,
+  createGoogleMarker,
+  listenForGoogleMapsAuthErrors,
+  removeGoogleMarker,
+} from '../lib/googleMaps'
+import { createLocationMarkerElement } from '../lib/mapMarkers'
 
 const DEFAULT_CENTER = { lat: 23.8103, lng: 90.4125 }
 
@@ -15,7 +21,8 @@ export default function PartnerLocationPicker({ partner, onSaved, location, onLo
   const mapElementRef = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
-  const markerClassRef = useRef(null)
+  const mapClickListenerRef = useRef(null)
+  const googleMapsRef = useRef(null)
   const saveCallbackRef = useRef(onSaved)
   const locationChangeCallbackRef = useRef(onLocationChange)
   const savedLocation = partner?.location
@@ -30,17 +37,19 @@ export default function PartnerLocationPicker({ partner, onSaved, location, onLo
 
   function setMarker(location, detail) {
     const map = mapRef.current
-    const MarkerClass = markerClassRef.current
-    if (!map || !MarkerClass) return
-    markerRef.current?.remove()
-    markerRef.current = new MarkerClass({
-      element: createLocationMarkerElement({
+    const maps = googleMapsRef.current
+    if (!map || !maps) return
+    removeGoogleMarker(markerRef.current)
+    markerRef.current = createGoogleMarker(maps, map, location, {
+      title: detail,
+      content: createLocationMarkerElement({
         name: 'Shop location',
         detail,
         iconName: 'store',
         variant: 'location',
       }),
-    }).setLngLat([location.lng, location.lat]).addTo(map)
+    })
+    map.panTo(location)
   }
 
   useEffect(() => {
@@ -57,24 +66,24 @@ export default function PartnerLocationPicker({ partner, onSaved, location, onLo
       : DEFAULT_CENTER
     let active = true
     let map
+    const stopListeningForAuthErrors = listenForGoogleMapsAuthErrors(() => {
+      if (active) setMapError('Google Maps rejected the API key. Check its restrictions and enabled APIs.')
+    })
 
     async function initializeMap() {
       try {
-        const mapModules = await createOpenFreeMap(mapElementRef.current, center, savedLocation ? 15 : 12)
+        const mapModules = await createGoogleMap(mapElementRef.current, center, savedLocation ? 15 : 12)
         if (!active) {
-          mapModules.map.remove()
           return
         }
         map = mapModules.map
         mapRef.current = map
-        markerClassRef.current = mapModules.Marker
+        googleMapsRef.current = mapModules.maps
         if (savedLocation) setMarker(savedLocation, 'Saved point')
-        map.once('load', () => {
-          if (active) setLoadedMapFor({ savedLocation })
-        })
+        setLoadedMapFor({ savedLocation })
 
-        map.on('click', (event) => {
-          const location = { lat: event.lngLat.lat, lng: event.lngLat.lng }
+        mapClickListenerRef.current = map.addListener('click', (event) => {
+          const location = { lat: event.latLng.lat(), lng: event.latLng.lng() }
           setSelectionError('')
           setLocationError('')
           setMarker(location, 'Selected point')
@@ -89,13 +98,13 @@ export default function PartnerLocationPicker({ partner, onSaved, location, onLo
 
     return () => {
       active = false
-      markerRef.current?.remove()
+      mapClickListenerRef.current?.remove()
+      mapClickListenerRef.current = null
+      removeGoogleMarker(markerRef.current)
       markerRef.current = null
-      map?.remove()
-      if (mapRef.current === map) {
-        mapRef.current = null
-        markerClassRef.current = null
-      }
+      if (mapRef.current === map) mapRef.current = null
+      googleMapsRef.current = null
+      stopListeningForAuthErrors()
     }
   }, [savedLocation, selectLocation])
 
@@ -152,7 +161,8 @@ export default function PartnerLocationPicker({ partner, onSaved, location, onLo
                 setMapError('The map is not ready. Refresh the page and try again.')
                 return
               }
-              map.easeTo({ center: [location.lng, location.lat], zoom: 16 })
+              map.setCenter(location)
+              map.setZoom(16)
               setMarker(location, 'Selected point')
               selectLocation(location)
               setLocationError('')

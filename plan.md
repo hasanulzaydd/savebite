@@ -22,7 +22,7 @@ Keep this file up to date when a decision or design changes.
 | M2.2 | 2 | Subscription & Payment (bKash) | Common 1 |
 | M2.3 | 3 | Order History & Cancellation | Orders |
 | M2.4 | 4 | Customer Profile & Dietary Preferences | Common 1 |
-| M3.1 | 1 | Nearby Partner Map (OpenFreeMap + MapLibre) | Partner profile with location |
+| M3.1 | 1 | Nearby Partner Map (Google Maps JavaScript API) | Partner profile with location |
 | M3.2 | 1 | Review & Rating | Orders |
 | M3.3 | 2 | Reward Points | Orders, Subscription |
 | M3.4 | 2 | Fraud Detection & Account Blocking | `status` field on User |
@@ -30,6 +30,7 @@ Keep this file up to date when a decision or design changes.
 | M3.6 | 3 | Food Quality Report & Disputes | Orders |
 | M3.7 | 4 | FoodBot (OpenAI) | Subscription |
 | M3.8 | 4 | Business Value Tracker | Orders |
+| M3.9 | 4 | Role-based Chat | Customer, partner, admin accounts |
 
 Members (Group 05, lab section 11): 1 Rifat Tasnim Momo (23301125), 2 Shohom Karmaker
 (23101514), 3 Labiba Tashfia (23301228), 4 Sayed Hasanul Zayed (22101476).
@@ -56,7 +57,7 @@ with a unique code, and see the impact of the meals they rescued. Advanced featu
 food-safety AI assistant, a reward scheme, secure payment and email notifications.
 
 External APIs: OpenAI (FoodBot), Gmail API (notifications and reminders), bKash
-(subscription payments), OpenStreetMap data through OpenFreeMap and MapLibre (nearby locations).
+(subscription payments), Google Maps JavaScript API (nearby locations).
 
 ### Roles
 
@@ -298,7 +299,7 @@ Decisions confirmed 2026-12-09:
 ### M3.1 — Nearby Partner Map (Member 1)
 
 > The customer home map shows every approved partner with a saved map point, including partners
-> without currently reservable listings, using OpenFreeMap Liberty and MapLibre. Each compact map
+> without currently reservable listings, using the Google Maps JavaScript API. Each compact map
 > pin shows a small business-type icon and partner name only. Tapping a pin opens that partner's shop
 > preview. A "Search food" link opens the existing filtered search page.
 
@@ -308,12 +309,12 @@ Rules:
 - Pin: small business-type icon and partner name only. Do not show listing counts or pickup deadlines.
 - Tap a pin → that partner's shop preview, which shows only its currently available listings.
 - "Search food" links to `/customer/search`; do not open a second set of map search controls.
-- The shop preview offers OpenStreetMap directions when the customer's location is known, or opens
+- The shop preview offers Google Maps directions when the customer's location is known, or opens
   the partner's map point when it is not.
 - Fit all saved partner map points and the customer's location when available.
-- Prefer English and Latin-script map labels, falling back to the local-script name when needed.
+- Load Google Maps in English.
 - Warn about approved partners with no saved map point.
-- Use the same English-first OpenFreeMap Liberty basemap on the customer, partner, and admin maps.
+- Use the same Google basemap on customer, partner, and admin maps.
 
 Partners store a manually selected latitude/longitude point in `Partner.location`; no external
 geocoder receives partner addresses. New and existing partners set their map point from their own
@@ -326,13 +327,13 @@ The map uses `GET /api/listings/nearby` to return all approved partners and summ
 Nearby search uses `GET /api/listings` with validated coordinates and a radius, filtering partners
 before the standard 100-listing cap is applied.
 
-Decision confirmed 2026-12-15: because the user does not want a billing account, use OpenFreeMap
-with MapLibre and OpenStreetMap data instead of Google Maps. No API key, account, or geocoding
-service is required. Customers can use browser GPS; show every approved partner regardless of
-distance, including partners with no currently reservable food, and fit the map to all saved partner
-locations. The location is used for directions and stays in client navigation state. Search filters
-remain on the existing Search Food page. Prefer English/Latin labels with a local-script fallback,
-and keep visible OpenFreeMap, OpenMapTiles, and OSM attribution.
+The 2026-12-15 OpenFreeMap decision was superseded on 2026-12-20 at the user's request. Use Google
+Maps JavaScript API with a browser key from `VITE_GOOGLE_MAPS_API_KEY`, restricted to approved HTTP
+referrers. Partner points are selected manually, so Places and Geocoding APIs are not required.
+Customers can use browser GPS; show every approved partner regardless of distance, including
+partners with no currently reservable food, and fit the map to all saved partner locations. The
+location is used for directions and stays in client navigation state. Search filters remain on the
+existing Search Food page. Load Maps in English.
 
 Decision confirmed 2026-12-15: show named map markers with a utensils icon for restaurants, a bag
 icon for supershops, and the store icon for other partner types. Use only Pastel Clinic tokens for
@@ -348,8 +349,7 @@ dashboard or Business profile; saving it changes the map pin, not the written ad
 status. `PUT /api/partner/location` is restricted to the authenticated partner's own application.
 Admins can view every partner application and saved map point across approved, pending, and
 rejected statuses. The admin map API is admin-protected. No address backfill is performed; partners
-without a point choose it from their profile. All customer, partner, and admin maps use the
-English/Latin-label OpenFreeMap style.
+without a point choose it from their profile. All customer, partner, and admin maps use Google Maps.
 
 ### M3.2 — Review and Rating System (Member 1)
 
@@ -489,6 +489,22 @@ Rules:
 Open questions: where partner "expenses" and platform "operating expenses" come from (entered
 by hand?); where the CO₂ emission factor (M1.4) is shown, probably as the customer's impact
 figure here.
+
+### M3.9 — Role-based Chat (Member 4)
+
+Customers and approved food partners can search for the opposite role and exchange text messages.
+Admins can contact customers and partners; recipients see the sender as **SaveBite**.
+
+Rules:
+- Persist messages in MongoDB and refresh the open conversation every 4 seconds.
+- Customers can start conversations with approved partners; approved partners can start them with
+  customers. Admins can contact active customers and partners across application statuses.
+- Limit message bodies to 2,000 characters; reject self-messaging and messages to blocked accounts.
+- Show contact search, recent conversations, sender name, and sent time. No attachments or media.
+- Display admin authors as "SaveBite", never "Admin".
+
+Decision confirmed 2026-12-20: use periodic polling rather than WebSockets. Customers and partners
+can each initiate conversations with the other role; admins may message either role as SaveBite.
 
 ---
 

@@ -16,7 +16,7 @@
 
 **client/** (Vite + React)
 - `react`, `react-dom`, `react-router-dom`
-- `maplibre-gl` (customer, partner and admin map display)
+- Google Maps JavaScript API (customer, partner and admin map display; key via client environment)
 - `tailwindcss`, `@tailwindcss/vite` (Tailwind v4, wired through the Vite plugin)
 
 **server/** (Node.js + Express)
@@ -176,11 +176,14 @@ map point during signup or from their profile.
 | server | `OPENAI_MODEL` | Optional FoodBot model, default `gpt-5.4` |
 | server | `DEMO_PASSWORD` | Shared password for the demo accounts from `npm run seed:demo` (local / test only) |
 | client | `VITE_API_URL` | Base URL of the backend API |
+| client | `VITE_GOOGLE_MAPS_API_KEY` | Browser key for the Google Maps JavaScript API; restrict by HTTP referrer |
 
-All maps use OpenFreeMap's OpenStreetMap-based Positron style through MapLibre, with
-English/Latin-script labels and no API key or billing account. Partners save their map point by
-selecting it directly; customer/admin maps use those saved coordinates. OpenFreeMap is a public
-service without a production SLA; use an appropriate provider for sustained production traffic.
+Customer, partner, admin, and nearby-search maps use the Google Maps JavaScript API. Put the key in
+`client/.env` for local development and the client deployment environment for production; do not
+commit it. Restrict it to the app's HTTP referrers and enable Maps JavaScript API. Partners select
+map points directly, so Places and Geocoding APIs are not required. The maps use Google's demo map
+ID for advanced markers; configure a production map ID before public deployment if required by the
+Google Maps project settings.
 
 ## Deployment notes
 

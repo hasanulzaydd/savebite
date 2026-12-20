@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import 'maplibre-gl/dist/maplibre-gl.css'
 import { Alert } from '../../components/ui'
 import NearbyMapView from '../../components/NearbyMap'
 import { api } from '../../lib/api'
 import {
   createCustomerMarkerElement,
-  createOpenFreeMap,
   createPartnerMarkerElement,
-} from '../../lib/openFreeMap'
+} from '../../lib/mapMarkers'
+import {
+  createGoogleMap,
+  createGoogleMarker,
+  listenForGoogleMapsAuthErrors,
+  removeGoogleMarker,
+} from '../../lib/googleMaps'
 import { groupNearbyPartners } from '../../lib/nearbyPartners'
 
 const DEFAULT_CENTER = { lat: 23.8103, lng: 90.4125 }
@@ -33,7 +37,7 @@ export default function CustomerNearbyMap({ embedded = false }) {
   ))
   const [mapError, setMapError] = useState('')
   const [mapReady, setMapReady] = useState(false)
-  const [mapLibrary, setMapLibrary] = useState(null)
+  const [googleMaps, setGoogleMaps] = useState(null)
   const mapElementRef = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef(new Map())
@@ -80,26 +84,17 @@ export default function CustomerNearbyMap({ embedded = false }) {
   useEffect(() => {
     let active = true
     let map
-    let loaded = false
-    createOpenFreeMap(mapElementRef.current, DEFAULT_CENTER)
-      .then(({ map: createdMap, Marker }) => {
-        if (!active) {
-          createdMap.remove()
-          return
-        }
-        map = createdMap
+    const stopListeningForAuthErrors = listenForGoogleMapsAuthErrors(() => {
+      if (active) setMapError('Google Maps rejected the API key. Check its restrictions and enabled APIs.')
+    })
+    createGoogleMap(mapElementRef.current, DEFAULT_CENTER)
+      .then((created) => {
+        if (!active) return
+        map = created.map
         mapRef.current = map
-        setMapLibrary({ Marker })
-        map.once('load', () => {
-          loaded = true
-          if (active) {
-            setMapError('')
-            setMapReady(true)
-          }
-        })
-        map.on('error', (event) => {
-          if (active && !loaded) setMapError(event.error?.message || 'The map could not be loaded.')
-        })
+        setGoogleMaps(created.maps)
+        setMapError('')
+        setMapReady(true)
       })
       .catch((error) => {
         if (active) setMapError(error.message)
@@ -107,15 +102,16 @@ export default function CustomerNearbyMap({ embedded = false }) {
 
     return () => {
       active = false
-      markersRef.current.forEach((marker) => marker.remove())
+      markersRef.current.forEach(removeGoogleMarker)
       markersRef.current.clear()
-      map?.remove()
+      if (map) window.google?.maps?.event?.clearInstanceListeners(map)
+      stopListeningForAuthErrors()
       mapRef.current = null
     }
   }, [])
 
   useEffect(() => {
-    mapRef.current?.easeTo({ center: [center.lng, center.lat], duration: 300 })
+    mapRef.current?.panTo(center)
   }, [center, mapReady])
 
   const { partners: locatedPartners, unlocatedPartnerCount } = useMemo(
@@ -125,9 +121,9 @@ export default function CustomerNearbyMap({ embedded = false }) {
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !mapReady || !mapLibrary) return undefined
+    if (!map || !mapReady || !googleMaps) return undefined
 
-    markersRef.current.forEach((marker) => marker.remove())
+    markersRef.current.forEach(removeGoogleMarker)
     const markers = new Map()
     locatedPartners.forEach((partner) => {
       const markerElement = createPartnerMarkerElement({
@@ -135,26 +131,24 @@ export default function CustomerNearbyMap({ embedded = false }) {
         businessType: partner.partner.businessType,
       })
       markerElement.title = partner.partner.businessName
-      const marker = new mapLibrary.Marker({
-        element: markerElement,
-        anchor: 'bottom',
-      })
-        .setLngLat([partner.partner.location.lng, partner.partner.location.lat])
-        .addTo(map)
-      markerElement.addEventListener('click', () => {
-        navigate(`/customer/shops/${partner.id}`, {
-          state: userLocation ? { origin: userLocation } : undefined,
-        })
+      const marker = createGoogleMarker(googleMaps, map, partner.partner.location, {
+        content: markerElement,
+        title: partner.partner.businessName,
+        onClick: () => {
+          navigate(`/customer/shops/${partner.id}`, {
+            state: userLocation ? { origin: userLocation } : undefined,
+          })
+        },
       })
       markers.set(partner.id, marker)
     })
 
     if (userLocation) {
-      const marker = new mapLibrary.Marker({
-        element: createCustomerMarkerElement(),
-        anchor: 'bottom',
-      }).setLngLat([userLocation.lng, userLocation.lat]).addTo(map)
-      marker.getElement().style.zIndex = '9999'
+      const marker = createGoogleMarker(googleMaps, map, userLocation, {
+        content: createCustomerMarkerElement(),
+        title: 'You',
+        zIndex: 9999,
+      })
       markers.set('user-location', marker)
     }
     markersRef.current = markers
@@ -169,22 +163,22 @@ export default function CustomerNearbyMap({ embedded = false }) {
       .join('|')
     if (fitSignature && fitSignature !== fittedLocationsRef.current) {
       fittedLocationsRef.current = fitSignature
-      const longitudes = locations.map(({ lng }) => lng)
-      const latitudes = locations.map(({ lat }) => lat)
-      map.fitBounds(
-        [
-          [Math.min(...longitudes), Math.min(...latitudes)],
-          [Math.max(...longitudes), Math.max(...latitudes)],
-        ],
-        { padding: 48, maxZoom: 13, duration: 0 },
-      )
+      const uniqueLocations = new Set(locations.map(({ lat, lng }) => `${lat},${lng}`))
+      if (uniqueLocations.size === 1) {
+        map.setCenter(locations[0])
+        map.setZoom(13)
+      } else {
+        const bounds = new googleMaps.LatLngBounds()
+        locations.forEach((location) => bounds.extend(location))
+        map.fitBounds(bounds, 48)
+      }
     }
 
     return () => {
-      markers.forEach((marker) => marker.remove())
+      markers.forEach(removeGoogleMarker)
       markers.clear()
     }
-  }, [locatedPartners, mapLibrary, mapReady, navigate, userLocation])
+  }, [locatedPartners, googleMaps, mapReady, navigate, userLocation])
 
   return (
     <div className={embedded ? 'space-y-4' : 'mx-auto max-w-7xl space-y-6 px-4 py-8'}>

@@ -18,14 +18,12 @@ with no currently reservable listings. The map has no radius cutoff.
 - Activating a partner pin opens that partner's shop preview, which shows only its currently
   available food. Directions are available from the preview when the customer's location is known;
   otherwise, link to the partner's map point.
-- Prefer English and Latin-script labels, with a local-script fallback if no Latin label exists.
-- Use the same English/Latin-label OpenFreeMap style on the partner location picker and admin
-  partner map.
+- Load Google Maps in English and use the same Google basemap on the partner location picker and
+  admin partner map.
 - Warn when an approved partner has no saved location, and provide an empty state when no approved
   partners exist.
-- Use the OpenFreeMap Liberty style with OpenStreetMap data and keep visible OpenFreeMap,
-  OpenMapTiles, and OpenStreetMap attribution intact. Map tiles are provider-owned content; all
-  SaveBite controls and surrounding surfaces use Pastel Clinic tokens.
+- Keep Google's map attribution intact. Map tiles are provider-owned content; all SaveBite controls
+  and surrounding surfaces use Pastel Clinic tokens.
 
 ## Interaction
 
@@ -35,12 +33,9 @@ with no currently reservable listings. The map has no radius cutoff.
 - Do not show nearby results until a location is selected; explain location permission errors and
   keep map selection available as the fallback.
 - Clicking a partner pin navigates to its shop preview and passes the customer's location only as
-  in-app navigation state for an optional OpenStreetMap directions link.
+  in-app navigation state for optional Google Maps directions.
 - A denied or unavailable location permission does not block the map or partner pin navigation.
-- Directions open OpenStreetMap in a new tab with a safe `rel` value.
-
-OpenFreeMap is a free, keyless map style. Do not send personal/confidential data to public map
-services or assume public tile services have a production SLA.
+- Directions open Google Maps in a new tab with a safe `rel` value.
 
 ## Accessibility
 

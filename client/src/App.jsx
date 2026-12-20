@@ -26,6 +26,7 @@ import ApplicationDetail from './pages/admin/ApplicationDetail'
 import AdminPartnerMap from './pages/admin/PartnerMap'
 import Fraud from './pages/admin/Fraud'
 import FraudDetail from './pages/admin/FraudDetail'
+import Chat from './pages/Chat'
 
 function NotFound() {
   return (
@@ -57,6 +58,7 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AppShell />}>
+            <Route path="/messages" element={<Chat />} />
             <Route element={<ProtectedRoute roles={['customer']} />}>
               <Route path="/customer" element={<CustomerDashboard />} />
               <Route path="/customer/search" element={<CustomerDashboard />} />

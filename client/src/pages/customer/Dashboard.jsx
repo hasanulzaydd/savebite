@@ -31,18 +31,12 @@ function hasMapPoint(location) {
 }
 
 function partnerLocationUrl(destination, origin) {
-  if (hasMapPoint(origin)) {
-    const params = new URLSearchParams({
-      engine: 'fossgis_osrm_car',
-      route: `${origin.lat},${origin.lng};${destination.lat},${destination.lng}`,
-    })
-    return `https://www.openstreetmap.org/directions?${params}`
-  }
   const params = new URLSearchParams({
-    mlat: String(destination.lat),
-    mlon: String(destination.lng),
+    api: '1',
+    destination: `${destination.lat},${destination.lng}`,
   })
-  return `https://www.openstreetmap.org/?${params}#map=16/${destination.lat}/${destination.lng}`
+  if (hasMapPoint(origin)) params.set('origin', `${origin.lat},${origin.lng}`)
+  return `https://www.google.com/maps/dir/?${params}`
 }
 
 function formatPickupTime(value) {
