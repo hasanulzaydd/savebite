@@ -1,3 +1,7 @@
+//Email-bell BE (SK)
+
+
+
 import nodemailer from 'nodemailer'
 import MailComposer from 'nodemailer/lib/mail-composer/index.js'
 

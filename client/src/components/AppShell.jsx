@@ -1,5 +1,8 @@
+//Email-bell FE (SK)
+
 // Page frames from design-system/components/AppShell/README.md:
 // the ink sidebar for signed-in users and a plain top bar for guests.
+
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'

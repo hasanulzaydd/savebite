@@ -1,3 +1,6 @@
+//Email-bell FE (SK)
+
+
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card } from '../../components/ui'
 import Icon from '../../components/Icon'

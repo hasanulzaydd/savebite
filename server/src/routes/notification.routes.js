@@ -1,3 +1,6 @@
+//Email-bell BE (SK)
+
+
 import { Router } from 'express'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { listNotifications, markAllNotificationsRead, markNotificationRead, getEmailReminderPreference, updateEmailReminderPreference, listEmailMessages, createTestEmailPreview } from '../controllers/notification.controller.js'
