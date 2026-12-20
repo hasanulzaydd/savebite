@@ -1,3 +1,6 @@
+//order History BE (SK)
+
+
 // Rules for the customer "Order History & Cancellation" feature (M2.3). Pure functions, no database access.
 
 // A reservation can be cancelled up to one hour before its pickup window starts.
