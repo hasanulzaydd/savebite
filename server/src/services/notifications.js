@@ -1,6 +1,5 @@
 //Email-bell BE (SK)
 
-
 import { EmailMessage } from '../models/EmailMessage.js'
 import { Notification } from '../models/Notification.js'
 import { Order } from '../models/Order.js'
