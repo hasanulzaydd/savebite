@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Chip, Field } from './ui'
-import { createLocationMarkerElement, createOpenFreeMap } from '../lib/openFreeMap'
+import {
+  createGoogleMap,
+  createGoogleMarker,
+  listenForGoogleMapsAuthErrors,
+  removeGoogleMarker,
+} from '../lib/googleMaps'
+import { createLocationMarkerElement } from '../lib/mapMarkers'
 
 const DEFAULT_CENTER = { lat: 23.8103, lng: 90.4125 }
 const RADII_KM = [1, 5, 10, 20]
@@ -27,7 +33,8 @@ export default function NearbySearchFilter({
   const mapElementRef = useRef(null)
   const mapRef = useRef(null)
   const markerRef = useRef(null)
-  const markerClassRef = useRef(null)
+  const mapClickListenerRef = useRef(null)
+  const googleMapsRef = useRef(null)
   const locationRef = useRef(location)
   const onLocationChangeRef = useRef(onLocationChange)
 
@@ -38,18 +45,16 @@ export default function NearbySearchFilter({
 
   const setMarker = useCallback((point) => {
     const map = mapRef.current
-    const MarkerClass = markerClassRef.current
-    if (!map || !MarkerClass) return
-    markerRef.current?.remove()
+    const maps = googleMapsRef.current
+    if (!map || !maps) return
+    removeGoogleMarker(markerRef.current)
     const element = createLocationMarkerElement({
       name: 'Search location',
       detail: 'Selected point',
       iconName: 'user',
       variant: 'location',
     })
-    markerRef.current = new MarkerClass({ element, anchor: 'bottom' })
-      .setLngLat([point.lng, point.lat])
-      .addTo(map)
+    markerRef.current = createGoogleMarker(maps, map, point, { content: element, title: 'Search location' })
   }, [])
 
   useEffect(() => {
@@ -57,32 +62,26 @@ export default function NearbySearchFilter({
 
     let active = true
     let map
+    const stopListeningForAuthErrors = listenForGoogleMapsAuthErrors(() => {
+      if (active) setMapError('Google Maps rejected the API key. Check its restrictions and enabled APIs.')
+    })
 
     async function initializeMap() {
       try {
-        const modules = await createOpenFreeMap(
+        const modules = await createGoogleMap(
           mapElementRef.current,
           locationRef.current || DEFAULT_CENTER,
           locationRef.current ? 14 : 11,
         )
-        if (!active) {
-          modules.map.remove()
-          return
-        }
+        if (!active) return
         map = modules.map
         mapRef.current = map
-        markerClassRef.current = modules.Marker
-        map.once('load', () => {
-          if (!active) return
-          setMapReady(true)
-          if (locationRef.current) setMarker(locationRef.current)
-        })
-        map.on('error', (event) => {
-          if (active) setMapError(event.error?.message || 'The map could not be loaded.')
-        })
-        map.on('click', (event) => {
+        googleMapsRef.current = modules.maps
+        setMapReady(true)
+        if (locationRef.current) setMarker(locationRef.current)
+        mapClickListenerRef.current = map.addListener('click', (event) => {
           onLocationChangeRef.current(
-            { lat: event.lngLat.lat, lng: event.lngLat.lng },
+            { lat: event.latLng.lat(), lng: event.latLng.lng() },
             'map',
           )
           setLocationError('')
@@ -96,19 +95,22 @@ export default function NearbySearchFilter({
 
     return () => {
       active = false
-      markerRef.current?.remove()
+      mapClickListenerRef.current?.remove()
+      mapClickListenerRef.current = null
+      removeGoogleMarker(markerRef.current)
       markerRef.current = null
-      map?.remove()
       if (mapRef.current === map) {
         mapRef.current = null
-        markerClassRef.current = null
       }
+      googleMapsRef.current = null
+      stopListeningForAuthErrors()
     }
   }, [mapOpen, setMarker])
 
   useEffect(() => {
     if (!location || !mapRef.current) return
-    mapRef.current.easeTo({ center: [location.lng, location.lat], zoom: 14, duration: 300 })
+    mapRef.current.panTo(location)
+    mapRef.current.setZoom(14)
     setMarker(location)
   }, [location, setMarker])
 

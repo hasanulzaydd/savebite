@@ -96,13 +96,14 @@ Added for SaveBite (2026-12-02), built only from the tokens and rules above. Gui
 - `ChatMessage` (design-system/components/ChatMessage, added 2026-12-17 for FoodBot): the
   person's message on `ink`, the assistant's on `blue` (sessions and channels), safety notes as a
   `warning` Alert under the answer. Icon `chat` (from the original set) added to the app's icons.
-- `NearbyMap` (design-system/components/NearbyMap): the customer-facing OpenFreeMap map of every
+- `Chat` (design-system/components/Chat): the role-protected inbox uses token-based contact rows,
+  selected conversations, message bubbles, and the existing `Field`, `Button`, and `Alert`.
+- `NearbyMap` (design-system/components/NearbyMap): the customer-facing Google Maps map of every
   approved partner, named restaurant/supershop pins, and a link to the existing Search Food page.
   Partner pins open their shop previews; the customer's red pin has an adjacent "You" label and
-  stays above partner pins. The partner location picker and admin partner map use the same
-  English-first Liberty basemap.
-  Map tiles and required OpenFreeMap/OpenMapTiles/OpenStreetMap attribution remain provider-owned;
-  surrounding controls, markers, cards, and selected rows use tokens.
+  stays above partner pins. The partner location picker and admin partner map use Google Maps too.
+  Map tiles and attribution remain Google-owned; surrounding controls, markers, cards, and selected
+  rows use tokens.
 
 ## Accessibility notes
 

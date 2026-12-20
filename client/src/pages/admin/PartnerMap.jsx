@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, EmptyState } from '../../components/ui'
 import { api } from '../../lib/api'
-import { createLocationMarkerElement, createOpenFreeMap } from '../../lib/openFreeMap'
+import { createLocationMarkerElement } from '../../lib/mapMarkers'
+import {
+  createGoogleMap,
+  createGoogleMarker,
+  listenForGoogleMapsAuthErrors,
+  removeGoogleMarker,
+} from '../../lib/googleMaps'
 
 const DEFAULT_CENTER = { lat: 23.8103, lng: 90.4125 }
 
@@ -34,8 +40,8 @@ export default function AdminPartnerMap() {
   const [selectedPartnerId, setSelectedPartnerId] = useState('')
   const mapElementRef = useRef(null)
   const mapRef = useRef(null)
-  const markerClassRef = useRef(null)
-  const popupClassRef = useRef(null)
+  const infoWindowRef = useRef(null)
+  const googleMapsRef = useRef(null)
   const markersRef = useRef(new Map())
   const hasAutoFitRef = useRef(false)
 
@@ -57,20 +63,20 @@ export default function AdminPartnerMap() {
   useEffect(() => {
     let active = true
     let map
+    let maps
+    const stopListeningForAuthErrors = listenForGoogleMapsAuthErrors(() => {
+      if (active) setMapError('Google Maps rejected the API key. Check its restrictions and enabled APIs.')
+    })
     async function initializeMap() {
       try {
-        const mapModules = await createOpenFreeMap(mapElementRef.current, DEFAULT_CENTER, 11)
-        if (!active) {
-          mapModules.map.remove()
-          return
-        }
+        const mapModules = await createGoogleMap(mapElementRef.current, DEFAULT_CENTER, 11)
+        if (!active) return
         map = mapModules.map
+        maps = mapModules.maps
         mapRef.current = map
-        markerClassRef.current = mapModules.Marker
-        popupClassRef.current = mapModules.Popup
-        map.once('load', () => {
-          if (active) setMapReady(true)
-        })
+        googleMapsRef.current = maps
+        infoWindowRef.current = new maps.InfoWindow()
+        setMapReady(true)
       } catch (error) {
         if (active) setMapError(error.message)
       }
@@ -79,12 +85,14 @@ export default function AdminPartnerMap() {
 
     return () => {
       active = false
-      markersRef.current.forEach((marker) => marker.remove())
+      markersRef.current.forEach(removeGoogleMarker)
       markersRef.current.clear()
-      map?.remove()
+      infoWindowRef.current?.close()
+      infoWindowRef.current = null
+      if (map && maps) maps.event.clearInstanceListeners(map)
+      stopListeningForAuthErrors()
       mapRef.current = null
-      markerClassRef.current = null
-      popupClassRef.current = null
+      googleMapsRef.current = null
     }
   }, [])
 
@@ -97,53 +105,65 @@ export default function AdminPartnerMap() {
 
   useEffect(() => {
     const map = mapRef.current
-    const MarkerClass = markerClassRef.current
-    const PopupClass = popupClassRef.current
-    if (!mapReady || !map || !MarkerClass || !PopupClass) return undefined
+    const maps = googleMapsRef.current
+    if (!mapReady || !map || !maps) return undefined
 
     const markers = new Map()
-    markersRef.current.forEach((marker) => marker.remove())
+    markersRef.current.forEach(removeGoogleMarker)
     markersRef.current = markers
+    const infoWindow = infoWindowRef.current
     locatedPartners.forEach((partner) => {
       const iconName = partner.businessType === 'restaurant'
         ? 'utensils'
         : partner.businessType === 'supershop'
           ? 'bag'
           : 'store'
-      const marker = new MarkerClass({
-        element: createLocationMarkerElement({
+      const marker = createGoogleMarker(maps, map, partner.location, {
+        title: partner.businessName,
+        content: createLocationMarkerElement({
           name: partner.businessName,
           detail: `${partner.approvalStatus} · ${partner.businessType}`,
           iconName,
           variant: 'admin',
           interactive: true,
         }),
+        onClick: (event) => {
+          event.stopPropagation()
+          setSelectedPartnerId(partner.id)
+          infoWindow.setContent(markerInfo(partner))
+          infoWindow.open({ map, anchor: markers.get(partner.id) })
+        },
       })
-        .setLngLat([partner.location.lng, partner.location.lat])
-        .setPopup(new PopupClass({ offset: 18 }).setDOMContent(markerInfo(partner)))
-        .addTo(map)
-      marker.getElement().addEventListener('click', () => setSelectedPartnerId(partner.id))
       markers.set(partner.id, marker)
     })
 
     if (!hasAutoFitRef.current && locatedPartners.length > 0) {
-      const lngs = locatedPartners.map((partner) => partner.location.lng)
-      const lats = locatedPartners.map((partner) => partner.location.lat)
-      map.fitBounds(
-        [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-        { padding: 28, maxZoom: 14 },
+      const uniqueLocations = new Set(
+        locatedPartners.map(({ location }) => `${location.lat},${location.lng}`),
       )
+      if (uniqueLocations.size === 1) {
+        map.setCenter(locatedPartners[0].location)
+        map.setZoom(14)
+      } else {
+        const bounds = new maps.LatLngBounds()
+        locatedPartners.forEach((partner) => bounds.extend(partner.location))
+        map.fitBounds(bounds, 28)
+      }
       hasAutoFitRef.current = true
     }
 
     if (selectedPartnerId) {
       const marker = markers.get(selectedPartnerId)
-      const popup = marker?.getPopup()
-      if (marker && popup && !popup.isOpen()) marker.togglePopup()
+      const partner = locatedPartners.find((item) => item.id === selectedPartnerId)
+      if (marker && partner) {
+        infoWindow.setContent(markerInfo(partner))
+        infoWindow.open({ map, anchor: marker })
+      }
     }
 
     return () => {
-      markers.forEach((marker) => marker.remove())
+      infoWindow.close()
+      markers.forEach(removeGoogleMarker)
       markers.clear()
     }
   }, [locatedPartners, mapReady, selectedPartnerId])
@@ -152,12 +172,14 @@ export default function AdminPartnerMap() {
     setSelectedPartnerId(partner.id)
     const map = mapRef.current
     if (!hasLocation(partner.location) || !map) return
-    map.easeTo({
-      center: [partner.location.lng, partner.location.lat],
-      zoom: Math.max(map.getZoom(), 14),
-    })
+    map.panTo(partner.location)
+    map.setZoom(Math.max(map.getZoom(), 14))
     const marker = markersRef.current.get(partner.id)
-    if (marker && !marker.getPopup()?.isOpen()) marker.togglePopup()
+    if (marker) {
+      const infoWindow = infoWindowRef.current
+      infoWindow.setContent(markerInfo(partner))
+      infoWindow.open({ map, anchor: marker })
+    }
   }
 
   return (

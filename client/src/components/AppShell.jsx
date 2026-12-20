@@ -21,6 +21,7 @@ const NAV = {
     { to: '/customer/search', label: 'Search food', icon: 'search' },
     { to: '/customer/shops', label: 'Shops & Restaurants', icon: 'store' },
     { to: '/customer/orders', label: 'Your orders', icon: 'doc' },
+    { to: '/messages', label: 'Messages', icon: 'chat' },
     { to: '/customer/email', label: 'Email inbox', icon: 'mail' },
     { to: '/customer/impact', label: 'My Impact', icon: 'utensils' },
     { to: '/customer/rewards', label: 'Reward points', icon: 'bookmark' },
@@ -39,6 +40,7 @@ const NAV = {
     { to: '/partner/analytics', label: 'Analytics', icon: 'grid', end: true },
     { to: '/partner/profile', label: 'Business profile', icon: 'store', end: true },
     { to: '/partner/history', label: 'Listing history', icon: 'doc', end: true },
+    { to: '/messages', label: 'Messages', icon: 'chat' },
   ],
   admin: [
     { to: '/admin', label: 'Control panel', icon: 'grid', end: true },
@@ -48,6 +50,7 @@ const NAV = {
     { to: '/admin/fraud', label: 'Fraud review', icon: 'alert' },
     { to: '/admin/analytics', label: 'Business Analytics', icon: 'grid' },
     { to: '/admin/map', label: 'Partner map', icon: 'store' },
+    { to: '/messages', label: 'Messages', icon: 'chat' },
   ],
 }
 

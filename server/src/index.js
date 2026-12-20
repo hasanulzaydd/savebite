@@ -10,6 +10,7 @@ import customerRoutes, { reportUploads } from './routes/customer.routes.js'
 import qualityReportRoutes from './routes/qualityReport.routes.js'
 import subscriptionRoutes from './routes/subscription.routes.js'
 import notificationRoutes from './routes/notification.routes.js'
+import chatRoutes from './routes/chat.routes.js'
 import { EmailMessage } from './models/EmailMessage.js'
 import { notFound, errorHandler } from './middleware/error.js'
 import { startListingExpiryWorker } from './services/listingLifecycle.js'
@@ -53,6 +54,7 @@ app.use('/api/customer', customerRoutes)
 app.use('/api/subscriptions', subscriptionRoutes)
 app.use('/api/customer/notifications', notificationRoutes)
 app.use('/api/notifications', notificationRoutes) // the bell, for customers and admins
+app.use('/api/chat', chatRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

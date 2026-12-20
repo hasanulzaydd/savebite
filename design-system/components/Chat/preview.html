@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat · Pastel Clinic</title>
+    <link rel="stylesheet" href="../../bundle.css">
+    <style>
+      :root {
+        --canvas: #f8f3e6;
+        --surface: #fdfaf2;
+        --surface-sunken: #ece6d6;
+        --line: #d9d1bf;
+        --frame: #5c5a55;
+        --ink: #121212;
+        --ink-soft: #3d3a36;
+        --muted: #605c55;
+        --on-ink: #f6f1e6;
+        --pink: #f3b8d4;
+        --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-5: 24px;
+        --radius-md: 14px;
+        --radius-lg: 20px;
+        --radius-pill: 999px;
+      }
+      body { margin: 0; padding: var(--space-5); background: var(--canvas); color: var(--ink); font-family: var(--font-sans); }
+      .chat { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(320px, 1.8fr); gap: var(--space-3); max-width: 1000px; min-height: 480px; margin: auto; }
+      aside, section { border: 1.5px solid var(--frame); border-radius: var(--radius-lg); background: var(--surface); padding: var(--space-4); }
+      aside { display: grid; align-content: start; gap: var(--space-3); }
+      input { width: 100%; box-sizing: border-box; border: 1.5px solid var(--frame); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); padding: var(--space-2) var(--space-3); font: inherit; }
+      .contact { border-radius: var(--radius-md); background: var(--surface-sunken); padding: var(--space-3); }
+      .contact.selected { background: var(--pink); }
+      section { display: flex; flex-direction: column; }
+      .message { max-width: 80%; margin: var(--space-2) 0; border-radius: var(--radius-md); background: var(--surface-sunken); padding: var(--space-3); }
+      .message.own { align-self: end; background: var(--ink); color: var(--on-ink); }
+      .compose { display: flex; gap: var(--space-2); margin-top: auto; border-top: 1px solid var(--line); padding-top: var(--space-3); }
+      .compose button { border: 0; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); padding: var(--space-2) var(--space-4); font: inherit; }
+      .compose input { flex: 1; }
+      @media (max-width: 680px) { body { padding: var(--space-3); } .chat { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main class="chat">
+      <aside>
+        <label for="people">Search people</label>
+        <input id="people" type="search" placeholder="Search customers or partners">
+        <h2>Recent conversations</h2>
+        <div class="contact selected">Green Basket<br><small>Food partner</small></div>
+        <div class="contact">Amina Rahman<br><small>Customer</small></div>
+      </aside>
+      <section aria-label="Conversation with Green Basket">
+        <h1>Green Basket</h1>
+        <article class="message"><strong>Green Basket</strong><p>Your order is ready for pickup.</p></article>
+        <article class="message own"><strong>SaveBite</strong><p>Thank you. I have passed the update along.</p></article>
+        <form class="compose">
+          <input aria-label="Message" placeholder="Write a message">
+          <button type="button">Send</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
