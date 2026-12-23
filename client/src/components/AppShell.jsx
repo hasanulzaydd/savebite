@@ -37,6 +37,7 @@ const NAV = {
   partner: [
     { to: '/partner', label: 'Dashboard', icon: 'grid', end: true },
     { to: '/partner/orders', label: 'Orders', icon: 'doc', end: true },
+    { to: '/partner/email', label: 'Email inbox', icon: 'mail', end: true },
     { to: '/partner/listings', label: 'Food listings', icon: 'store', end: true },
     { to: '/partner/quality-reports', label: 'Quality reports', icon: 'doc', end: true },
     { to: '/partner/reviews', label: 'Reviews', icon: 'doc', end: true },

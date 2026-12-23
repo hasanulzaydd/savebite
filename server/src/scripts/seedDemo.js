@@ -137,6 +137,18 @@ const SAMPLE_LISTINGS = [
   { email: 'catering@savebite.test', itemName: 'Chicken Rice Set', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(28635476), quantity: 5, originalPrice: 750, discountPercent: 35 },
   { email: 'analytics@savebite.test', itemName: 'Analytics Bread Basket', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(40321541), quantity: 10, originalPrice: 320, discountPercent: 30 },
   { email: 'analytics@savebite.test', itemName: 'Analytics Pastry Box', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(30403209), quantity: 8, originalPrice: 400, discountPercent: 35 },
+  { email: 'partner@savebite.test', itemName: 'Blueberry Muffin Pack', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(6210959), quantity: 10, originalPrice: 240, discountPercent: 25 },
+  { email: 'partner@savebite.test', itemName: 'Cheese Bread Rolls', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(40321541), quantity: 8, originalPrice: 200, discountPercent: 20 },
+  { email: 'restaurant@savebite.test', itemName: 'Vegetable Noodle Bowl', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(1279330), quantity: 9, originalPrice: 320, discountPercent: 25 },
+  { email: 'restaurant@savebite.test', itemName: 'Chicken Shawarma Wrap', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(1639557), quantity: 8, originalPrice: 350, discountPercent: 30 },
+  { email: 'restaurant@savebite.test', itemName: 'Vegetable Samosa Pack', category: 'snacks', dietType: 'veg', photoUrl: pexelsPhoto(37153389), quantity: 12, originalPrice: 160, discountPercent: 25 },
+  { email: 'supershop@savebite.test', itemName: 'Orange Juice Bottle', category: 'beverages', dietType: 'veg', photoUrl: pexelsPhoto(1493080), quantity: 10, originalPrice: 200, discountPercent: 20 },
+  { email: 'supershop@savebite.test', itemName: 'Plain Yogurt Cups', category: 'dairy', dietType: 'veg', photoUrl: pexelsPhoto(7033652), quantity: 10, originalPrice: 180, discountPercent: 25 },
+  { email: 'supershop@savebite.test', itemName: 'Cheddar Cheese Pack', category: 'dairy', dietType: 'veg', photoUrl: pexelsPhoto(7033652), quantity: 8, originalPrice: 260, discountPercent: 20 },
+  { email: 'supershop@savebite.test', itemName: 'Red Lentils (1 kg)', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(7236112), quantity: 12, originalPrice: 170, discountPercent: 20 },
+  { email: 'supershop@savebite.test', itemName: 'Fresh Mango Bundle', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(918643), quantity: 10, originalPrice: 280, discountPercent: 25 },
+  { email: 'supershop@savebite.test', itemName: 'Roasted Nut Snack Pack', category: 'other', dietType: 'veg', photoUrl: pexelsPhoto(7236112), quantity: 10, originalPrice: 220, discountPercent: 20 },
+  { email: 'catering@savebite.test', itemName: 'Mini Dessert Box', category: 'snacks', dietType: 'veg', photoUrl: pexelsPhoto(30403209), quantity: 8, originalPrice: 300, discountPercent: 25 },
 ]
 
 const STALE_SAMPLE_LISTINGS = [
@@ -235,7 +247,7 @@ const dateParts = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
 }).formatToParts(new Date())
 const dateValues = Object.fromEntries(dateParts.map(({ type, value }) => [type, value]))
-const pickupDate = new Date(Date.UTC(Number(dateValues.year), Number(dateValues.month) - 1, Number(dateValues.day) + 1))
+const pickupDate = new Date(Date.UTC(Number(dateValues.year), Number(dateValues.month) - 1, Number(dateValues.day) + 5))
 const pickupDateText = pickupDate.toISOString().slice(0, 10)
 const pickupStart = new Date()
 const pickupEnd = expiryEnd(pickupDateText)
@@ -281,6 +293,8 @@ for (const sample of SAMPLE_LISTINGS) {
     category: sample.category,
     dietType: sample.dietType,
     photoUrl: sample.photoUrl,
+    // Demo food should be visible to free customers as soon as the seed completes.
+    createdAt: new Date(Date.now() - 16 * 60 * 1000),
     quantity: sample.quantity,
     originalPrice: sample.originalPrice,
     discountPercent,
@@ -294,6 +308,12 @@ for (const sample of SAMPLE_LISTINGS) {
     closedAt: undefined,
   })
   await listing.save()
+  // Mongoose treats createdAt as immutable; use the collection API so seeded listings
+  // bypass the 15-minute early-access window for free demo customers immediately.
+  await Listing.collection.updateOne(
+    { _id: listing._id },
+    { $set: { createdAt: new Date(Date.now() - 16 * 60 * 1000) } },
+  )
 
   await PickupSlot.deleteMany({ listing: listing._id })
   await PickupSlot.insertMany(startsAt.map((time) => ({

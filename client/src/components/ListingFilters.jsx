@@ -1,8 +1,8 @@
 //Search and Filter FE (SK)
-import { Button, Chip, Field, SearchField } from './ui'
-import { DIET_TYPES, LISTING_CATEGORIES, PICKUP_TIMES, activeFilterCount, priceRangeError } from '../lib/listingOptions'
+import { Button, Chip, Field, SearchField } from './ui' //reusable screen element
+import { DIET_TYPES, LISTING_CATEGORIES, PICKUP_TIMES, activeFilterCount, priceRangeError } from '../lib/listingOptions'  //helper func of filter
 
-// Controlled filter bar for the customer search page. The parent owns `filters` and refetches when they change.
+// Controlled filter bar for the customer search page. The parent owns `filters` and refetches when they change. Filter bar components
 export default function ListingFilters({ filters, areas = [], onChange, onClear, nearbyActive = false }) {
   const activeCount = activeFilterCount(filters) + Number(nearbyActive)
   const priceError = priceRangeError(filters)
@@ -10,7 +10,7 @@ export default function ListingFilters({ filters, areas = [], onChange, onClear,
 
 
   return (
-    <section aria-label="Search filters" className="space-y-4">
+    <section aria-label="Search filters" className="space-y-4"> //food search box
       <SearchField
         id="q"
         label="Search food"

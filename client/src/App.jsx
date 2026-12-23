@@ -77,6 +77,7 @@ export default function App() {
             </Route>
 
             <Route element={<ProtectedRoute roles={['partner']} />}>
+              <Route path="/partner/email" element={<EmailInbox />} />
               <Route path="/partner" element={<PartnerDashboard />} />
               <Route path="/partner/orders" element={<PartnerDashboard />} />
               <Route path="/partner/listings" element={<PartnerDashboard />} />

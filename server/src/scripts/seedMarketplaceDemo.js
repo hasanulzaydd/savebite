@@ -32,6 +32,9 @@ const demoPartners = [
       { itemName: 'Vegetable Curry Rice Bowl', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(8923092), quantity: 10, originalPrice: 320, discountPercent: 30 },
       { itemName: 'Chicken Sandwich Combo', category: 'snacks', dietType: 'non-veg', photoUrl: pexelsPhoto(1639557), quantity: 10, originalPrice: 280, discountPercent: 25 },
       { itemName: 'Lentil Soup Cup', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(539451), quantity: 8, originalPrice: 200, discountPercent: 25 },
+      { itemName: 'Spinach Feta Pastry', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(1519700), quantity: 8, originalPrice: 240, discountPercent: 25 },
+      { itemName: 'Grilled Chicken Wrap', category: 'meals', dietType: 'non-veg', photoUrl: pexelsPhoto(1639557), quantity: 7, originalPrice: 300, discountPercent: 30 },
+      { itemName: 'Chocolate Muffin Pair', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(6210959), quantity: 9, originalPrice: 180, discountPercent: 25 },
     ],
   },
   {
@@ -51,6 +54,9 @@ const demoPartners = [
       { itemName: 'Vegetable Udon Bowl', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(1279330), quantity: 10, originalPrice: 400, discountPercent: 30 },
       { itemName: 'Dumpling Pack', category: 'snacks', dietType: 'non-veg', photoUrl: pexelsPhoto(5409010), quantity: 12, originalPrice: 260, discountPercent: 25 },
       { itemName: 'Chicken Spring Rolls', category: 'snacks', dietType: 'non-veg', photoUrl: pexelsPhoto(5848496), quantity: 10, originalPrice: 320, discountPercent: 30 },
+      { itemName: 'Tofu Teriyaki Bowl', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(1279330), quantity: 8, originalPrice: 360, discountPercent: 30 },
+      { itemName: 'Sesame Noodles Box', category: 'meals', dietType: 'veg', photoUrl: pexelsPhoto(1279330), quantity: 9, originalPrice: 280, discountPercent: 25 },
+      { itemName: 'Prawn Dumpling Pack', category: 'snacks', dietType: 'non-veg', photoUrl: pexelsPhoto(5409010), quantity: 7, originalPrice: 340, discountPercent: 30 },
     ],
   },
   {
@@ -70,6 +76,9 @@ const demoPartners = [
       { itemName: 'Ripe Mango Bundle', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(918643), quantity: 12, originalPrice: 300, discountPercent: 30 },
       { itemName: 'Farm Eggs (6 pack)', category: 'groceries', dietType: 'non-veg', photoUrl: pexelsPhoto(4110225), quantity: 16, originalPrice: 190, discountPercent: 25 },
       { itemName: 'Whole Wheat Flour (1 kg)', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(7236112), quantity: 12, originalPrice: 150, discountPercent: 20 },
+      { itemName: 'Cheddar Cheese Block', category: 'dairy', dietType: 'veg', photoUrl: pexelsPhoto(7033652), quantity: 8, originalPrice: 260, discountPercent: 25 },
+      { itemName: 'Strawberry Yogurt Cups', category: 'dairy', dietType: 'veg', photoUrl: pexelsPhoto(7033652), quantity: 10, originalPrice: 210, discountPercent: 25 },
+      { itemName: 'Mixed Nuts Snack Pack', category: 'snacks', dietType: 'veg', photoUrl: pexelsPhoto(7236112), quantity: 12, originalPrice: 190, discountPercent: 20 },
     ],
   },
   {
@@ -89,6 +98,9 @@ const demoPartners = [
       { itemName: 'Orange Juice Bottle', category: 'beverages', dietType: 'veg', photoUrl: pexelsPhoto(1493080), quantity: 12, originalPrice: 220, discountPercent: 30 },
       { itemName: 'Rolled Oats Pack', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(6210959), quantity: 12, originalPrice: 260, discountPercent: 25 },
       { itemName: 'Seasonal Vegetable Box', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(1546163), quantity: 10, originalPrice: 350, discountPercent: 30 },
+      { itemName: 'Cold Brew Coffee Bottle', category: 'beverages', dietType: 'veg', photoUrl: pexelsPhoto(1493080), quantity: 10, originalPrice: 240, discountPercent: 25 },
+      { itemName: 'Banana Oat Loaf', category: 'bakery', dietType: 'veg', photoUrl: pexelsPhoto(6210959), quantity: 7, originalPrice: 280, discountPercent: 25 },
+      { itemName: 'Red Lentil Pack (1 kg)', category: 'groceries', dietType: 'veg', photoUrl: pexelsPhoto(1546163), quantity: 12, originalPrice: 170, discountPercent: 20 },
     ],
   },
 ]
@@ -128,7 +140,7 @@ try {
   )).toISOString().slice(0, 10)
 
   const pickupDate = dhakaDate(1)
-  const expiryDateText = dhakaDate(3)
+  const expiryDateText = dhakaDate(5)
   const pickupStart = new Date(`${pickupDate}T${dailyHours.openTime}:00+06:00`)
   const pickupEnd = expiryEnd(expiryDateText)
   const yesterday = dhakaDate(-1)
@@ -216,6 +228,12 @@ try {
         closedAt: undefined,
       })
       await listing.save()
+      // Mongoose keeps createdAt immutable, so explicitly age demo fixtures past
+      // the early-access window for free customers after seeding.
+      await Listing.collection.updateOne(
+        { _id: listing._id },
+        { $set: { createdAt: new Date(Date.now() - 16 * 60 * 1000) } },
+      )
 
       const startsAt = scheduledPickupSlotStarts(listing.pickupStart, listing.pickupEnd, partner.openingSchedule)
       await PickupSlot.deleteMany({ listing: listing._id })
@@ -280,7 +298,7 @@ try {
   console.log(`Seeded ${demoPartners.length} additional approved partners and ${demoPartners.reduce((count, partner) => count + partner.items.length, 0)} food items.`)
   console.log(`Added ${newUnratedOrders} completed, unrated orders for customer@savebite.test.`)
   console.log('New partner accounts reuse the password for partner@savebite.test; existing passwords and reviews are preserved.')
-  console.log(`New listings expire on ${expiryDateText} Dhaka time (at least three days from today).`)
+  console.log(`New listings expire on ${expiryDateText} Dhaka time (five days from today).`)
 } finally {
   await mongoose.disconnect()
 }

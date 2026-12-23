@@ -10,10 +10,10 @@ router.use(requireAuth)
 router.get('/', requireRole('customer', 'partner', 'admin'), listNotifications)
 router.patch('/read-all', requireRole('customer', 'partner', 'admin'), markAllNotificationsRead)
 router.patch('/:id/read', requireRole('customer', 'partner', 'admin'), markNotificationRead)
+router.get('/emails', requireRole('customer', 'partner'), listEmailMessages)
 router.use(requireRole('customer'))
 router.get('/preferences', getEmailReminderPreference)
 router.patch('/preferences', updateEmailReminderPreference)
-router.get('/emails', listEmailMessages)
 router.post('/emails/test', createTestEmailPreview)
 
 export default router

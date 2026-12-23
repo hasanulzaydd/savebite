@@ -4,12 +4,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card } from '../../components/ui'
 import Icon from '../../components/Icon'
 import { api } from '../../lib/api'
+import { useAuth } from '../../context/AuthContext'
 
 function formatDate(value) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export default function EmailInbox() {
+  const { user } = useAuth()
+  const isCustomer = user?.role === 'customer'
+  const inboxPath = isCustomer ? '/api/customer/notifications/emails' : '/api/notifications/emails'
   const [messages, setMessages] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [loading, setLoading] = useState(true)
@@ -21,7 +25,7 @@ export default function EmailInbox() {
   const refresh = useCallback(async () => {
     setError('')
     try {
-      const data = await api('/api/customer/notifications/emails')
+      const data = await api(inboxPath)
       setMessages(data.messages)
       setSelectedId((current) => data.messages.some((message) => message.id === current)
         ? current
@@ -31,7 +35,7 @@ export default function EmailInbox() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [inboxPath])
 
   useEffect(() => { refresh() }, [refresh])
 
@@ -58,11 +62,11 @@ export default function EmailInbox() {
         <div>
           <p className="text-small font-medium uppercase tracking-wide text-muted">SaveBite messages</p>
           <h1 className="mt-1 text-heading">Email inbox</h1>
-          <p className="mt-1 text-body text-muted">Pickup reminders for your upcoming reservations.</p>
+          <p className="mt-1 text-body text-muted">Reservation and pickup email messages saved for your account.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={refresh} disabled={loading || sending}>Refresh</Button>
-          <Button onClick={createPreview} loading={sending}>Simulate reminder</Button>
+          {isCustomer && <Button onClick={createPreview} loading={sending}>Simulate reminder</Button>}
         </div>
       </div>
 
