@@ -32,6 +32,9 @@ export default function CustomerImpact({ impact, admin = false }) {
         <StatCard title="Meals rescued" tone="olive" value={count.format(impact.mealsRescued)}>
           Items picked up, excluding fully refunded orders.
         </StatCard>
+        <StatCard title="CO₂ saved" tone="olive" value={`${count.format(impact.co2SavedKg)} kg`}>
+          Estimated from meals rescued, using the CO₂ rate saved with each order.
+        </StatCard>
         <StatCard title="Lifetime points earned" tone="yellow" value={count.format(impact.lifetimePointsEarned)}>
           All pickup and weekly bonus points, including points already used.
         </StatCard>

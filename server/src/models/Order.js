@@ -29,6 +29,7 @@ const orderSchema = new mongoose.Schema(
     voucherDiscount: { type: Number, min: 0, default: 0 },
     voucher: { type: mongoose.Schema.Types.ObjectId, ref: 'Voucher' },
     totalSavings: { type: Number, min: 0, default: 0 },
+    co2FactorKg: { type: Number, min: 0 }, // kg CO₂ per meal when ordered; missing on older orders
     pickupAt: { type: Date, required: true },
     pickupCode: { type: String, required: true, match: /^\d{6}$/ },
     status: { type: String, enum: ORDER_STATUSES, default: 'active', index: true },
