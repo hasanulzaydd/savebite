@@ -219,7 +219,7 @@ function loadOrders(filter) {
     .populate('items.listing', 'itemName pickupEnd')
     .populate('listing', 'itemName pickupEnd')
 }
-
+//Change recipient, email content, or when those emails are triggered
 // Reservation confirmation with the pickup code to the customer, new-reservation alert to the
 // partner. Never throws: a failed email must not undo a reservation that already succeeded.
 export async function emailReservationPlaced(orderIds) {

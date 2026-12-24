@@ -1,5 +1,5 @@
 //Rewards points FE (SK)
-
+//Change displayed text or input behavior
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Card, EmptyState, Field, StatCard } from '../../components/ui'

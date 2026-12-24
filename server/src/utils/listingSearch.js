@@ -37,6 +37,7 @@ export function slotsForPickupTime(slots, pickupTime) {
   return slots.filter((slot) => !slot.isFull && slotInPickupTime(slot, pickupTime))
 }
 
+//change matches a category,name,diet or price
 // Mongo filter for the listing-level fields (everything except area and pickup time).
 // Listings saved before M1.2 have no category / dietType, so 'other' and 'non-veg' also match a missing field.
 export function buildListingFilter(

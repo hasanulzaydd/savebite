@@ -211,7 +211,7 @@ function ProfileSummary({ user }) {
 export default function CustomerProfile() {
   const { user } = useAuth()
   const [emailReminders, setEmailReminders] = useState(true)
-  const [reminderError, setReminderError] = useState('')
+  const [reminderError, setReminderError] = useState('')    //Change the preference control or its help text
   const [reminderSaved, setReminderSaved] = useState(false)
   useEffect(() => {
     api('/api/customer/notifications/preferences').then((data) => setEmailReminders(data.emailRemindersEnabled)).catch((error) => setReminderError(error.message))

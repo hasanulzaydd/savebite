@@ -15,7 +15,7 @@ function escapeHtml(value) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[character])
 }
-
+//	Change notification creation behavio
 export async function createNotification({ userId, type = 'order', title, message, href }) {
   return Notification.create({ user: userId, type, title, message, href })
 }
@@ -40,7 +40,7 @@ export async function sendPickupReminderEmail({ user, order, shopName, itemNames
   if (delivery === 'simulated') console.info(`[email prototype] Saved pickup reminder preview for ${user.email}`)
   return delivery
 }
-
+//Change reminder timing or the order eligibility rule
 export async function sendDuePickupReminders(now = new Date()) {
   const horizon = new Date(now.getTime() + REMINDER_LEAD_MS)
   // Reminders go out when a pickup window is within 30 minutes of closing.

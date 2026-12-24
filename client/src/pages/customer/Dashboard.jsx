@@ -455,7 +455,7 @@ export default function CustomerDashboard() {
   const [cancelError, setCancelError] = useState('')
   const [cancelNotice, setCancelNotice] = useState('')
   const [reorderNotice, setReorderNotice] = useState(null)
-
+  //loading msg and time     Change a tab label, displayed message, or refresh behavior
   // Filters only apply on the search page; Home and Shops always show everything.
   // Waiting 300 ms after the last change keeps typing from firing one request per key.
   const debouncedFilters = useDebouncedValue(filters, 300)

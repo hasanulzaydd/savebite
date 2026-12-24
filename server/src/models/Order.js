@@ -1,6 +1,8 @@
+//order history BE (SK)
 import mongoose from 'mongoose'
 
 export const ORDER_STATUSES = ['active', 'confirmed', 'completed', 'rejected', 'noShow', 'cancelled']
+//	Add a stored order field or another status     define order and mongobd allowed status
 
 const orderItemSchema = new mongoose.Schema(
   {

@@ -1,3 +1,6 @@
+//Email-bell BE (SK)
+
+//Add a field to saved email records
 import mongoose from 'mongoose'
 
 const emailMessageSchema = new mongoose.Schema({

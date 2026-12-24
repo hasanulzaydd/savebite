@@ -61,6 +61,7 @@ async function listSearchableAreas(now) {
   return [...new Set(areas.map((area) => area.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 }
 
+//Change result sorting or which listings are returned
 // GET /api/listings, optionally filtered by ?q=&area=&category=&diet=&pickupTime=&minPrice=&maxPrice=
 // (validated by listingSearchSchema). Only approved partners' active listings are ever searched.
 export async function listAvailableListings(req, res) {

@@ -6,6 +6,7 @@ import { listNotifications, markAllNotificationsRead, markNotificationRead, getE
 
 const router = Router()
 router.use(requireAuth)
+//Change access or add an endpoint
 // Partners (new reservations, cancellations, application result) and admins (fraud flags, M3.4) get the bell too
 router.get('/', requireRole('customer', 'partner', 'admin'), listNotifications)
 router.patch('/read-all', requireRole('customer', 'partner', 'admin'), markAllNotificationsRead)

@@ -41,7 +41,7 @@ export function priceRangeError({ minPrice, maxPrice }) {
   return Number(minPrice) > Number(maxPrice) ? 'Maximum price must be at least the minimum price' : ''
 }
 
-// Query string for GET /api/listings. Blank filters are left out.
+// Query string for GET /api/listings. Blank filters are left out.include new filter request
 export function buildSearchQuery(filters, nearby = null) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {

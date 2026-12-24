@@ -130,6 +130,7 @@ const optionalRadius = z.preprocess(
   z.coerce.number().refine((value) => [1, 5, 10, 20].includes(value), 'Choose a radius of 1, 5, 10, or 20 km').optional(),
 )
 
+//allow new parameter or change a limit
 export const listingSearchSchema = z.object({
   q: optionalText(80),
   area: optionalText(80),

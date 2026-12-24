@@ -4,7 +4,7 @@
 // Rules for the customer "Order History & Cancellation" feature (M2.3). Pure functions, no database access.
 
 // A reservation can be cancelled up to one hour before its pickup window starts.
-export const CANCEL_CUTOFF_MS = 60 * 60 * 1000
+export const CANCEL_CUTOFF_MS = 60 * 60 * 1000   //change cutoff time
 
 // Statuses a customer can still cancel: waiting for the partner, or already confirmed.
 export const CANCELLABLE_STATUSES = ['active', 'confirmed']

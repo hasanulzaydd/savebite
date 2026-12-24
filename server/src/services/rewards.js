@@ -1,12 +1,12 @@
 //Rewards points BE (SK)
 
-
 import { Order } from '../models/Order.js'
 import { RewardTransaction } from '../models/RewardTransaction.js'
 import { User } from '../models/User.js'
 import { REWARD_WINDOW_MS, shouldAwardWeeklyBonus } from '../utils/rewardRules.js'
 import { hasActivePlus } from './subscription.js'
 
+//Change points earned or bonus conditions
 export async function awardCompletedPickup(order, completedAt, session) {
   const customer = await User.findById(order.customer).session(session)
   if (!hasActivePlus(customer, completedAt)) {

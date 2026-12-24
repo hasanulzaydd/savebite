@@ -63,6 +63,7 @@ function customerOrderResponse(order, now) {
   }
 }
 
+//	Change which order fields are returned from order history
 export async function listCustomerOrders(req, res) {
   const now = new Date()
   const orders = await Order.find({ customer: req.user._id })
@@ -89,6 +90,7 @@ export async function listCustomerOrders(req, res) {
   }) })
 }
 
+//Change cancellation behavior   Cancels an order and restores listing quantity, pickup capacity, and voucher
 // PATCH /api/customer/orders/:id/cancel
 // Cancels an active or confirmed reservation up to 1 hour before pickup starts, returns each item's
 // quantity to its listing and frees one pickup-slot place, all in one transaction.
@@ -221,7 +223,7 @@ export async function getCustomerRewards(req, res) {
     vouchers,
   })
 }
-
+// Change eligibility or response data
 export async function convertRewardPoints(req, res) {
   if (!hasActivePlus(req.user)) {
     throw new HttpError(403, 'An active Plus subscription is required to convert reward points')

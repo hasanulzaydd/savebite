@@ -40,8 +40,8 @@ router.use(requireAuth, requireRole('customer'))
 
 router.put('/profile', validate(customerProfileSchema), updateCustomerProfile)
 router.put('/password', validate(changePasswordSchema), changeCustomerPassword)
-router.get('/analytics', getMyAnalytics)
-router.get('/orders', listCustomerOrders)
+router.get('/analytics', getMyAnalytics)   //
+router.get('/orders', listCustomerOrders)  //Add or change an order route url connect
 
 // Each FoodBot question is a paid OpenAI call: 20 per customer every 10 minutes.
 const foodbotLimiter = rateLimit({
@@ -53,7 +53,7 @@ const foodbotLimiter = rateLimit({
 router.post('/foodbot', foodbotLimiter, validate(foodbotSchema), askFoodBotHandler)
 router.patch('/orders/:id/cancel', validate(cancelOrderSchema), cancelCustomerOrder)
 router.post('/orders/:id/review', validate(reviewSchema), submitOrderReview)
-router.get('/rewards', getCustomerRewards)
+router.get('/rewards', getCustomerRewards) //Add/change a reward endpoint
 router.post('/rewards/vouchers', validate(rewardConversionSchema), convertRewardPoints)
 
 router.get('/quality-reports', listQualityReports)

@@ -1,5 +1,5 @@
 //Email-bell FE (SK)
-
+//Change inbox messages or the preview button
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card } from '../../components/ui'
 import Icon from '../../components/Icon'

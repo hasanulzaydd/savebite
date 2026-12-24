@@ -1,6 +1,5 @@
 //Rewards points BE (SK)
 
-
 import mongoose from 'mongoose'
 import { partnerAnalytics } from '../services/analytics.js'
 import { guardListingCreation } from '../services/qualityReports.js'
@@ -424,7 +423,7 @@ export async function updatePartnerOrderStatus(req, res) {
         }
 
         rewards = await awardCompletedPickup(
-          updated,
+          updated,  //	Change when earning points is triggered
           completedAt,
           session
         )
