@@ -91,6 +91,15 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
 | M3.9 | Role-based Chat | 🔄 | MongoDB message persistence, contact search, recent conversations, polling-based threads, role checks and SaveBite admin display; authenticated database/browser verification pending |
 
 ## Log
+- 2026-12-24 — M3.1 fix: the live customer home went blank after the Maps key was added to Vercel. Google rejected the
+  site's address (`RefererNotAllowedMapError`), and its marker constructor then threw inside a React effect, which
+  unmounted the page. `createGoogleMarker` (`client/src/lib/googleMaps.js`, used by all four map screens) now catches
+  that, so the page stays up and shows the "rejected the API key" message.
+  - Verified locally: the customer map with sample partners, from an address the key does not allow, was blank with the
+    same error before the fix and shows the message after it. On `localhost` (allowed) pins still render. Client lint
+    and build pass.
+  - Not done: allow `https://savebite-omega.vercel.app/*` for the key in Google Cloud, deploy the fix, and check live.
+    The other three map screens were not opened.
 - 2026-12-24 — CO₂ emission factor (M1.4 setting) connected to My Impact (M3.8):
   - New orders store `co2FactorKg` from the setting (`Order.js`, `listing.controller.js`). Customer analytics adds
     `co2SavedKg` = meals rescued × each order's own factor, completed orders only, fully refunded orders excluded

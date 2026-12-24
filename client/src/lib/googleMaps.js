@@ -68,14 +68,21 @@ export async function createGoogleMap(element, center, zoom = 12) {
 }
 
 export function createGoogleMarker(maps, map, position, options = {}) {
-  const marker = new maps.AdvancedMarkerElement({
-    map,
-    position,
-    title: options.title,
-    content: options.content,
-    zIndex: options.zIndex,
-    gmpClickable: Boolean(options.onClick),
-  })
+  let marker
+  try {
+    marker = new maps.AdvancedMarkerElement({
+      map,
+      position,
+      title: options.title,
+      content: options.content,
+      zIndex: options.zIndex,
+      gmpClickable: Boolean(options.onClick),
+    })
+  } catch (error) {
+    // Google throws here once it has rejected the key; an uncaught throw in an effect blanks the whole page.
+    console.error('Map marker could not be created.', error)
+    return null
+  }
   if (options.onClick) marker.addEventListener('gmp-click', options.onClick)
   return marker
 }
