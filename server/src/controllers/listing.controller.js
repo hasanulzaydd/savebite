@@ -380,6 +380,7 @@ async function reserveItems(customerId, cartItems, voucherId) {
           voucherDiscount,
           ...(voucherDiscount > 0 && { voucher: voucher._id }),
           totalSavings,
+          co2FactorKg: settings.co2PerMealKg,
           pickupAt: group.pickupAt,
           pickupCode: String(randomInt(100000, 1000000)),
         })

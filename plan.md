@@ -487,8 +487,10 @@ Rules:
   monthly and yearly reports.
 
 Open questions: where partner "expenses" and platform "operating expenses" come from (entered
-by hand?); where the CO₂ emission factor (M1.4) is shown, probably as the customer's impact
-figure here.
+by hand?).
+
+Decided 2026-12-24: the CO₂ emission factor (M1.4) is shown to the customer as "CO₂ saved" on
+My Impact (meals rescued × the factor saved on each order).
 
 ### M3.9 — Role-based Chat (Member 4)
 
@@ -725,7 +727,7 @@ defaults (K–N).
 | Per-order quantity limit | A reservation is placed (M1.3 / M2.1) | Existing orders keep their quantity |
 | Free-user service fee (৳) | An order is created (M2.2) | The order stores `serviceFee` |
 | Plus price monthly / yearly (৳) | A payment is started (M2.2) | The payment stores the `amount` paid |
-| CO₂ emission factor (kg CO₂ per meal) | An order is Completed (M3.8 impact) | The order stores `co2FactorKg` |
+| CO₂ emission factor (kg CO₂ per meal) | An order is created; shown as CO₂ saved on My Impact once Completed (M3.8) | The order stores `co2FactorKg`; older orders without it use the fixed 2.5 kg default |
 | Reward point rate (৳ per 100 points) | Points are converted to a voucher (M3.3) | The voucher stores its ৳ value |
 
 Rule for every later module: copy the setting into the order, payment or voucher when it's

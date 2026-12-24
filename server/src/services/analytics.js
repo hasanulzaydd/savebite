@@ -3,6 +3,7 @@ import { Partner } from '../models/Partner.js'
 import { Payment } from '../models/Payment.js'
 import { QualityReport } from '../models/QualityReport.js'
 import { RewardTransaction } from '../models/RewardTransaction.js'
+import { DEFAULT_CO2_PER_MEAL_KG } from '../models/Settings.js'
 import { User } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { orderFinancials, periodFinancials, toBDT, toPaisa } from '../utils/financialRules.js'
@@ -58,16 +59,20 @@ export async function customerAnalytics(actor, customerId) {
   let spent = 0
   let saved = 0
   let mealsRescued = 0
+  let co2SavedKg = 0
   let outstanding = 0
   for await (const order of orders) {
     const result = orderFinancials(order, order.reports[0])
     spent += result.customerSpending
     saved += result.moneySaved
     mealsRescued += result.mealsRescued
+    // Older orders use the fixed default, so a settings change never alters them.
+    co2SavedKg += result.mealsRescued * (order.co2FactorKg ?? DEFAULT_CO2_PER_MEAL_KG)
     outstanding += result.outstandingRefund
   }
   return {
     id: customer._id, name: customer.name, totalOrders, mealsRescued,
+    co2SavedKg: Math.round(co2SavedKg * 100) / 100,
     totalSpending: toBDT(spent), moneySaved: toBDT(saved), outstandingRefunds: toBDT(outstanding),
     lifetimePointsEarned: earnings[0]?.points ?? 0, availablePoints: customer.rewardPoints ?? 0,
   }

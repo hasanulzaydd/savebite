@@ -134,6 +134,7 @@ test('business analytics and dispute integration through authenticated routes', 
     assert.equal(analytics.totalSpending, 230)
     assert.equal(analytics.moneySaved, 200)
     assert.equal(analytics.mealsRescued, 2)
+    assert.equal(analytics.co2SavedKg, 5) // no saved factor: 2 meals at the 2.5 kg default
     assert.equal(analytics.lifetimePointsEarned, 30)
     assert.equal(analytics.availablePoints, 10)
     const stats = (await request(owner, business + january)).analytics
@@ -215,7 +216,7 @@ test('business analytics and dispute integration through authenticated routes', 
 
   await t.test('a customer complaint changes spending only after admin confirms manual repayment', async () => {
     const now = new Date()
-    const current = await Order.create({ ...sale, pickupAt: now, createdAt: now, completedAt: now })
+    const current = await Order.create({ ...sale, co2FactorKg: 0.7, pickupAt: now, createdAt: now, completedAt: now })
     const { report } = await request(customer, 'customer/orders/' + current._id + '/quality-report', 201, form)
     const path = 'admin/quality-reports/' + report.id
     const query = '?period=year&date=' + new Intl.DateTimeFormat('en', {
@@ -225,6 +226,7 @@ test('business analytics and dispute integration through authenticated routes', 
     const pending = (await request(customer, 'customer/analytics')).analytics
     assert.equal(pending.outstandingRefunds, 230)
     assert.equal(pending.totalSpending, 230)
+    assert.equal(pending.co2SavedKg, 1.4) // the order's own factor, not the default
     assert.equal((await request(owner, business + query)).analytics.revenue, 210)
     assert.equal((await request(admin, platform + query)).analytics.serviceFeeRevenue, 20)
     await request(admin, path + '/refund', 200, { confirmed: true }, 'PATCH')
@@ -233,6 +235,7 @@ test('business analytics and dispute integration through authenticated routes', 
     assert.equal(paid.totalSpending, 0)
     assert.equal(paid.moneySaved, 0)
     assert.equal(paid.mealsRescued, 0)
+    assert.equal(paid.co2SavedKg, 0)
     assert.equal(paid.lifetimePointsEarned, 30)
     assert.equal((await request(owner, business + query)).analytics.revenue, 0)
     assert.equal((await request(admin, platform + query)).analytics.serviceFeeRevenue, 0)
