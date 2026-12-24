@@ -98,8 +98,9 @@ Legend: ✅ done · 🔄 in progress · ⏳ not started · ❓ needs decision
   - Verified locally: the customer map with sample partners, from an address the key does not allow, was blank with the
     same error before the fix and shows the message after it. On `localhost` (allowed) pins still render. Client lint
     and build pass.
-  - Not done: allow `https://savebite-omega.vercel.app/*` for the key in Google Cloud, deploy the fix, and check live.
-    The other three map screens were not opened.
+  - Checked live after the deploy (`cd5b7fc`) and after allowing `https://savebite-omega.vercel.app/*` for the key in
+    Google Cloud: the signed-in customer home shows the map with 6 partner pins and no key error.
+  - Not verified: the other three map screens (food search, partner location picker, admin map), and clicking a pin.
 - 2026-12-24 — CO₂ emission factor (M1.4 setting) connected to My Impact (M3.8):
   - New orders store `co2FactorKg` from the setting (`Order.js`, `listing.controller.js`). Customer analytics adds
     `co2SavedKg` = meals rescued × each order's own factor, completed orders only, fully refunded orders excluded
